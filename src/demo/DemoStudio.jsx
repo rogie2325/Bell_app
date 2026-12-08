@@ -2,10 +2,10 @@
 // Right: a live preview of the presentation exactly as guests will see it.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, CircleHelp, Contact, FileText, FileUp, Layers,
-  LayoutTemplate, Loader2, Package, Play, Plus, Presentation, Rocket, Save, Search, Sparkles, Trash2,
+  ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, CircleHelp, CloudCheck, CloudOff, CloudUpload, Contact, FileText, FileUp, Layers,
+  LayoutTemplate, Loader2, Package, Play, Plus, Presentation, Rocket, Search, Sparkles, Trash2,
   UserRound, Wand2, X, Target, CircleAlert, Workflow, TrendingUp, Plug, Flag, ListOrdered, NotebookPen,
   Handshake, Gauge, CalendarRange, ClipboardList, Building2, Gift, Type, Hash, BarChart3, Orbit,
   MessageCircleQuestion, ShieldCheck, Megaphone, Pause, Lightbulb, StickyNote, AudioLines, Palette, ChevronDown, Shapes, Tag, Video, PieChart,
@@ -21,6 +21,7 @@ import { deriveTheme, themeVars } from '../presentation/theme';
 import OnboardingGuide from './OnboardingGuide';
 import { useFirstRun } from './firstRun';
 import BellLogo from './BellLogo';
+import ThemeToggle from './ThemeToggle';
 import CollabBadge from './CollabBadge';
 import { useAuth } from '../contexts/AuthContext';
 import AutoTextarea from './AutoTextarea';
@@ -135,6 +136,9 @@ function Library() {
   const [kit, setKit] = useState(cachedBrandKit);
   const [kitOpen, setKitOpen] = useState(false);
   const [resultsFor, setResultsFor] = useState(null);
+  // the guide can open on a given slide (the "Present live" tile opens it on presenting)
+  const [guideAt, setGuideAt] = useState('');
+  const openGuide = (at = '') => { setGuideAt(at); firstRun.reopen(); };
   const pageRef = useRef(null);
   const newRef = useRef(null);
   const loaded = decks !== null;
@@ -167,11 +171,12 @@ function Library() {
   return (
     <div className="bd-page" ref={pageRef}>
       <header className="bd-header">
-        <div className="bd-brand"><BellLogo size={34} />Bell Demo</div>
+        <div className="bd-brand"><BellLogo size={34} /><span className="bd-brand-name">Bell Demo</span></div>
         <div className="bd-header-actions">
-          <button type="button" className="bd-pill" onClick={firstRun.reopen}><CircleHelp size={17} /> How it works</button>
-          <button type="button" className="bd-pill bd-brandkit-pill" onClick={() => setKitOpen(true)}><BrandMark kit={kit} /> {kit.logo || kit.website ? 'Your brand' : 'Add your brand'}</button>
-          <button type="button" ref={newRef} className="bd-pill primary bd-magnetic" onClick={() => navigate('/demo/new')}><Plus size={17} /> New presentation</button>
+          <ThemeToggle />
+          <button type="button" className="bd-pill" onClick={() => openGuide()} aria-label="How it works" title="How it works"><CircleHelp size={17} /> <span className="bd-lbl">How it works</span></button>
+          <button type="button" className="bd-pill bd-brandkit-pill" onClick={() => setKitOpen(true)} aria-label={kit.logo || kit.website ? 'Your brand' : 'Add your brand'} title={kit.logo || kit.website ? 'Your brand' : 'Add your brand'}><BrandMark kit={kit} /> <span className="bd-lbl">{kit.logo || kit.website ? 'Your brand' : 'Add your brand'}</span></button>
+          <button type="button" ref={newRef} className="bd-pill primary bd-magnetic" onClick={() => navigate('/demo/new')} aria-label="New presentation"><Plus size={17} /> <span className="bd-long">New presentation</span><span className="bd-short">New</span></button>
         </div>
       </header>
 
@@ -186,16 +191,16 @@ function Library() {
       {decks && decks.length === 0 && (
         <div className="bd-howto">
           {[
-            { Icon: LayoutTemplate, t: 'Pick a template', d: 'Product demo, discovery, pilot, or agency pitch.' },
-            { Icon: Contact, t: 'Add your prospect', d: 'Type it in or import it from your CRM.' },
-            { Icon: Wand2, t: 'Let AI build the deck', d: 'Personalized to what they care about.' },
-            { Icon: Play, t: 'Present live', d: 'Send the guest link and go.' },
-          ].map(({ Icon, t, d }, i) => (
-            <div key={t} className="bd-howto-step" style={{ animationDelay: `${i * 0.08}s` }}>
+            { Icon: LayoutTemplate, t: 'Pick a template', d: 'Product demo, discovery, pilot, or agency pitch.', go: () => navigate('/demo/new?step=template') },
+            { Icon: Contact, t: 'Add your prospect', d: 'Type it in or import it from your CRM.', go: () => navigate('/demo/new?step=prospect') },
+            { Icon: Wand2, t: 'Let AI build the deck', d: 'Personalized to what they care about.', go: () => navigate('/demo/new?step=material') },
+            { Icon: Play, t: 'Present live', d: 'Send the guest link and go.', go: () => openGuide('present') },
+          ].map(({ Icon, t, d, go }, i) => (
+            <button type="button" key={t} className="bd-howto-step" style={{ animationDelay: `${i * 0.08}s` }} onClick={go}>
               <span className="bd-howto-icon"><Icon size={18} /></span>
               <strong>{t}</strong>
               <span>{d}</span>
-            </div>
+            </button>
           ))}
           <button type="button" className="bd-pill primary" onClick={() => navigate('/demo/new')}><Wand2 size={17} /> Build your first presentation</button>
         </div>
@@ -231,12 +236,12 @@ function Library() {
 
       {kitOpen && <BrandKitModal kit={kit} onSaved={setKit} onClose={() => setKitOpen(false)} />}
       {resultsFor && <ResultsModal deckId={resultsFor.id} title={resultsFor.prospect?.company || resultsFor.title} onClose={() => setResultsFor(null)} />}
-      {firstRun.open && <OnboardingGuide onClose={firstRun.close} onStart={() => { firstRun.close(); navigate('/demo/new?sample=1'); }} />}
+      {firstRun.open && <OnboardingGuide key={guideAt} start={guideAt} onClose={firstRun.close} onStart={() => { firstRun.close(); navigate('/demo/new?sample=1'); }} />}
     </div>
   );
 }
 
-// ---------- CRM picker (Nango) ----------
+// ---------- CRM picker ----------
 
 function CrmPicker({ onPick, onClose }) {
   const [status, setStatus] = useState(null);
@@ -312,7 +317,12 @@ function CrmPicker({ onPick, onClose }) {
       </div>
       {!status && !error && <div className="bd-loading small"><Loader2 className="bd-spin" size={18} /></div>}
       {status && !status.configured && (
-        <p className="bd-muted small bd-crm-setup">CRM connections are not switched on for this Bell server yet. Add <code>NANGO_SECRET_KEY</code> to the server settings and restart it.</p>
+        <div className="bd-crm-off">
+          <span className="bd-crm-off-icon"><Plug size={20} /></span>
+          <strong>CRM import isn&apos;t set up yet</strong>
+          <p className="bd-muted small">Type your prospect&apos;s details for now. It only takes a minute.</p>
+          <button type="button" className="bd-pill small primary" onClick={onClose}>Type them in</button>
+        </div>
       )}
 
       {status?.configured && status.connections.length > 1 && (
@@ -376,6 +386,7 @@ const STEP_META = [
   { Icon: Package, title: 'Your material', short: 'Material', hint: (d) => (d[4] ? 'Deck built' : 'Pick or upload, then build') },
   { Icon: Layers, title: 'Review your cues', short: 'Cues', hint: (d) => (d[4] ? 'Switch cues with the numbers' : 'Build the deck first') },
 ];
+const STEP_IDS = ['template', 'prospect', 'material', 'cues'];
 const PrevIcon = ArrowUp;
 const NextIcon = ArrowDown;
 
@@ -560,8 +571,8 @@ function Preview({ cues, selected, setSelected, template, busy, theme, mode, set
           {MODES.map((m) => {
             const Icon = MODE_ICONS[m.id];
             return (
-              <button type="button" key={m.id} role="radio" aria-checked={mode === m.id} className={mode === m.id ? 'on' : ''} onClick={() => setMode(m.id)} title={`${m.blurb}. ${m.style} style.${suggestedId === m.id ? ' Suggested for this prospect.' : ''}`}>
-                <Icon size={14} /> {m.label}
+              <button type="button" key={m.id} role="radio" aria-checked={mode === m.id} className={mode === m.id ? 'on' : ''} onClick={() => setMode(m.id)} aria-label={m.label} title={`${m.blurb}. ${m.style} style.${suggestedId === m.id ? ' Suggested for this prospect.' : ''}`}>
+                <Icon size={14} /> <span className="bd-lbl">{m.label}</span>
               </button>
             );
           })}
@@ -569,7 +580,8 @@ function Preview({ cues, selected, setSelected, template, busy, theme, mode, set
       </div>
       {/* outline the piece being styled */}
       {picks.length > 0 && <style>{picks.filter((p) => /^[a-z0-9-]+$/.test(p.part)).map((p) => `.bd-slide-click [data-part="${p.part}"] { outline-color: rgba(124, 58, 237, 0.9) !important; }`).join('\n')}</style>}
-      <div className={`bd-preview ${view}`} style={themeVars(theme)}>
+      {/* is-empty: the flow outline placeholder, hidden on phones (demo.css) until there are cues */}
+      <div className={`bd-preview ${view}${!cue && !busy ? ' is-empty' : ''}`} style={themeVars(theme)}>
         <div className={`bd-preview-frame ${dropping ? 'dropping' : ''}`} ref={frameRef} onDragOver={onDragOver} onDragLeave={() => setDropping(false)} onDrop={onDrop}>
           {cue && !busy && (
             <div className="bd-slide-click" data-customizable onClick={openCustomize}>
@@ -597,7 +609,7 @@ function Preview({ cues, selected, setSelected, template, busy, theme, mode, set
                   );
                 })}
               </ol>
-              <span className="bd-muted small">Fill in the steps on the left and the real slides appear here</span>
+              <span className="bd-muted small">Fill in the steps and your real slides appear here</span>
             </div>
           )}
         </div>
@@ -624,10 +636,134 @@ function Preview({ cues, selected, setSelected, template, busy, theme, mode, set
   );
 }
 
+// ---------- autosave ----------
+
+// The names and logos on the call: the deck's badge and the room title use them.
+function people(row, user) {
+  const presenterName = user?.displayName || user?.email?.split('@')[0] || 'You';
+  // A personal site ("elijahrose.us") reads better as the person's name.
+  const siteName = brandName(row.seller?.website);
+  const firstName = presenterName.split(/\s+/)[0];
+  const personalSite = siteName && firstName.length > 2 && siteName.toLowerCase().startsWith(firstName.toLowerCase());
+  const sellerName = personalSite ? presenterName : siteName || firstName;
+  const prospectName = row.prospect.company?.trim() || '';
+  const collab = prospectName ? {
+    presenterName,
+    presenterPhoto: user?.photoURL || null,
+    prospectName,
+    prospectLogo: row.prospect.logo || null,
+    sellerName,
+    sellerLogo: row.seller?.logo || null,
+  } : null;
+  return { firstName, sellerName, prospectName, collab };
+}
+
+// Exactly what a save writes, so two snapshots can be compared before saving.
+function deckFields(row, extraText, user) {
+  const theme = deriveTheme(row.seller?.brandColors, row.prospect?.brandColors);
+  const mode = cleanMode(row.prospect.value) || suggestMode(row.prospect).id;
+  return {
+    title: row.title || `${row.prospect.company || 'Untitled'} demo`,
+    template: row.template,
+    brief: row.brief || '',
+    prospect: { ...row.prospect, product: row.seller?.product || '', sellerWebsite: row.seller?.website || '', sellerColors: row.seller?.brandColors || [], sellerLogo: row.seller?.logo || '', materialIds: row.materialIds || [], extraText },
+    deck: { ...row.deck, mode, theme: theme.custom ? { primary: theme.primary, accent: theme.accent, secondary: theme.secondary } : null, collab: people(row, user).collab },
+  };
+}
+
+// A new presentation becomes a saved row the first time it has something real
+// in it: a prospect, material, or cues. The template alone is not enough.
+function hasContent(row, extraText) {
+  const p = row.prospect || {};
+  const product = row.seller?.product?.trim();
+  const kitProduct = (cachedBrandKit().product || '').trim();
+  return Boolean(p.company?.trim() || p.contact?.trim() || row.materialIds?.length || extraText?.trim()
+    || (product && product !== kitProduct) || row.deck?.cues?.length);
+}
+
+const SAVE_DELAY = 1200;
+const RETRY_MS = [2000, 5000, 15000];
+
+// Saves about a second after the last real change. One save runs at a time; a
+// save asked for meanwhile waits, then writes whatever changed. A failed save
+// retries with backoff, and the local draft keeps the work until one lands.
+// States: idle (nothing to save yet), saving, saved, error.
+function createAutosave(initialId, setState) {
+  const a = { id: initialId || null, sig: null, dirty: false, timer: 0, tries: 0, running: null, live: true, snapshot: null, onSaved: null };
+  const show = (s) => { if (a.live) setState(s); };
+  const later = (ms) => {
+    clearTimeout(a.timer);
+    a.timer = setTimeout(() => { a.timer = 0; run().catch(() => {}); }, ms);
+  };
+  async function run(force = false) {
+    clearTimeout(a.timer);
+    a.timer = 0;
+    while (a.running) await a.running;
+    const snap = a.snapshot?.();
+    if (!snap) return null;
+    if (!a.id && !snap.worth) { show('idle'); return null; }
+    if (!a.dirty && !force) return null;
+    const sig = JSON.stringify(snap.fields);
+    if (a.id && sig === a.sig) {
+      a.dirty = false;
+      a.tries = 0;
+      show('saved');
+      return { id: a.id, title: snap.fields.title };
+    }
+    a.dirty = false;
+    show('saving');
+    const job = saveDeck(a.id ? { ...snap.fields, id: a.id } : snap.fields).then((data) => {
+      const created = !a.id;
+      a.id = data.id;
+      a.sig = sig;
+      a.tries = 0;
+      a.onSaved?.(data, created, a.live);
+      show(a.dirty ? 'saving' : 'saved');
+      return data;
+    }, (e) => {
+      a.dirty = true;
+      if (a.live) {
+        later(RETRY_MS[Math.min(a.tries, RETRY_MS.length - 1)]);
+        a.tries += 1;
+        show('error');
+      }
+      throw e;
+    });
+    a.running = job.catch(() => {}).then(() => { a.running = null; });
+    return job;
+  }
+  return {
+    bind(snapshot, onSaved) { a.snapshot = snapshot; a.onSaved = onSaved; },
+    // a real change: save once the presenter pauses
+    touch() { a.dirty = true; show('saving'); later(SAVE_DELAY); },
+    // save a waiting change now (page hidden, leaving, Cmd+S)
+    flush() { return a.dirty || a.timer ? run() : (a.running || Promise.resolve(null)); },
+    // save before going live, even with nothing new, and return the saved row
+    saveNow: () => run(true),
+    baseline(fields) { a.sig = JSON.stringify(fields); },
+    id: () => a.id,
+    unsaved: () => a.dirty || Boolean(a.running),
+    attach() { a.live = true; },
+    // leaving the editor: one last try for a waiting change, no retries after
+    detach() {
+      a.live = false;
+      clearTimeout(a.timer);
+      a.timer = 0;
+      if (a.dirty) run().catch(() => {});
+    },
+  };
+}
+
+const SAVE_TEXT = { saving: 'Saving...', saved: 'Saved', error: 'Offline, will retry' };
+const SAVE_ICON = { saving: CloudUpload, saved: CloudCheck, error: CloudOff };
+
 // ---------- editor ----------
 
-function Editor({ id }) {
+function Editor({ id: routeId, onCreated }) {
   const navigate = useNavigate();
+  // The deck this editor opened with. A new deck gets its id from its first
+  // save, and the URL follows without remounting (see DemoStudio).
+  const [id] = useState(routeId);
   const fileRef = useRef(null);
   const [row, setRow] = useState(null);
   const [materials, setMaterials] = useState([]);
@@ -635,7 +771,8 @@ function Editor({ id }) {
   const [extraText, setExtraText] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
+  const [saveState, setSaveState] = useState(id ? 'saved' : 'idle');
+  const [auto] = useState(() => createAutosave(id, setSaveState));
   const [selected, setSelected] = useState(0);
   // undo history (see setCues) and the latest row for it, kept above any early return
   const hist = useRef({ past: [], future: [], last: 0 });
@@ -676,6 +813,12 @@ function Editor({ id }) {
   const pickPiece = (p, opts) => { selectPieces(p, opts); setDesignAsk((n) => n + 1); };
   useEffect(() => {
     const onKey = (e) => {
+      // Cmd/Ctrl+S: changes save on their own; this only saves a waiting one now
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        auto.flush().catch(() => {});
+        return;
+      }
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
       if (e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       e.preventDefault();
@@ -683,7 +826,7 @@ function Editor({ id }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [auto]);
   useEffect(() => { setPiece(null); setLastPiece(null); setPicks([]); }, [selected]);
   const [crmOpen, setCrmOpen] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
@@ -695,7 +838,10 @@ function Editor({ id }) {
   const [research, setResearch] = useState({ status: 'idle', error: '', sources: [], filled: [] });
   const { currentUser } = useAuth();
   const firstRun = useFirstRun('bell-demo-guide-v1');
-  const [stepIdx, setStepIdx] = useState(id ? 3 : 0);
+  // ?step=template|prospect|material|cues opens that step (the home screen tiles
+  // link here). It wins over the step a saved draft remembers; the draft itself is kept.
+  const askedStep = useRef(STEP_IDS.indexOf(new URLSearchParams(window.location.search).get('step')));
+  const [stepIdx, setStepIdx] = useState(askedStep.current >= 0 ? askedStep.current : id ? 3 : 0);
   const [hasCrm, setHasCrm] = useState(false);
   const refreshCrm = useCallback(() => {
     postJson('/api/crm', { action: 'status' }).then((s) => setHasCrm(s.connections?.length > 0)).catch(() => setHasCrm(false));
@@ -751,8 +897,10 @@ function Editor({ id }) {
     return () => clearTimeout(t);
   }, [sellerKey]);
 
-  // Autosaved draft so a reload (or a code change during development) never
-  // loses your place: fields, step, and selected cue come back as they were.
+  // Local draft so a reload (or a code change during development) never loses
+  // your place: fields, step, and selected cue come back as they were. It is
+  // also the safety net for autosave: a change that never reached the server
+  // (offline, tab closed mid-save) is marked unsaved and goes up on reopen.
   const draftKey = `bell-demo-draft:${id || 'new'}`;
   useEffect(() => {
     let draft = null;
@@ -760,9 +908,10 @@ function Editor({ id }) {
     const restore = (base) => {
       if (draft?.row && (!id || draft.baseUpdatedAt === base?.updated_at)) {
         setRow(draft.row);
-        if (Number.isInteger(draft.stepIdx)) setStepIdx(draft.stepIdx);
+        if (askedStep.current < 0 && Number.isInteger(draft.stepIdx)) setStepIdx(draft.stepIdx);
         if (Number.isInteger(draft.selected)) setSelected(draft.selected);
         if (typeof draft.extraText === 'string') setExtraText(draft.extraText);
+        if (draft.unsaved) auto.touch();
         return true;
       }
       return false;
@@ -780,19 +929,73 @@ function Editor({ id }) {
     getDeck(id).then((d) => {
       if (!d) throw new Error('That presentation was not found');
       const loaded = { ...d, materialIds: d.prospect?.materialIds || [], prospect: { ...EMPTY_PROSPECT, ...d.prospect }, seller: { product: d.prospect?.product || '', website: d.prospect?.sellerWebsite || '', brandColors: d.prospect?.sellerColors || [], logo: d.prospect?.sellerLogo || '' } };
+      // what the server holds, so a change that puts it back needs no save
+      auto.baseline(deckFields(loaded, d.prospect?.extraText || '', currentUser));
       if (!restore(d)) { setRow(loaded); setExtraText(d.prospect?.extraText || ''); }
     }).catch((e) => setError(e.message));
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // drop ?step= once it has been used, so a reload returns to where you left off
+  useEffect(() => {
+    if (askedStep.current < 0) return;
+    const q = new URLSearchParams(window.location.search);
+    q.delete('step');
+    const rest = q.toString();
+    navigate(`${window.location.pathname}${rest ? `?${rest}` : ''}`, { replace: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!row) return undefined;
     const t = setTimeout(() => {
       try {
-        localStorage.setItem(draftKey, JSON.stringify({ row, stepIdx, selected, extraText, baseUpdatedAt: row.updated_at || null }));
+        // keyed by the deck's id once it has one, even before the URL catches up
+        localStorage.setItem(`bell-demo-draft:${auto.id() || 'new'}`, JSON.stringify({
+          row, stepIdx, selected, extraText, baseUpdatedAt: row.updated_at || null, unsaved: auto.unsaved(),
+        }));
       } catch { /* storage full or blocked */ }
     }, 400);
     return () => clearTimeout(t);
-  }, [row, stepIdx, selected, extraText, draftKey]);
+  }, [row, stepIdx, selected, extraText, auto]);
+
+  // ---------- autosave wiring ----------
+  // The snapshot reads this render's row; the save callback moves a new deck to
+  // its own URL. Rebound after every render, before any timer can fire.
+  useEffect(() => {
+    auto.bind(
+      row ? () => ({ fields: deckFields(row, extraText, currentUser), worth: hasContent(row, extraText) }) : null,
+      (data, created, live) => {
+        if (!created) {
+          if (live) setRow((r) => (r ? { ...r, updated_at: data.updated_at } : r));
+          return;
+        }
+        try {
+          localStorage.removeItem('bell-demo-draft:new');
+          if (!live) {
+            localStorage.setItem(`bell-demo-draft:${data.id}`, JSON.stringify({
+              row: { ...rowRef.current, id: data.id, updated_at: data.updated_at }, stepIdx, selected, extraText, baseUpdatedAt: data.updated_at,
+            }));
+          }
+        } catch { /* storage full or blocked */ }
+        if (!live) return;
+        setRow((r) => (r ? { ...r, id: data.id, updated_at: data.updated_at } : r));
+        // same editor, same focus: only the address changes
+        onCreated?.(data.id);
+        navigate(`/demo/edit/${data.id}`, { replace: true });
+      },
+    );
+  });
+  // Hidden tab or closing page: save a waiting change now.
+  useEffect(() => {
+    auto.attach();
+    const flush = () => { auto.flush().catch(() => {}); };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', flush);
+      auto.detach();
+    };
+  }, [auto]);
 
   // ---------- motion (GSAP) ----------
   const pageRef = useRef(null);
@@ -803,11 +1006,6 @@ function Editor({ id }) {
   const prevTemplate = useRef(row?.template);
   // Start demo leans toward the pointer
   useGSAP(() => (ready ? magnetic(startRef.current, 0.2) : undefined), { scope: pageRef, dependencies: [ready] });
-  // Save turning to Saved: the check springs in
-  useGSAP(() => {
-    const ico = pageRef.current?.querySelector('.bd-save-ico');
-    if (saved && ico) pop(ico, { from: 0.3, duration: 0.55 });
-  }, { scope: pageRef, dependencies: [saved] });
   // the step's content settles in just behind the wheel turn
   useGSAP(() => {
     const body = pageRef.current?.querySelector('.bd-wheel-body');
@@ -841,27 +1039,14 @@ function Editor({ id }) {
   // The prospect's values choose the presentation mode; role and industry suggest one.
   const suggestion = suggestMode(row.prospect);
   const mode = cleanMode(row.prospect.value) || suggestion.id;
-  const presenterName = currentUser?.displayName || currentUser?.email?.split('@')[0] || 'You';
-  // A personal site ("elijahrose.us") reads better as the person's name.
-  const siteName = brandName(row.seller?.website);
-  const firstName = presenterName.split(/\s+/)[0];
-  const personalSite = siteName && firstName.length > 2 && siteName.toLowerCase().startsWith(firstName.toLowerCase());
-  const sellerName = personalSite ? presenterName : siteName || firstName;
-  const prospectName = row.prospect.company?.trim() || '';
-  const collab = prospectName ? {
-    presenterName,
-    presenterPhoto: currentUser?.photoURL || null,
-    prospectName,
-    prospectLogo: row.prospect.logo || null,
-    sellerName,
-    sellerLogo: row.seller?.logo || null,
-  } : null;
+  const { firstName, sellerName, prospectName, collab } = people(row, currentUser);
   const guestName = row.prospect.contact?.trim().split(/\s+/)[0] || 'Guest';
   const chrome = {
     roomTitle: prospectName ? `${sellerName} for ${prospectName}` : row.title || 'Your demo',
     count: 2, presenterName: firstName, guestName, guestInitials: initialsOf(row.prospect.contact || guestName),
   };
-  const touch = () => setSaved(false);
+  // every real change goes through here; autosave picks it up
+  const touch = () => auto.touch();
   const setProspect = (k, v) => { setRow((r) => ({ ...r, prospect: { ...r.prospect, [k]: v } })); touch(); };
   // Undo history for slide edits, like a design tool: changes within half a
   // second (a drag, a slider) count as one step.
@@ -891,6 +1076,7 @@ function Editor({ id }) {
   undoRef.current = { undo, redo };
   // choosing a mode by hand drops the research reason that belonged to the old one
   const setValue = (m) => { setRow((r) => ({ ...r, prospect: { ...r.prospect, value: m, valueWhy: m === r.prospect.value ? r.prospect.valueWhy : '' } })); touch(); };
+  const valueWhy = row.prospect.value ? row.prospect.valueWhy : (suggestion.reason ? `Suggested from ${suggestion.reason}` : '');
 
   // Fill only the fields the closer left empty.
   const runResearch = async (base = row.prospect) => {
@@ -962,6 +1148,7 @@ function Editor({ id }) {
       await deleteMaterial(m);
       setMaterials((list) => list.filter((x) => x.id !== m.id));
       setRow((r) => ({ ...r, materialIds: (r.materialIds || []).filter((x) => x !== m.id) }));
+      if (selectedIds.includes(m.id)) touch();
     } catch (e) { setReading({ status: 'idle', error: e.message, filled: [] }); }
   };
   const pillLabel = (m) => (materials.filter((x) => x.kind === m.kind).length > 1 ? (m.title || m.kind) : m.kind);
@@ -1018,40 +1205,22 @@ function Editor({ id }) {
     } catch (e) { setError(e.message); } finally { setBusy(''); }
   };
 
-  const persist = async () => {
-    const data = await saveDeck({
-      ...row,
-      title: row.title || `${row.prospect.company || 'Untitled'} demo`,
-      prospect: { ...row.prospect, product: row.seller?.product || '', sellerWebsite: row.seller?.website || '', sellerColors: row.seller?.brandColors || [], sellerLogo: row.seller?.logo || '', materialIds: row.materialIds || [], extraText },
-      deck: { ...row.deck, mode, theme: theme.custom ? { primary: theme.primary, accent: theme.accent, secondary: theme.secondary } : null, collab },
-    });
-    setRow((r) => ({ ...r, id: data.id, title: data.title, updated_at: data.updated_at }));
-    setSaved(true);
-    if (!id) {
-      try {
-        localStorage.removeItem('bell-demo-draft:new');
-        // the editor remounts on the saved deck's URL: hand it the step, cue and text in progress
-        localStorage.setItem(`bell-demo-draft:${data.id}`, JSON.stringify({
-          row: { ...row, id: data.id, title: data.title, updated_at: data.updated_at }, stepIdx, selected, extraText, baseUpdatedAt: data.updated_at,
-        }));
-      } catch { /* storage full or blocked */ }
-      navigate(`/demo/edit/${data.id}`, { replace: true });
-    }
-    return data;
-  };
-  const save = async () => {
-    setBusy('save');
-    setError('');
-    try { await persist(); } catch (e) { setError(e.message); } finally { setBusy(''); }
-  };
+  // Start demo saves first (waiting out any save in flight) so the room opens the latest deck.
   const startDemo = async () => {
     setBusy('start');
     setError('');
     try {
-      const data = await persist();
+      const data = await auto.saveNow();
       navigate(`/demo/room/${newRoomName(row.prospect.company || data.title)}?deck=${data.id}`);
     } catch (e) { setError(e.message); setBusy(''); }
   };
+  // Back to Presentations: save a waiting change first, but never hold the presenter for long.
+  const leave = async () => {
+    await Promise.race([auto.flush().catch(() => {}), new Promise((r) => { setTimeout(r, 4000); })]);
+    navigate('/demo');
+  };
+  const shownSave = saveState === 'saving' && !auto.id() && !hasContent(row, extraText) ? 'idle' : saveState;
+  const SaveIcon = SAVE_ICON[shownSave];
 
   const addCue = () => {
     setCues((c) => [...c, { id: `c${Date.now()}`, kind: 'title', eyebrow: '', title: 'New cue', body: '', notes: '', keywords: [] }]);
@@ -1070,18 +1239,23 @@ function Editor({ id }) {
   return (
     <div className="bd-page editor" ref={pageRef}>
       <header className="bd-header sticky">
-        <button type="button" className="bd-pill" onClick={() => navigate('/demo')}><ChevronLeft size={17} /> Presentations</button>
+        <button type="button" className="bd-pill bd-back-pill" onClick={leave} aria-label="Presentations" title="Presentations"><ChevronLeft size={17} /> <span className="bd-lbl">Presentations</span></button>
         <input className="bd-title-input" placeholder="Name this presentation" value={row.title} onChange={(e) => { setRow((r) => ({ ...r, title: e.target.value })); touch(); }} />
         <div className="bd-header-actions">
-          <button type="button" className="bd-pill" onClick={firstRun.reopen}><CircleHelp size={17} /> Guide</button>
-          <button type="button" className="bd-pill" onClick={save} disabled={!!busy || !cues.length}>
-            {busy === 'save' ? <Loader2 className="bd-spin" size={15} /> : saved ? <Check size={15} className="bd-save-ico" /> : <Save size={15} />} {saved ? 'Saved' : 'Save'}
+          {/* autosave status: quiet text on desktop, an icon on phones; the live region speaks it */}
+          {SaveIcon && (
+            <span className={`bd-save-status ${shownSave}`} aria-hidden="true" title={shownSave === 'error' ? 'Could not save. Your changes are kept on this device and will save when the connection is back.' : SAVE_TEXT[shownSave]}>
+              <SaveIcon size={16} /><span className="bd-save-text">{SAVE_TEXT[shownSave]}</span>
+            </span>
+          )}
+          <span className="bd-sr-only" role="status" aria-live="polite">{SAVE_TEXT[shownSave] || ''}</span>
+          <ThemeToggle />
+          <button type="button" className="bd-pill" onClick={firstRun.reopen} aria-label="Guide" title="Guide"><CircleHelp size={17} /> <span className="bd-lbl">Guide</span></button>
+          <button type="button" className="bd-pill" onClick={() => { selectPieces(null); setLive(true); }} disabled={!cues.length} title="See the deck full screen, exactly as guests will, before you start" aria-label="Preview">
+            <Presentation size={15} /> <span className="bd-lbl">Preview</span>
           </button>
-          <button type="button" className="bd-pill" onClick={() => { selectPieces(null); setLive(true); }} disabled={!cues.length} title="See the deck full screen, exactly as guests will, before you start">
-            <Presentation size={15} /> Preview
-          </button>
-          <button type="button" ref={startRef} className="bd-pill primary bd-magnetic" onClick={startDemo} disabled={!!busy || !cues.length}>
-            {busy === 'start' ? <Loader2 className="bd-spin" size={15} /> : <Play size={15} />} Start demo
+          <button type="button" ref={startRef} className="bd-pill primary bd-magnetic" onClick={startDemo} disabled={!!busy || !cues.length} aria-label="Start demo" title="Start demo">
+            {busy === 'start' ? <Loader2 className="bd-spin" size={15} /> : <Play size={15} />} <span className="bd-lbl">Start demo</span>
           </button>
         </div>
       </header>
@@ -1124,7 +1298,7 @@ function Editor({ id }) {
                 const Icon = TEMPLATE_ICONS[t.icon] || Presentation;
                 return (
                   <button type="button" key={t.id} className={`bd-template ${row.template === t.id ? 'active' : ''}`}
-                    onClick={() => { setRow((r) => ({ ...r, template: t.id })); touch(); }}>
+                    onClick={() => { if (t.id === row.template) return; setRow((r) => ({ ...r, template: t.id })); touch(); }}>
                     <span className="bd-template-icon"><Icon size={16} /></span>
                     <span className="bd-template-text"><strong>{t.name}</strong><span>{t.blurb}</span></span>
                   </button>
@@ -1149,8 +1323,8 @@ function Editor({ id }) {
             {research.error && <p className="bd-error">{research.error}</p>}
             <div className="bd-cuetabs" role="tablist" aria-label="Prospect details">
               {PROSPECT_TABS.map((t) => (
-                <button type="button" key={t.id} role="tab" aria-selected={prospectTab === t.id} className={prospectTab === t.id ? 'on' : ''} onClick={() => setProspectTab(t.id)}>
-                  <t.Icon size={14} /> {t.label}
+                <button type="button" key={t.id} role="tab" aria-selected={prospectTab === t.id} className={prospectTab === t.id ? 'on' : ''} onClick={() => setProspectTab(t.id)} aria-label={t.label} title={t.label}>
+                  <t.Icon size={14} /> <span className="bd-lbl">{t.label}</span>
                   {prospectTab !== t.id && research.filled?.some((k) => t.keys.includes(k)) && <span className="bd-tab-dot" aria-label="Filled by AI" />}
                 </button>
               ))}
@@ -1172,6 +1346,21 @@ function Editor({ id }) {
                 <MultiSuggest rows={3} className={aiClass(t.id)} placeholder={t.placeholder} value={row.prospect[t.id]} onChange={(v) => setProspect(t.id, v)} options={t.options} />
               </div>
             ))}
+            {/* phones only (demo.css): the "They value" picker lives here instead of above the card */}
+            <div className="bd-valuefield">
+              <span className="bd-valuefield-label" id="bd-valuefield-label">What do they value most?</span>
+              <div className="bd-valuefield-opts" role="radiogroup" aria-labelledby="bd-valuefield-label">
+                {MODES.map((m) => {
+                  const Icon = MODE_ICONS[m.id];
+                  return (
+                    <button type="button" key={m.id} role="radio" aria-checked={mode === m.id} className={mode === m.id ? 'on' : ''} onClick={() => setValue(m.id)} title={`${m.blurb}. ${m.style} style.`}>
+                      <Icon size={14} /> {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {valueWhy && <span className="bd-muted small bd-valuefield-why"><Sparkles size={12} /> {valueWhy}</span>}
+            </div>
           </>)}
 
           {stepIdx === 2 && (<>
@@ -1203,8 +1392,8 @@ function Editor({ id }) {
             {reading.error && <p className="bd-error">{reading.error}</p>}
             <div className="bd-cuetabs" role="tablist" aria-label="Your material">
               {MATERIAL_TABS.map((t) => (
-                <button type="button" key={t.id} role="tab" aria-selected={materialTab === t.id} className={materialTab === t.id ? 'on' : ''} onClick={() => setMaterialTab(t.id)}>
-                  <t.Icon size={14} /> {t.label}
+                <button type="button" key={t.id} role="tab" aria-selected={materialTab === t.id} className={materialTab === t.id ? 'on' : ''} onClick={() => setMaterialTab(t.id)} aria-label={t.label} title={t.label}>
+                  <t.Icon size={14} /> <span className="bd-lbl">{t.label}</span>
                   {materialTab !== t.id && t.fill && reading.filled.includes(t.fill) && <span className="bd-tab-dot" aria-label="Filled by AI" />}
                 </button>
               ))}
@@ -1284,7 +1473,7 @@ function Editor({ id }) {
           mode={mode} setMode={setValue} suggestedId={suggestion.id}
           picks={picks} onPick={pickPiece}
           onLook={(look) => setCues((list) => list.map((x, j) => { if (j !== selected) return x; const next = { ...x }; if (look) next.look = look; else delete next.look; return next; }))}
-          why={row.prospect.value ? row.prospect.valueWhy : (suggestion.reason ? `Suggested from ${suggestion.reason}` : '')} collab={collab} headerLeft={prospectName ? `${sellerName} \u00d7 ${prospectName}` : sellerName} chrome={chrome} />
+          why={valueWhy} collab={collab} headerLeft={prospectName ? `${sellerName} \u00d7 ${prospectName}` : sellerName} chrome={chrome} />
       </div>
 
       {briefOpen && <BriefModal value={row.brief || ''} onChange={(v) => { setRow((r) => ({ ...r, brief: v })); touch(); }} onClose={() => setBriefOpen(false)} />}
@@ -1295,6 +1484,12 @@ function Editor({ id }) {
 
 export default function DemoStudio() {
   const { id } = useParams();
-  const isEditor = window.location.pathname.startsWith('/demo/new') || Boolean(id);
-  return isEditor ? <Editor key={id || 'new'} id={id} /> : <Library />;
+  // A deck the open editor just created keeps that editor when the URL moves
+  // from /demo/new to /demo/edit/:id, so nothing remounts and focus stays put.
+  // The router's location, not window.location: the address bar moves before
+  // the router re-renders, and reading it early would flash the library.
+  const [born, setBorn] = useState(null);
+  const { pathname } = useLocation();
+  const isEditor = pathname.startsWith('/demo/new') || Boolean(id);
+  return isEditor ? <Editor key={id && id === born ? 'new' : id || 'new'} id={id} onCreated={setBorn} /> : <Library />;
 }

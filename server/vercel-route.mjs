@@ -15,7 +15,7 @@ export function route(handle) {
       res.status(status).json(out);
     } catch (error) {
       console.error(error);
-      res.status(500).json({ error: 'Request failed' });
+      res.status(500).json({ error: 'Something went wrong. Try again.' });
     }
   };
 }

@@ -557,67 +557,102 @@
   }
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .auth-card {
-    background: #1f2937;
-  }
+/* Bell brand: light white glass, violet to cyan, pills, no animated background, compact */
+.auth-container { background: radial-gradient(60% 45% at 8% 0%, rgba(124, 58, 237, 0.12), transparent 70%), radial-gradient(60% 50% at 100% 100%, rgba(6, 182, 212, 0.14), transparent 70%), #f6f7fb; padding: 16px; }
+.auth-container::before, .auth-background { display: none; }
+.auth-card {
+  max-width: 400px; padding: 22px 22px 18px; border-radius: 32px; color: #12142a;
+  background: rgba(255, 255, 255, 0.86); -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 24px 70px rgba(18, 20, 42, 0.14); border: 0;
+}
+.auth-card:hover { transform: none; box-shadow: 0 24px 70px rgba(18, 20, 42, 0.14); }
+.auth-header { margin-bottom: 14px; }
+.auth-icon { width: auto; height: auto; margin: 0 auto 4px; background: none; box-shadow: none; border-radius: 0; animation: none; display: grid; place-items: center; }
+.auth-icon:hover { animation: none; box-shadow: none; }
+.auth-header h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #12142a; margin: 0; }
+.auth-header p { font-size: 14px; color: #6b7091; margin: 4px 0 0; }
+.auth-alert { border-radius: 18px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 12px; border: 0; }
+.auth-form .form-group { margin-bottom: 10px; animation: none; }
+.form-group label { font-size: 13px; font-weight: 600; color: #3a3f5c; margin-bottom: 5px; gap: 6px; }
+.form-group label svg { width: 15px; height: 15px; color: #7c3aed; }
+.form-group input { height: 46px; padding: 0 18px; border-radius: 999px; border: 0; background: #eef0f7; color: #12142a; font-size: 16px; box-shadow: none; }
+.form-group input:focus { border: 0; outline: none; background: #fff; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.22); }
+.form-group input::placeholder { color: #9aa0bd; }
+.password-toggle { color: #6b7091; right: 8px; }
+.auth-age { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; font-size: 13.5px; font-weight: 500; color: #3a3f5c; cursor: pointer; }
+.auth-age input { width: 18px; height: 18px; accent-color: #7c3aed; flex: none; margin: 0; }
+.auth-submit-btn { height: 48px; border-radius: 999px; background: linear-gradient(120deg, #7c3aed, #06b6d4); box-shadow: 0 12px 30px rgba(124, 58, 237, 0.28); font-weight: 700; margin-top: 4px; }
+.forgot-password-btn { color: #7c3aed; }
+.auth-toggle { margin-top: 12px; padding: 6px 0 0; background: none; border: 0; box-shadow: none; font-size: 14px; color: #6b7091; }
+.auth-toggle::before { display: none; }
+.auth-toggle:hover { transform: none; background: none; box-shadow: none; }
+.auth-toggle button { color: #7c3aed; text-decoration: none; font-weight: 700; }
+.auth-toggle button::after { display: none; }
+@media (max-width: 640px) {
+  .auth-card { padding: 20px 18px 16px; }
+  .auth-header h1 { font-size: 22px; }
+}
+/* the ringing bell: the animation's bell sits low and small in its frame, so lift and enlarge it */
+.auth-icon { margin-bottom: 8px; }
 
-  .auth-header h1 {
-    color: #f9fafb;
-  }
+/* dark theme (toggle on the card, theme.js): deep ink page, dark glass card */
+:root[data-theme="dark"] .auth-container { background: radial-gradient(60% 45% at 8% 0%, rgba(124, 58, 237, 0.16), transparent 70%), radial-gradient(60% 50% at 100% 100%, rgba(6, 182, 212, 0.12), transparent 70%), #0b0c14; }
+:root[data-theme="dark"] .auth-card,
+:root[data-theme="dark"] .auth-card:hover { color: #f1f2f8; background: rgba(20, 22, 37, 0.8); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+:root[data-theme="dark"] .auth-header h1 { color: #f1f2f8; }
+:root[data-theme="dark"] .auth-header p,
+:root[data-theme="dark"] .auth-toggle,
+:root[data-theme="dark"] .password-toggle,
+:root[data-theme="dark"] .back-button { color: #9095b5; }
+:root[data-theme="dark"] .password-toggle:hover:not(:disabled),
+:root[data-theme="dark"] .back-button:hover:not(:disabled) { color: #f1f2f8; }
+:root[data-theme="dark"] .back-button:hover:not(:disabled) { background: #20233a; }
+:root[data-theme="dark"] .form-group label,
+:root[data-theme="dark"] .auth-age { color: #c9cce0; }
+:root[data-theme="dark"] .form-group label svg { color: #a78bfa; }
+:root[data-theme="dark"] .form-group input { background: #20233a; color: #f1f2f8; }
+:root[data-theme="dark"] .form-group input:focus { background: #1b1e31; box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.45); }
+:root[data-theme="dark"] .form-group input:disabled { background: #1b1e31; }
+:root[data-theme="dark"] .form-group input::placeholder { color: #7d82a3; }
+:root[data-theme="dark"] .auth-age input { accent-color: #8b5cf6; }
+:root[data-theme="dark"] .forgot-password-btn,
+:root[data-theme="dark"] .auth-toggle button { color: #a78bfa; }
+:root[data-theme="dark"] .forgot-password-btn:hover:not(:disabled),
+:root[data-theme="dark"] .auth-toggle button:hover:not(:disabled) { color: #c4b5fd; }
+:root[data-theme="dark"] .auth-alert-error { background: rgba(251, 113, 133, 0.14); color: #fda4af; }
+:root[data-theme="dark"] .auth-alert-success { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; }
+:root[data-theme="dark"] .auth-divider::before { background: #272b45; }
+:root[data-theme="dark"] .auth-divider span { background: #141625; color: #9095b5; }
+:root[data-theme="dark"] .google-signin-btn { background: #20233a; color: #f1f2f8; border-color: transparent; }
+:root[data-theme="dark"] .google-signin-btn:hover:not(:disabled) { background: #272b45; border-color: transparent; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35); }
 
-  .auth-header p {
-    color: #9ca3af;
-  }
-
-  .form-group label {
-    color: #d1d5db;
-  }
-
-  .form-group input {
-    background: #374151;
-    border-color: #4b5563;
-    color: #f9fafb;
-  }
-
-  .form-group input:focus {
-    border-color: #667eea;
-  }
-
-  .form-group input:disabled {
-    background: #1f2937;
-  }
-
-  .password-toggle {
-    color: #9ca3af;
-  }
-
-  .password-toggle:hover:not(:disabled) {
-    color: #f9fafb;
-  }
-
-  .auth-divider::before {
-    background: #4b5563;
-  }
-
-  .auth-divider span {
-    background: #1f2937;
-    color: #9ca3af;
-  }
-
-  .google-signin-btn {
-    background: #374151;
-    border-color: #4b5563;
-    color: #f9fafb;
-  }
-
-  .google-signin-btn:hover:not(:disabled) {
-    background: #4b5563;
-    border-color: #6b7280;
-  }
-
-  .auth-toggle {
-    color: #9ca3af;
-  }
+/* One screen, no scrolling: iOS counts its browser bars inside 100vh, so the
+   page uses the visible height (dvh). On phones and short windows the card is
+   compact enough that the whole Sign In view fits 375x560 and Create Account
+   fits 390x664. Inputs stay 44px tall with 16px text so iOS never zooms. */
+.auth-container { min-height: 100vh; min-height: 100dvh; }
+@media (max-width: 900px), (max-height: 700px) {
+  .auth-container { padding: 12px 16px; }
+  .auth-card { padding: 16px 18px 12px; border-radius: 28px; }
+  .auth-card > .theme-toggle { top: 12px; right: 12px; }
+  /* side room so the title never runs under the back arrow or the theme toggle */
+  .auth-header { margin-bottom: 10px; padding: 0 40px; }
+  .auth-icon { margin: 0 auto 2px; }
+  .auth-icon .bell-logo { width: 46px !important; height: 46px !important; }
+  .auth-icon .bell-logo-still { width: 28px; height: 28px; }
+  .auth-header h1 { font-size: 21px; line-height: 1.2; }
+  .auth-header p { font-size: 13.5px; line-height: 1.35; margin-top: 2px; }
+  .auth-alert { margin-bottom: 8px; padding: 8px 14px; }
+  .auth-form { gap: 8px; }
+  .auth-form .form-group { margin-bottom: 0; gap: 4px; }
+  .form-group label { margin-bottom: 0; }
+  .form-group input { height: 44px; }
+  .auth-age { margin: 0; min-height: 32px; }
+  .auth-submit-btn { height: 46px; min-height: 46px; margin-top: 2px; }
+  .forgot-password-btn { margin-top: 0; min-height: 34px; padding: 0 6px; }
+  .auth-toggle { margin-top: 0; padding: 0; }
+  .auth-toggle button { min-height: 34px; padding: 0 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-card, .auth-header h1, .auth-header p, .auth-alert, .form-group { animation: none; }
 }

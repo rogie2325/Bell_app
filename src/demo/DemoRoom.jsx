@@ -28,6 +28,7 @@ import LaunchSweep from './LaunchSweep';
 import LaunchButton from './LaunchButton';
 import WaitingRoom from './WaitingRoom';
 import BellLogo from './BellLogo';
+import ThemeToggle from './ThemeToggle';
 import { warmLogo } from './brandKit';
 import { DUR, EASE, gsap, magnetic, reduced, useGSAP } from './motion';
 import './demo.css';
@@ -811,7 +812,7 @@ function Room({ roomName, hostRow, onLeave }) {
     if (reduced()) return;
     const q = gsap.utils.selector(frameRef);
     const tl = gsap.timeline({ delay: 0.05 });
-    tl.fromTo(q('.dr-top > .dr-badge:not(.center), .dr-top > .dr-me'), { autoAlpha: 0, y: -12 }, { autoAlpha: 1, y: 0, duration: DUR.md, ease: EASE.out, stagger: 0.07, clearProps: 'transform,opacity,visibility' });
+    tl.fromTo(q('.dr-top > .dr-badge:not(.center), .dr-top > .dr-me, .dr-top > .theme-toggle'), { autoAlpha: 0, y: -12 }, { autoAlpha: 1, y: 0, duration: DUR.md, ease: EASE.out, stagger: 0.07, clearProps: 'transform,opacity,visibility' });
     // the center badge is centred with a CSS transform, so it only fades
     tl.fromTo(q('.dr-top > .dr-badge.center'), { autoAlpha: 0 }, { autoAlpha: 1, duration: DUR.md, ease: 'power2.out', clearProps: 'opacity,visibility' }, 0.08);
     if (dockRef.current) {
@@ -945,6 +946,8 @@ function Room({ roomName, hostRow, onLeave }) {
         <div className="dr-me" style={{ marginRight: inset }} title={localParticipant.name}>
           <CrewAvatar participant={localParticipant} speaking={false} size={40} />
         </div>
+        {/* top right corner: above the host panel, never over it or the badges */}
+        <ThemeToggle />
       </div>
 
       {isHost && roomTips.open && (
@@ -1083,7 +1086,7 @@ export default function DemoRoom() {
     } catch (err) {
       setPending(null);
       setFlown(false);
-      setError(err.message === 'Failed to fetch' ? 'The Bell server is not running' : err.message);
+      setError(err.message === 'Failed to fetch' ? "Can't reach Bell right now. Check your connection and try again." : err.message);
       setStatus('idle');
     }
   };
@@ -1141,6 +1144,7 @@ export default function DemoRoom() {
     return (
       <div className="dr-lobby" ref={lobbyRef}>
         <div className="dr-lobby-card">
+          <ThemeToggle />
           <div className="dr-lobby-brand"><BellLogo size={40} /><span>Bell Demo</span></div>
           <h1>Thanks for joining</h1>
           <p>You have left the demo. You can close this tab.</p>
@@ -1157,6 +1161,7 @@ export default function DemoRoom() {
       {overlay}
       <div className="dr-lobby" ref={lobbyRef}>
         <form className="dr-lobby-card" onSubmit={join}>
+          <ThemeToggle />
           <div className="dr-lobby-brand"><BellLogo size={40} /><span>Bell Demo</span></div>
           {hostRow?.deck?.collab
             ? <span style={themeVars(hostRow.deck.theme)}><CollabBadge collab={hostRow.deck.collab} size="md" /></span>

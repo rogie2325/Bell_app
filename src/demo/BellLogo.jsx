@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import { BELL_LOTTIE } from './bellLottie';
+import './bell-logo.css';
 
 // Bell's mark: the ringing bell from the original Bell welcome card, on its
 // own (no circle). A plain bell icon shows until the animation has loaded

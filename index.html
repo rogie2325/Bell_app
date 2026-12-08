@@ -26,14 +26,26 @@
     <meta name="msapplication-config" content="/browserconfig.xml" />
     
     <!-- Spotify Web Playback SDK -->
-    <!-- The Spotify SDK calls this when it loads; pages without music (like /demo) get a no-op.
-         The music room checks window.Spotify first, so it still starts its player. -->
-    <script>window.onSpotifyWebPlaybackSDKReady = window.onSpotifyWebPlaybackSDKReady || function () {};</script>
-    <script src="https://sdk.scdn.co/spotify-player.js"></script>
     <!-- Bell Demo collab badge: same serif as the portfolio -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800;900&display=swap" />
+
+    <!-- Theme: light by default; a saved dark choice applies before first paint (src/demo/theme.js keeps it in sync) -->
+    <style>
+      html[data-theme="dark"] { background: #0B0C14; color-scheme: dark; }
+    </style>
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('bell-theme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', '#0B0C14');
+          }
+        } catch (e) { /* storage blocked: stay light */ }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

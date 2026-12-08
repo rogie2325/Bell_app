@@ -2,44 +2,51 @@
 // help button. Uses localStorage only as a convenience flag.
 import React, { useEffect, useRef, useState } from 'react';
 import BellLogo from './BellLogo';
-import { ArrowRight, Contact, LayoutTemplate, Link2, Mic, Play, Wand2, X } from 'lucide-react';
+import { ArrowRight, CalendarCheck, Contact, LayoutTemplate, Link2, Play, Sparkles, Wand2, X } from 'lucide-react';
 import { gsap, useGSAP, DUR, reveal, pop } from './motion';
 import './motion-studio.css';
 
 const SLIDES = [
   {
+    id: 'welcome',
     logo: true,
     title: 'Welcome to Bell Demo',
-    text: 'Run sales demos where your talking points come alive on screen. You talk, and 3D visuals appear behind you for everyone on the call.',
+    text: 'Run live sales calls where your talking points turn into animated slides on every screen in the call. No screen share needed.',
   },
   {
+    id: 'template',
     Icon: LayoutTemplate,
     title: 'Start from a template',
     text: 'Pick the kind of call: product demo, discovery, pilot proposal, or agency pitch. Each one has a proven structure.',
   },
   {
+    id: 'prospect',
     Icon: Contact,
     title: 'Tell it who you are meeting',
-    text: 'Add the company, the person, and what they care about, or import them straight from HubSpot.',
+    text: 'Add the company, the person, and what they care about, or import them from your CRM.',
   },
   {
+    id: 'material',
     Icon: Wand2,
-    title: 'Let AI write the deck',
-    text: 'Upload your existing deck or one-pager. The AI rewrites it around this prospect and only uses numbers from your material.',
+    title: 'Let AI build the deck',
+    text: 'Upload your deck or one-pager. AI turns it into slides made for this prospect and only uses numbers from your material.',
   },
   {
+    id: 'present',
     Icon: Play,
     title: 'Present it live',
-    text: 'Start the demo, copy the guest link, and press the right arrow to move through cues. Voice cues can advance for you when you say the key phrase.',
+    text: 'Start the demo and send the guest link. Use the arrows to move on, or let voice cues do it when you say the key phrase.',
     extras: [
       { Icon: Link2, t: 'Guests join from a link, no account' },
-      { Icon: Mic, t: 'A private assistant helps with objections' },
+      { Icon: Sparkles, t: 'A private AI assistant only you can see' },
+      { Icon: CalendarCheck, t: 'Guests vote and book a meeting in the call' },
     ],
   },
 ];
 
-export default function OnboardingGuide({ onClose, onStart, inEditor = false }) {
-  const [i, setI] = useState(0);
+// `start` opens the guide on a given slide id (for example 'present').
+export default function OnboardingGuide({ onClose, onStart, inEditor = false, start = '' }) {
+  const [i, setI] = useState(() => Math.max(0, SLIDES.findIndex((s) => s.id === start)));
   const slide = SLIDES[i];
   const last = i === SLIDES.length - 1;
   const cardRef = useRef(null);
@@ -91,7 +98,7 @@ export default function OnboardingGuide({ onClose, onStart, inEditor = false }) 
         </div>
         <div className="bd-guide-foot">
           <div className="bd-guide-dots">
-            {SLIDES.map((s, j) => <button type="button" key={s.title} className={j === i ? 'on' : ''} onClick={() => setI(j)} aria-label={`Go to step ${j + 1}`} />)}
+            {SLIDES.map((s, j) => <button type="button" key={s.id} className={j === i ? 'on' : ''} onClick={() => setI(j)} aria-label={`Go to step ${j + 1}`} />)}
           </div>
           <div className="bd-guide-actions">
             {!last && <button type="button" className="bd-pill small ghost" onClick={onClose}>Skip</button>}

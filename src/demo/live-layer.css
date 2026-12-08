@@ -73,7 +73,7 @@
 }
 
 /* results modal */
-.rs-scrim { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 20px; background: rgba(18, 20, 42, 0.28); backdrop-filter: blur(6px); }
+.rs-scrim { position: fixed; inset: 0; z-index: 95; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px; background: var(--d-scrim, rgba(18, 20, 42, 0.28)); backdrop-filter: blur(6px); }
 .rs-card { width: min(560px, 100%); max-height: calc(100vh - 40px); display: grid; gap: 14px; padding: 22px 24px 24px; border-radius: 30px; background: rgba(255, 255, 255, 0.94); box-shadow: 0 30px 90px rgba(18, 20, 42, 0.25); color: #12142a; font-family: Inter, system-ui, sans-serif; }
 .rs-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .rs-head span { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; min-width: 0; }
@@ -95,3 +95,25 @@
 .rs-booking em { font-style: normal; margin-left: auto; padding: 4px 10px; border-radius: 999px; background: #fff; font-weight: 600; }
 .rs-muted { margin: 0; display: inline-flex; align-items: center; gap: 8px; color: #6b6f8a; font-size: 13.5px; line-height: 1.5; }
 .rs-muted.small { font-size: 12px; display: block; }
+
+/* dark theme: the presenter and reaction pills turn to dark glass (they read on
+   light and dark slides alike). Vote counts, laser, spotlight, hints and toasts
+   sit on the slide and stay as they are in both themes. */
+:root[data-theme="dark"] .lv-tools, :root[data-theme="dark"] .lv-react {
+  background: rgba(20, 22, 37, 0.78); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+:root[data-theme="dark"] .lv-tools button, :root[data-theme="dark"] .lv-react button { color: #c9cce0; }
+:root[data-theme="dark"] .lv-tools button:hover, :root[data-theme="dark"] .lv-react button:hover { background: rgba(255, 255, 255, 0.08); }
+:root[data-theme="dark"] .lv-tools button.on { color: #fff; }
+
+/* dark theme: results modal */
+:root[data-theme="dark"] .rs-card { background: rgba(27, 30, 49, 0.94); color: #f1f2f8; box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.05); }
+:root[data-theme="dark"] .rs-head em, :root[data-theme="dark"] .rs-muted { color: #9095b5; }
+:root[data-theme="dark"] .rs-x { background: #20233a; color: #c9cce0; }
+:root[data-theme="dark"] .rs-calls button { background: #20233a; color: #c9cce0; }
+:root[data-theme="dark"] .rs-calls button.on { background: linear-gradient(135deg, #7c3aed, #06b6d4); color: #fff; }
+:root[data-theme="dark"] .rs-block { background: #141625; }
+:root[data-theme="dark"] .rs-bar-label, :root[data-theme="dark"] .rs-booking { color: #c9cce0; }
+:root[data-theme="dark"] .rs-track { background: #272b45; }
+:root[data-theme="dark"] .rs-booking span { color: #f1f2f8; }
+:root[data-theme="dark"] .rs-booking em { background: #20233a; }

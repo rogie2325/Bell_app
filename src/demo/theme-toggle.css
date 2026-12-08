@@ -1,0 +1,49 @@
+/* Theme toggle (ThemeToggle.jsx): a round glass pill. It reads the studio
+   tokens, with light fallbacks so it also works on pages without demo.css. */
+.theme-toggle {
+  --tt-size: 40px;
+  position: relative; flex: none; display: grid; place-items: center;
+  width: var(--tt-size); height: var(--tt-size); min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  color: var(--d-ink-2, #3a3f5c); background: var(--d-glass, rgba(255, 255, 255, 0.72));
+  backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: var(--d-shadow, 0 1px 2px rgba(18, 20, 42, 0.04), 0 12px 40px rgba(18, 20, 42, 0.08));
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.theme-toggle:hover { color: var(--d-ink, #12142a); background: var(--d-surface, #ffffff); }
+.theme-toggle:focus-visible { outline: 2px solid var(--d-violet, #7c3aed); outline-offset: 3px; }
+.theme-toggle .tt-icon { position: absolute; inset: 0; margin: auto; will-change: transform, opacity; }
+/* before GSAP takes over (and if it never does), CSS shows the right icon */
+.theme-toggle .tt-sun { opacity: 0; }
+.theme-toggle[aria-pressed='true'] .tt-sun { opacity: 1; }
+.theme-toggle[aria-pressed='true'] .tt-moon { opacity: 0; }
+.theme-toggle .tt-sun { color: #fbbf24; }
+
+/* placements */
+.bd-header .theme-toggle { --tt-size: 44px; }
+.dr-top > .dr-me { margin-left: auto; }
+.dr-top > .theme-toggle { margin-left: 10px; }
+.dr-lobby-card { position: relative; }
+.dr-lobby-card > .theme-toggle { position: absolute; top: 22px; right: 22px; }
+.auth-card > .theme-toggle { position: absolute; top: 14px; right: 14px; z-index: 2; }
+
+@media (max-width: 900px) {
+  .bd-page.editor .bd-header .theme-toggle { --tt-size: 40px; }
+  .dr-lobby-card > .theme-toggle { top: 16px; right: 16px; }
+}
+/* narrow phones: the list header has the toggle, two icon pills and New, so the
+   wordmark steps aside (the bell stays, and screen readers still hear the name) */
+@media (max-width: 409px) {
+  .bd-page:not(.editor) .bd-brand-name {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+}
+/* the editor header gained a pill, so the title takes its own row a little sooner
+   than demo.css does at 359px (it keeps a readable width instead of a sliver) */
+@media (max-width: 389px) {
+  .bd-page.editor .bd-header.sticky { flex-wrap: wrap; row-gap: 6px; }
+  .bd-page.editor .bd-header.sticky .bd-header-actions { margin-left: auto; }
+  .bd-page.editor .bd-header.sticky .bd-title-input { order: 3; flex: 1 0 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle { transition: none; }
+}

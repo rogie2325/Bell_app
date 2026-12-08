@@ -5,14 +5,24 @@ const authHeader = async () => {
   return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
 };
 
+// Plain-language message for when Bell itself can't be reached (offline, or the
+// browser's own "Failed to fetch" / "Load failed" wording).
+const OFFLINE_MESSAGE = "Can't reach Bell right now. Check your connection and try again.";
+
 export async function postJson(path, body, { auth = true } = {}) {
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(auth ? await authHeader() : {}) },
-    body: JSON.stringify(body),
-  });
+  let res;
+  try {
+    res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(auth ? await authHeader() : {}) },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    if (e instanceof TypeError) throw new Error(OFFLINE_MESSAGE);
+    throw e;
+  }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  if (!res.ok) throw new Error(data.error || (res.status >= 500 ? OFFLINE_MESSAGE : 'Something went wrong. Try again.'));
   return data;
 }
 

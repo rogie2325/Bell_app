@@ -20,12 +20,12 @@ async function nango(path, { method = 'GET', body, connection } = {}) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (res.status === 401) throw Object.assign(new Error('The CRM connection was rejected. Reconnect it.'), { status: 502 });
-  if (res.status === 429) throw Object.assign(new Error('The CRM is rate limiting, try again shortly'), { status: 429 });
+  if (res.status === 401) throw Object.assign(new Error('Your CRM connection has expired. Connect it again.'), { status: 502 });
+  if (res.status === 429) throw Object.assign(new Error('Your CRM is busy right now. Try again in a minute.'), { status: 429 });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     console.error(`Nango ${method} ${path} -> ${res.status}: ${text.slice(0, 300)}`);
-    throw Object.assign(new Error(`CRM request failed (${res.status})`), { status: 502 });
+    throw Object.assign(new Error('Your CRM did not answer. Try again in a minute.'), { status: 502 });
   }
   return res.status === 204 ? {} : res.json();
 }
@@ -60,7 +60,7 @@ const hubspot = {
     return (data.results || []).map((r) => ({ id: r.id, name: r.properties.name || r.properties.domain || '(no name)', detail: [r.properties.industry, r.properties.domain].filter(Boolean).join(' · ') }));
   },
   async getCompany(conn, id) {
-    if (!/^\d{1,20}$/.test(id)) throw Object.assign(new Error('Invalid company'), { status: 400 });
+    if (!/^\d{1,20}$/.test(id)) throw Object.assign(new Error('That company could not be opened. Pick another one.'), { status: 400 });
     const co = (await proxy(conn, `/crm/v3/objects/companies/${id}?properties=name,domain,website,industry,description,numberofemployees,city,state`)).properties;
     return {
       company: co.name || '', industry: co.industry || '', website: co.website || co.domain || '',
@@ -86,7 +86,7 @@ const hubspot = {
     });
   },
   async get(conn, id) {
-    if (!/^\d{1,20}$/.test(id)) throw Object.assign(new Error('Invalid contact'), { status: 400 });
+    if (!/^\d{1,20}$/.test(id)) throw Object.assign(new Error('That contact could not be opened. Pick another one.'), { status: 400 });
     const props = 'firstname,lastname,jobtitle,company,website,industry,lifecyclestage,hs_lead_status,message';
     const c = await proxy(conn, `/crm/v3/objects/contacts/${id}?properties=${props}&associations=companies`);
     const companyId = c.associations?.companies?.results?.[0]?.id;
@@ -114,7 +114,7 @@ const salesforce = {
     return (data.records || []).map((r) => ({ id: r.Id, name: r.Name || '(no name)', detail: [r.Industry, r.Website].filter(Boolean).join(' · ') }));
   },
   async getCompany(conn, id) {
-    if (!/^[a-zA-Z0-9]{15,18}$/.test(id)) throw Object.assign(new Error('Invalid company'), { status: 400 });
+    if (!/^[a-zA-Z0-9]{15,18}$/.test(id)) throw Object.assign(new Error('That company could not be opened. Pick another one.'), { status: 400 });
     const data = await soql(conn, `SELECT Name, Industry, Website, Description, NumberOfEmployees, BillingCity, BillingState FROM Account WHERE Id = '${id}' LIMIT 1`);
     const a = data.records?.[0];
     if (!a) throw Object.assign(new Error('Company not found'), { status: 404 });
@@ -129,7 +129,7 @@ const salesforce = {
     return (data.records || []).map((r) => ({ id: r.Id, name: r.Name || '(no name)', title: r.Title || '', company: r.Account?.Name || '' }));
   },
   async get(conn, id) {
-    if (!/^[a-zA-Z0-9]{15,18}$/.test(id)) throw Object.assign(new Error('Invalid contact'), { status: 400 });
+    if (!/^[a-zA-Z0-9]{15,18}$/.test(id)) throw Object.assign(new Error('That contact could not be opened. Pick another one.'), { status: 400 });
     const data = await soql(conn, `SELECT Name, Title, Description, Account.Name, Account.Industry, Account.Website, Account.Description, Account.NumberOfEmployees, Account.BillingCity, Account.BillingState FROM Contact WHERE Id = '${id}' LIMIT 1`);
     const r = data.records?.[0];
     if (!r) throw Object.assign(new Error('Contact not found'), { status: 404 });
@@ -154,7 +154,7 @@ export async function handleCrm(body, headers, cfg) {
   if (!SECRET()) {
     return body?.action === 'status'
       ? [200, { configured: false, connections: [] }]
-      : [503, { error: 'CRM connections are not set up on this server yet' }];
+      : [503, { error: "CRM import isn't set up yet. Type your prospect's details for now." }];
   }
 
   try {
@@ -162,7 +162,7 @@ export async function handleCrm(body, headers, cfg) {
 
     if (body?.action === 'session') {
       const allowed = await supportedIntegrationKeys();
-      if (!allowed.length) return [409, { error: 'No CRM integrations are enabled in Nango yet' }];
+      if (!allowed.length) return [409, { error: "CRM import isn't set up yet. Type your prospect's details for now." }];
       const data = await nango('/connect/sessions', {
         method: 'POST',
         body: {
@@ -208,10 +208,10 @@ export async function handleCrm(body, headers, cfg) {
       await nango(`/connections/${encodeURIComponent(conn.connectionId)}?provider_config_key=${encodeURIComponent(conn.providerConfigKey)}`, { method: 'DELETE' });
       return [200, { ok: true }];
     }
-    return [400, { error: 'Unknown action' }];
+    return [400, { error: 'Something went wrong. Try again.' }];
   } catch (error) {
     if (error.status) return [error.status, { error: error.message }];
     console.error('CRM error', error);
-    return [502, { error: 'Could not reach the CRM' }];
+    return [502, { error: 'Could not reach your CRM. Try again in a minute.' }];
   }
 }

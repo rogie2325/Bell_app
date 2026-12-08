@@ -52,7 +52,7 @@ http.createServer(async (req, res) => {
       else [status, body] = await route.handle(json, req.headers, cfg);
     } catch (error) {
       console.error(error);
-      [status, body] = [500, { error: 'Request failed' }];
+      [status, body] = [500, { error: 'Something went wrong. Try again.' }];
     }
   }
   if (res.writableEnded || res.destroyed) return;

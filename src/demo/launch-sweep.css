@@ -66,3 +66,18 @@
   .ls-headline { flex-direction: column-reverse; gap: 0.08em; }
   .ls-bell { width: 1.5em; height: 1.5em; margin: 0; }
 }
+
+/* dark theme: the violet and cyan sweep stays; the front layer the type sits on
+   turns to deep ink so the hand-off lands on the dark room, not a light flash */
+:root[data-theme="dark"] .ls-layer.front { background: linear-gradient(120deg, #161727, #0b0c14 50%, #0b181e); }
+:root[data-theme="dark"] .ls-stage, :root[data-theme="dark"] .ls-line { color: #f1f2f8; }
+:root[data-theme="dark"] .ls-word { -webkit-text-stroke-color: rgba(167, 139, 250, 0.26); }
+:root[data-theme="dark"] .ls-row.b .ls-word { -webkit-text-stroke-color: rgba(34, 211, 238, 0.24); }
+:root[data-theme="dark"] .ls-row.c .ls-word { color: rgba(167, 139, 250, 0.5); }
+:root[data-theme="dark"] .ls-live { background-image: linear-gradient(100deg, #a78bfa 5%, #818cf8 45%, #22d3ee 95%); filter: drop-shadow(0 0.05em 0.2em rgba(124, 58, 237, 0.45)); }
+:root[data-theme="dark"] .ls-sub {
+  background: rgba(20, 22, 37, 0.66); color: #c9cce0;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+:root[data-theme="dark"] .ls-sub svg { color: #a78bfa; }
+:root[data-theme="dark"] .ls-puff { background: radial-gradient(circle at 38% 35%, #3a3f5c, #272b45 55%, #1b1e31); }

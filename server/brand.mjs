@@ -19,8 +19,8 @@ function isPrivateIp(ip) {
 }
 
 async function assertPublic(url) {
-  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Only web addresses are supported');
-  if (url.port && !['80', '443'].includes(url.port)) throw new Error('Unsupported port');
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Enter a website address, like example.com');
+  if (url.port && !['80', '443'].includes(url.port)) throw new Error("That website address can't be read. Try the main address, like example.com");
   const addrs = await dns.lookup(url.hostname, { all: true });
   if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) throw new Error('That address is not reachable');
 }
@@ -35,7 +35,7 @@ async function fetchText(rawUrl, depth = 0) {
     if (res.status >= 300 && res.status < 400 && res.headers.get('location') && depth < 3) {
       return fetchText(new URL(res.headers.get('location'), url).toString(), depth + 1);
     }
-    if (!res.ok) throw new Error(`Site returned ${res.status}`);
+    if (!res.ok) throw new Error("That website didn't load. Check the address and try again.");
     const reader = res.body.getReader();
     const chunks = [];
     let size = 0;

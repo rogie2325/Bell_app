@@ -254,8 +254,8 @@ export default function CueStep({ cues, selected, setSelected, onChange, onMove,
       <div ref={tabsRef} className="bd-cuetabs bd-glide-tabs" role="tablist" aria-label="Edit this cue">
         <span ref={glideRef} className="bd-tab-glide" aria-hidden="true" />
         {TABS.map(({ id, label, Icon }) => (
-          <button type="button" key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
-            <Icon size={14} /> {label}
+          <button type="button" key={id} role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)} aria-label={label} title={label}>
+            <Icon size={14} /> <span className="bd-lbl">{label}</span>
           </button>
         ))}
       </div>

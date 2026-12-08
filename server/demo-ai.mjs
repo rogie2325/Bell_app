@@ -329,12 +329,12 @@ export async function handleAssist(body, headers, cfg) {
 function aiError(error) {
   if (error instanceof Anthropic.AuthenticationError) {
     console.error('Anthropic auth failed. Set ANTHROPIC_API_KEY or run `ant auth login`.');
-    return [503, { error: 'The AI assistant is not configured' }];
+    return [503, { error: "The AI assistant isn't available right now. Try again later." }];
   }
   if (error instanceof Anthropic.RateLimitError) return [429, { error: 'The assistant is busy. Try again in a moment.' }];
   if (error instanceof Anthropic.BadRequestError) {
     console.error('Anthropic bad request:', error.message);
-    return [400, { error: 'That request could not be processed' }];
+    return [400, { error: 'The AI could not handle that. Try rewording it.' }];
   }
   if (error instanceof Anthropic.APIError) {
     console.error(`Anthropic error ${error.status}:`, error.message);

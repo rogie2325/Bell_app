@@ -1,0 +1,7 @@
+/* Bell mark: the ringing bell on its own, loaded with the component so it works on every page */
+.bell-logo { position: relative; display: grid; place-items: center; flex: none; overflow: visible; background: none; box-shadow: none; }
+.bell-logo-still { color: #8b5cf6; transition: opacity 0.35s ease; }
+.bell-logo-anim { position: absolute; inset: -30%; opacity: 0; transition: opacity 0.35s ease; pointer-events: none; }
+.bell-logo-anim canvas { width: 100% !important; height: 100% !important; display: block; }
+.bell-logo.ready .bell-logo-still { opacity: 0; }
+.bell-logo.ready .bell-logo-anim { opacity: 1; }

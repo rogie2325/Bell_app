@@ -60,9 +60,9 @@ export const bearer = (headers) => (headers?.authorization || headers?.Authoriza
 
 // Returns [status, body]
 export async function handleToken(body, headers, cfg) {
-  if (!cfg.apiKey || !cfg.apiSecret) return [503, { error: 'Video is not configured yet' }];
+  if (!cfg.apiKey || !cfg.apiSecret) return [503, { error: "Video calls aren't available right now. Try again later." }];
   const roomName = cleanRoom(body?.roomName);
-  if (!roomName || roomName.length > MAX_ROOM) return [400, { error: 'Invalid room name' }];
+  if (!roomName || roomName.length > MAX_ROOM) return [400, { error: "That call link doesn't look right. Check it and try again." }];
   const requested = cleanName(body?.participantName);
   const jwt = bearer(headers);
 
@@ -105,8 +105,8 @@ export async function handleToken(body, headers, cfg) {
 
 export async function handleInvite(body, headers, cfg) {
   const roomName = cleanRoom(body?.roomName);
-  if (!roomName || roomName.length > MAX_ROOM) return [400, { error: 'Invalid room name' }];
-  if (!cfg.inviteSecret) return [503, { error: 'Invites are not configured yet' }];
+  if (!roomName || roomName.length > MAX_ROOM) return [400, { error: "That call link doesn't look right. Check it and try again." }];
+  if (!cfg.inviteSecret) return [503, { error: "Guest links aren't available right now. Try again later." }];
   const member = await memberFromJwt(cfg, bearer(headers));
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
   const exp = Math.floor(Date.now() / 1000) + INVITE_TTL_S;

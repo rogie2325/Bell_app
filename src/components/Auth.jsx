@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Mail, Lock, User, Eye, EyeOff, LogIn, UserPlus, ArrowLeft } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, ArrowLeft } from 'lucide-react';
+import BellLogo from '../demo/BellLogo';
+import ThemeToggle from '../demo/ThemeToggle';
 import { useAuth } from '../contexts/AuthContext';
 import './Auth.css';
 
@@ -8,7 +10,6 @@ const Auth = () => {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -59,10 +60,6 @@ const Auth = () => {
       }
       if (password.length < 6) {
         setError('Password must be at least 6 characters');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError('Passwords do not match');
         return;
       }
       if (!ageConfirmed) {
@@ -148,6 +145,7 @@ const Auth = () => {
       </div>
 
       <div className="auth-card">
+        <ThemeToggle />
         <div className="auth-header">
           {showForgotPassword ? (
             <>
@@ -164,7 +162,7 @@ const Auth = () => {
           ) : (
             <>
               <div className="auth-icon">
-                {isLogin ? <LogIn size={24} /> : <UserPlus size={24} />}
+                <BellLogo size={76} />
               </div>
               <h1>{isLogin ? 'Welcome Back' : 'Create Account'}</h1>
               <p>{isLogin ? 'Sign in to continue' : 'Join Bell today!'}</p>
@@ -244,32 +242,15 @@ const Auth = () => {
                 </div>
               </div>
 
-              {!isLogin && (
-                <div className="form-group">
-                  <label htmlFor="confirmPassword">
-                    <Lock size={18} />
-                    Confirm Password
-                  </label>
-                  <input
-                    id="confirmPassword"
-                    type={showPassword ? 'text' : 'password'}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm your password"
-                    disabled={loading}
-                  />
-                </div>
-              )}
 
               {!isLogin && (
-                <label htmlFor="ageConfirmed" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '1rem', fontSize: '0.875rem' }}>
+                <label htmlFor="ageConfirmed" className="auth-age">
                   <input
                     id="ageConfirmed"
                     type="checkbox"
                     checked={ageConfirmed}
                     onChange={(e) => setAgeConfirmed(e.target.checked)}
                     disabled={loading}
-                    style={{ width: 'auto', marginTop: '0.2rem' }}
                   />
                   <span>I confirm I am 18 or over</span>
                 </label>
