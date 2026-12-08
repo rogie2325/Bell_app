@@ -1,0 +1,119 @@
+/* The guest link split pill (ShareLink.jsx): copy on the left, a chevron on the
+   right that opens a glass menu of apps. One pill shape; each half lights up as
+   its own inner pill, so there are no square edges at the split. */
+
+.sl {
+  --sl-hover: rgba(18, 20, 42, 0.06);
+  position: relative; isolation: isolate; display: flex; align-items: stretch; min-width: 0; box-sizing: border-box;
+  border-radius: 999px; color: var(--d-ink);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+:root[data-theme="dark"] .sl { --sl-hover: rgba(255, 255, 255, 0.07); }
+
+/* both halves: transparent, the pill behind them carries the color */
+.sl > .sl-main, .sl > .sl-chev { position: relative; background: transparent; box-shadow: none; min-height: 0; }
+.sl > .sl-main::before, .sl > .sl-chev::before {
+  content: ''; position: absolute; inset: 4px; z-index: -1; border-radius: 999px; background: transparent; transition: background 0.2s;
+}
+.sl > .sl-main:hover:not(:disabled)::before, .sl > .sl-chev:hover::before, .sl.open > .sl-chev::before { background: var(--sl-hover); }
+.sl > .sl-main:focus-visible, .sl > .sl-chev:focus-visible { outline: 2px solid var(--d-violet); outline-offset: -2px; }
+
+.sl-chev {
+  flex: none; width: 44px; min-width: 44px; height: 100%; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  display: grid; place-items: center; color: var(--d-ink-2);
+}
+.sl-chev svg { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sl.open .sl-chev svg { transform: rotate(180deg); }
+.sl-div { flex: none; align-self: center; width: 1px; height: 46%; border-radius: 1px; background: currentColor; opacity: 0.14; }
+.sl-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* host panel: the same field pill as the rest of the panel */
+.sl-panel { height: 44px; flex: none; background: var(--d-field); }
+.sl-panel > .dr-pill.sl-main { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 12px 0 20px; }
+.sl-panel > .dr-pill.sl-main:hover { background: transparent; }
+
+/* waiting room: the white glass button */
+.sl-wait { flex: 0 1 auto; height: 46px; background: rgba(255, 255, 255, 0.88); box-shadow: 0 2px 10px rgba(18, 20, 42, 0.08); }
+.sl-wait:hover { background: #fff; box-shadow: 0 6px 18px rgba(18, 20, 42, 0.12); }
+.sl-wait > .wr-btn.sl-main { flex: 1 1 auto; height: 100%; padding: 0 10px 0 20px; background: transparent; box-shadow: none; }
+:root[data-theme="dark"] .sl-wait { background: var(--d-field); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); }
+:root[data-theme="dark"] .sl-wait:hover { background: var(--d-field-hi); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4); }
+:root[data-theme="dark"] .sl-wait > .wr-btn.sl-main { background: transparent; box-shadow: none; }
+.wr-actions > .sl-error { flex: 1 0 100%; order: 3; }
+/* the pill drops to 42 or 40px tall in small cards; the chevron still answers a 44px tall touch */
+.sl-wait > .sl-chev::after { content: ''; position: absolute; left: 0; right: 0; top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px)); }
+@container wr (max-width: 760px) {
+  .sl-wait { flex: 1 1 0; height: 42px; }
+  .sl-wait > .wr-btn.sl-main { padding: 0 6px 0 14px; }
+}
+@container wr (max-width: 480px) { .sl-wait { flex: 1 1 100%; } }
+@container wr (max-height: 260px) { .sl-wait { height: 40px; } }
+
+/* phones: one small pill beside Voice cues; the chevron keeps a 44px touch area */
+@media (max-width: 900px), (max-height: 500px) and (max-width: 1024px) and (orientation: landscape) {
+  /* a 24px basis matches the Voice cues pill's padding, so the two still split the row evenly */
+  .dr-tools > .sl { flex: 1 1 24px; min-width: 0; height: 34px; }
+  .dr-tools > .sl > .dr-pill.sl-main { min-width: 0; height: 100%; padding: 0 3px 0 11px; gap: 6px; font-size: 12.5px !important; white-space: nowrap; }
+  .dr-tools > .sl > .sl-main > svg { flex: none; }
+  .dr-tools > .sl > .sl-main > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .dr-tools > .sl > .sl-chev { width: 36px; min-width: 0; }
+  /* 36px drawn, 44 by 44 to the touch */
+  .dr-tools > .sl > .sl-chev::after { content: ''; position: absolute; top: -5px; bottom: -5px; left: -4px; right: -4px; }
+  .dr-tools > .sl > .sl-main::before, .dr-tools > .sl > .sl-chev::before { inset: 3px; }
+}
+
+/* ---------- the menu (rendered on body so the panel never clips or grows) ---------- */
+.sl-menu {
+  position: fixed; z-index: 1000; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; padding: 6px;
+  border-radius: 26px; overflow: hidden; font-family: var(--d-font); color: var(--d-ink);
+  background: rgba(255, 255, 255, 0.86); backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 2px 6px rgba(18, 20, 42, 0.06), 0 24px 60px rgba(18, 20, 42, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+:root[data-theme="dark"] .sl-menu {
+  background: rgba(27, 30, 49, 0.9);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.sl-menu * { box-sizing: border-box; }
+
+.sl-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 42px; min-height: 0; min-width: 0; margin: 0; padding: 0 12px 0 6px;
+  border: 0; border-radius: 999px; background: transparent; color: var(--d-ink); cursor: pointer; text-align: left;
+  font: inherit; font-size: 14px !important; font-weight: 600; line-height: 1.2; transition: background 0.15s, opacity 0.15s;
+}
+.sl-item:hover:not(:disabled) { background: var(--d-field); }
+.sl-item:focus { outline: none; }
+.sl-item:focus-visible { background: var(--d-field); box-shadow: inset 0 0 0 2px rgba(124, 58, 237, 0.55); }
+.sl-item:disabled { opacity: 0.45; cursor: default; }
+.sl-item.busy { opacity: 1; cursor: progress; background: var(--d-field); }
+@media (pointer: coarse) { .sl-item { height: 44px; } }
+
+.sl-mark {
+  width: 30px; height: 30px; flex: none; border-radius: 999px; display: grid; place-items: center;
+  background: #fff; color: var(--d-ink-2); box-shadow: 0 1px 4px rgba(18, 20, 42, 0.1);
+}
+.sl-mark.sms { color: #15803d; }
+.sl-mark.teams { color: #5b5fc7; }
+:root[data-theme="dark"] .sl-mark { background: var(--d-field-hi); box-shadow: none; }
+:root[data-theme="dark"] .sl-mark.sms { color: #4ade80; }
+:root[data-theme="dark"] .sl-mark.teams { color: #a5a8f5; }
+.sl-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-note {
+  flex: none; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 650; letter-spacing: 0.01em;
+  background: var(--d-violet-soft); color: var(--d-violet);
+}
+.sl-spin { animation: d-spin 0.9s linear infinite; }
+
+/* compact: a grid of app tiles when a list will not fit above or below the pill (short phones, landscape) */
+.sl-menu.compact { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px; border-radius: 28px; }
+.sl-menu.compact .sl-item {
+  position: relative; flex-direction: column; justify-content: flex-start; align-items: center; gap: 4px; height: 74px; padding: 18px 2px 0;
+  border-radius: 22px; text-align: center; font-size: 11.5px !important; font-weight: 650;
+}
+.sl-menu.compact .sl-mark { width: 34px; height: 34px; }
+.sl-menu.compact .sl-name { flex: none; max-width: 100%; }
+.sl-menu.compact .sl-note { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); padding: 0 6px; font-size: 9px; line-height: 13px; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sl, .sl-chev svg, .sl > .sl-main::before, .sl > .sl-chev::before, .sl-item { transition: none; }
+  .sl-spin { animation-duration: 2.4s; }
+}

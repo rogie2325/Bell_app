@@ -5,12 +5,14 @@
 // link and Start presenting) sit one tap away. When the first guest arrives
 // it plays a short "<Name> joined" moment, then hands the screen back.
 //
-// Purely presentational: no LiveKit hooks, so a harness can render it alone.
+// No LiveKit hooks, so a harness can render it alone. The guest link pill
+// (ShareLink) fetches the room's invite itself, shared with the host panel.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, Link2, Loader2, Presentation, Sparkles, UserCheck, X } from 'lucide-react';
+import { Presentation, Sparkles, UserCheck, X } from 'lucide-react';
 import { SplitText } from 'gsap/SplitText';
 import { SlidePlayer, SlideThumb } from '../slides/SlidePlayer';
 import { DUR, EASE, gsap, reduced, useGSAP } from './motion';
+import ShareLink from './ShareLink';
 import './demo.css';
 import './waiting-room.css';
 
@@ -63,12 +65,11 @@ function useBox(ref) {
 
 export default function WaitingRoom({
   cues = [], mode, theme, collab, guestName, title,
-  onCopyLink, linkState = '', onStart, onHide, joinedName = null, onExited, style,
+  roomName, shareWho = '', onStart, onHide, joinedName = null, onExited, style,
 }) {
   const rootRef = useRef(null);
   const lineRef = useRef(null);
   const screenRef = useRef(null);
-  const linkRef = useRef(null);
   const fillTween = useRef(null);
   const [calm] = useState(() => reduced());
   const total = cues.length;
@@ -160,14 +161,6 @@ export default function WaitingRoom({
     }
   }, { dependencies: [li, line, lines.length, joined], scope: rootRef, revertOnUpdate: true });
 
-  // "Guest link copied": the check springs in
-  const copied = linkState === 'copied';
-  useGSAP(() => {
-    const icon = linkRef.current?.querySelector('svg');
-    if (!copied || !icon || calm) return;
-    gsap.fromTo(icon, { scale: 0.3, rotation: -25 }, { scale: 1, rotation: 0, duration: 0.55, ease: 'back.out(2.6)', clearProps: 'transform' });
-  }, { dependencies: [copied], scope: rootRef, revertOnUpdate: true });
-
   // the first guest arrives: the card dims, "<Name> joined" pops, then everything lifts away
   useGSAP((_, contextSafe) => {
     if (!joined) return;
@@ -207,8 +200,6 @@ export default function WaitingRoom({
   ) : null);
 
   const current = cues[si];
-  const busy = linkState === 'busy';
-  const linkError = linkState && !['busy', 'copied'].includes(linkState) ? linkState : '';
 
   return (
     <section className={`wr ${joined ? 'is-joined' : ''}`} ref={rootRef} style={style} aria-label="Waiting room, only you can see this">
@@ -227,15 +218,11 @@ export default function WaitingRoom({
             <p className="wr-line" ref={lineRef} />
             <p className="wr-meta">{title ? <><strong>{title}</strong><span className="wr-sep" aria-hidden="true" /></> : null}{total} {total === 1 ? 'cue' : 'cues'} ready</p>
             <div className="wr-actions">
-              <button type="button" ref={linkRef} className="wr-btn" onClick={onCopyLink} disabled={busy}>
-                {busy ? <Loader2 size={16} className="wr-spin" /> : copied ? <Check size={16} /> : <Link2 size={16} />}
-                {copied ? 'Guest link copied' : 'Copy guest link'}
-              </button>
+              <ShareLink roomName={roomName} who={shareWho} title={title} variant="wait" />
               <button type="button" className="wr-btn primary" onClick={() => leave(onStart)} disabled={!total}>
                 <Presentation size={16} /> Start presenting
               </button>
             </div>
-            {linkError && <p className="wr-error" role="alert">{linkError}</p>}
           </div>
 
           {total > 0 && (

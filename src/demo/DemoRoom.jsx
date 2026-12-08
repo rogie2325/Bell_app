@@ -9,7 +9,7 @@ import {
 } from '@livekit/components-react';
 import { ConnectionState, RoomEvent, Track } from 'livekit-client';
 import {
-  AudioLines, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Link2, Loader2, MessagesSquare, Mic, MicOff,
+  AudioLines, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Link2, Loader2, MessagesSquare, Mic, MicOff,
   MonitorUp, PanelBottomClose, PanelRightClose, PanelRightOpen, PhoneOff, Presentation, Send, Sparkles, User, Video, VideoOff,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -28,6 +28,7 @@ import LiveLayer from './LiveLayer';
 import LaunchSweep from './LaunchSweep';
 import LaunchButton from './LaunchButton';
 import WaitingRoom from './WaitingRoom';
+import ShareLink from './ShareLink';
 import BellLogo from './BellLogo';
 import ThemeToggle from './ThemeToggle';
 import { warmLogo } from './brandKit';
@@ -448,12 +449,10 @@ const PANEL_ROWS = '.dr-panel-body > :not(.dr-cue-head, .dr-tools, .dr-listen-ro
 // phones and short landscape phones get the compact sheet (matches demo.css)
 const SHEET_QUERY = '(max-width: 900px), (max-height: 500px) and (max-width: 1024px) and (orientation: landscape)';
 
-export function HostPanel({ tab, setTab, deck, state, setState, next, prev, onClose, autoAdvance, setAutoAdvance, listen, setListen, speech, roomName, assistant }) {
+export function HostPanel({ tab, setTab, deck, state, setState, next, prev, onClose, autoAdvance, setAutoAdvance, listen, setListen, speech, roomName, shareWho, assistant }) {
   const cue = deck.cues[state.index];
-  const [link, setLink] = useState('');
   const panelRef = useRef(null);
   const presentRef = useRef(null);
-  const linkRef = useRef(null);
   const notesRef = useRef(null);
   const q = gsap.utils.selector(panelRef);
   const cueKey = `${state.index}-${state.mode}`;
@@ -525,31 +524,11 @@ export function HostPanel({ tab, setTab, deck, state, setState, next, prev, onCl
     gsap.fromTo(q('.dr-notes-wrap > .dr-notes'), { autoAlpha: 0.4, y: 4 }, { autoAlpha: 1, y: 0, duration: DUR.sm + 0.1, ease: EASE.soft, clearProps: 'transform,opacity,visibility' });
   }, { dependencies: [notesOpen], scope: panelRef, revertOnUpdate: true });
 
-  // "Guest link copied": the check mark springs in
-  const copied = link === 'copied';
-  useGSAP(() => {
-    const icon = linkRef.current?.querySelector('svg');
-    if (!copied || !icon || reduced()) return;
-    gsap.fromTo(icon, { scale: 0.3, rotation: -25 }, { scale: 1, rotation: 0, duration: 0.55, ease: 'back.out(2.6)', clearProps: 'transform' });
-  }, { dependencies: [copied], scope: panelRef, revertOnUpdate: true });
-
   // the Present pill is magnetic
   useGSAP((_, contextSafe) => {
     if (tab !== 'cues') return undefined;
     return magneticPress(presentRef.current, contextSafe, 0.12);
   }, { dependencies: [tab], scope: panelRef, revertOnUpdate: true });
-
-  const copyLink = async () => {
-    setLink('busy');
-    try {
-      const { invite } = await postJson('/api/invite', { roomName });
-      await navigator.clipboard.writeText(`${window.location.origin}/demo/room/${encodeURIComponent(roomName)}?invite=${encodeURIComponent(invite)}`);
-      setLink('copied');
-      setTimeout(() => setLink(''), 2000);
-    } catch (e) {
-      setLink(e.message);
-    }
-  };
 
   return (
     <aside className={`dr-panel${tab === 'assistant' ? ' is-chat' : ''}`} ref={panelRef}>
@@ -594,12 +573,8 @@ export function HostPanel({ tab, setTab, deck, state, setState, next, prev, onCl
               <AudioLines size={15} /> <span>Voice cues {autoAdvance ? 'on' : 'off'}</span>
             </button>
             {autoAdvance && <SpeechStatus speech={speech} hint={state.mode === 'talk' ? cue?.keywords : deck.cues[state.index + 1]?.keywords} />}
-            <button type="button" ref={linkRef} className="dr-pill" onClick={copyLink} disabled={link === 'busy'} title={link === 'copied' ? 'Guest link copied' : 'Copy guest link'}>
-              {link === 'copied' ? <Check size={15} /> : <Link2 size={15} />}{' '}
-              <span className="dr-long">{link === 'copied' ? 'Guest link copied' : 'Copy guest link'}</span>
-              <span className="dr-short">{link === 'copied' ? 'Link copied' : 'Copy link'}</span>
-            </button>
-            {link && !['busy', 'copied'].includes(link) && <p className="dr-error" title={link}>{link}</p>}
+            {/* copy the guest link, or send it straight to an app from the chevron */}
+            <ShareLink roomName={roomName} who={shareWho} title={deck.title} />
           </div>
           <div className="dr-cue-strip" role="list" aria-label="Jump to a cue">
             {deck.cues.map((c, i) => (
@@ -889,19 +864,9 @@ function Room({ roomName, hostRow, onLeave }) {
     if (!waiting && others.length > 0) setJoinedName(others[0].name || 'Your guest');
     else if (waiting) setJoinedName(null);
   }
-  const [waitLink, setWaitLink] = useState('');
-  const copyGuestLink = async () => {
-    setWaitLink('busy');
-    try {
-      const { invite } = await postJson('/api/invite', { roomName });
-      await navigator.clipboard.writeText(`${window.location.origin}/demo/room/${encodeURIComponent(roomName)}?invite=${encodeURIComponent(invite)}`);
-      setWaitLink('copied');
-      setTimeout(() => setWaitLink(''), 2000);
-    } catch (e) {
-      setWaitLink(e.message);
-    }
-  };
   const guestName = (hostRow?.prospect?.contact || stage?.collab?.prospectName || hostRow?.prospect?.company || '').trim().slice(0, 40);
+  // the guest link message: "Join my Bell demo with <prospect company, else the presenter>"
+  const shareWho = (hostRow?.prospect?.company || stage?.collab?.prospectName || stage?.collab?.presenterName || '').trim().slice(0, 60);
 
   const frameRef = useRef(null);
   const { w, h } = useSize(frameRef);
@@ -1116,7 +1081,7 @@ function Room({ roomName, hostRow, onLeave }) {
           style={waitBox}
           cues={stage.cues} mode={stage.mode} theme={stage.theme} collab={stage.collab}
           title={stage.title} guestName={guestName}
-          onCopyLink={copyGuestLink} linkState={waitLink}
+          roomName={roomName} shareWho={shareWho}
           onStart={() => setState((st) => ({ ...st, mode: 'present' }))}
           onHide={() => setWaitHidden(true)}
           joinedName={waiting ? null : joinedName}
@@ -1127,7 +1092,7 @@ function Room({ roomName, hostRow, onLeave }) {
       {isHost && panelOpen && count > 0 && (
         <HostPanel tab={tab} setTab={setTab} deck={stage} state={state} setState={setState} next={next} prev={prev}
           onClose={() => setPanelOpen(false)} autoAdvance={autoAdvance} setAutoAdvance={setAutoAdvance}
-          listen={listen} setListen={setListen} speech={speechView} roomName={roomName}
+          listen={listen} setListen={setListen} speech={speechView} roomName={roomName} shareWho={shareWho}
           assistant={{ messages, send: sendAsk, busy: askBusy, error: askError }} />
       )}
 
