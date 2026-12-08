@@ -69,7 +69,8 @@
 }
 
 @media (max-width: 700px) {
-  .lv-tools { top: auto; bottom: 104px; translate: none; }
+  /* phones: the presenter's camera tile owns the bottom-left corner, so the tools sit under the top bar */
+  .lv-tools { top: 88px; left: 12px; bottom: auto; translate: none; }
 }
 
 /* results modal */
