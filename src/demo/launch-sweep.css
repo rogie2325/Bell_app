@@ -1,0 +1,68 @@
+/* lobby to call hand-off (LaunchSweep.jsx) */
+.ls { position: fixed; inset: 0; z-index: 300; pointer-events: auto; overflow: hidden; }
+.ls-layer { position: absolute; top: -10%; bottom: -10%; left: -12%; width: 124%; border-radius: 0 160px 160px 0; }
+.ls-layer.back { background: linear-gradient(120deg, #c4b5fd, #a5f3fc); }
+.ls-layer.mid { background: linear-gradient(120deg, #7c3aed, #4f46e5 55%, #06b6d4); }
+.ls-layer.front { background: linear-gradient(120deg, #f5f3ff, #eef2ff 50%, #ecfeff); overflow: hidden; }
+.ls-puff { position: absolute; top: 50%; border-radius: 999px; background: radial-gradient(circle at 38% 35%, #ffffff, #eef0f4 55%, #d5d9e2); opacity: 0; visibility: hidden; z-index: 4; }
+.ls-rocket { position: absolute; left: 0; top: 50%; width: 180px; height: 90px; margin-top: -45px; z-index: 5; will-change: transform; }
+.ls-rocket-art { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.28)); }
+.ls-flame { position: absolute; right: 100%; top: 50%; width: 80px; height: 40px; margin: -20px -22px 0 0; border-radius: 50% 0 0 50%; transform-origin: right center; background: radial-gradient(circle at 85% 50%, #fff7cc, #facc15 35%, #f97316 65%, rgba(249, 115, 22, 0) 75%); }
+
+/* the type card: one viewport, centred in the (wider, taller) front layer */
+.ls-stage {
+  --ls-fs: clamp(36px, min(9.6vw, 19vh), 210px);
+  --ls-row: clamp(30px, min(8vw, 14.5vh), 150px);
+  position: absolute; left: 50%; top: 50%; width: 100vw; height: 100vh; margin: -50vh 0 0 -50vw;
+  display: grid; place-items: center; font-family: var(--d-font, 'Inter', ui-sans-serif, system-ui, sans-serif); color: #12142a;
+}
+
+/* marquee texture: outlined words drifting in opposite directions, kept faint */
+.ls-rows { position: absolute; inset: 0; pointer-events: none; }
+.ls-row { position: absolute; left: 0; width: 100%; overflow: hidden; display: flex; }
+.ls-row.a { top: 3vh; }
+.ls-row.b { bottom: 3vh; }
+.ls-row.c { bottom: calc(3vh + var(--ls-row) + clamp(6px, 1.4vh, 14px)); }
+.ls-track { display: flex; flex: none; white-space: nowrap; will-change: transform; }
+.ls-copy { display: flex; flex: none; align-items: center; }
+.ls-word { flex: none; padding: 0 0.3em; font-size: var(--ls-row); font-weight: 900; line-height: 1; letter-spacing: -0.03em; color: transparent; -webkit-text-stroke: 1.5px rgba(124, 58, 237, 0.2); }
+.ls-row.b .ls-word { -webkit-text-stroke-color: rgba(6, 182, 212, 0.26); }
+.ls-dot { flex: none; width: calc(var(--ls-row) * 0.16); height: calc(var(--ls-row) * 0.16); border-radius: 999px; background: linear-gradient(135deg, #7c3aed, #06b6d4); opacity: 0.22; }
+.ls-row.c .ls-word { font-size: clamp(10px, 0.95vw, 14px); font-weight: 700; letter-spacing: 0.42em; padding: 0 1.6em 0 2em; color: rgba(79, 70, 229, 0.42); -webkit-text-stroke: 0; }
+.ls-row.c .ls-dot { width: 6px; height: 6px; opacity: 0.4; }
+
+/* the headline and the bell beside it */
+.ls-center { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; max-width: calc(100vw - 32px); }
+.ls-headline { display: flex; align-items: center; justify-content: center; gap: 0.14em; font-size: var(--ls-fs); }
+.ls-line { margin: 0; font-size: 1em; font-weight: 900; line-height: 0.95; letter-spacing: -0.045em; color: #12142a; text-align: center; text-wrap: balance; }
+.ls-split .ls-w { will-change: transform; }
+.ls-live-wrap { position: relative; display: inline-block; }
+.ls-glow { position: absolute; inset: -28% -22%; border-radius: 999px; background: radial-gradient(closest-side, rgba(124, 58, 237, 0.34), rgba(6, 182, 212, 0.18) 60%, rgba(6, 182, 212, 0) 100%); filter: blur(18px); pointer-events: none; }
+.ls-live {
+  position: relative; display: inline-block; padding: 0 0.05em 0.06em; transform-origin: 50% 70%;
+  background: linear-gradient(100deg, #7c3aed 5%, #4f46e5 45%, #06b6d4 95%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0.05em 0.16em rgba(124, 58, 237, 0.32));
+}
+.ls-bell { position: relative; flex: none; display: block; width: 1.3em; height: 1.3em; margin: -0.12em -0.1em -0.12em -0.06em; }
+/* the bell art only fills the middle ~40% of its Lottie canvas, so the canvas overflows its box (as in BellLogo) */
+.ls-bell canvas { position: absolute; left: -40%; top: -40%; width: 180% !important; height: 180% !important; }
+
+/* accent sweep and the optional deck title in a glass pill */
+.ls-rule { display: block; width: min(52vw, 620px); height: clamp(4px, 0.55vw, 8px); margin-top: clamp(12px, 2.6vh, 28px); border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #4f46e5 50%, #06b6d4); transform-origin: left center; box-shadow: 0 6px 22px rgba(79, 70, 229, 0.28); }
+.ls-sub {
+  display: inline-flex; align-items: center; gap: 10px; max-width: min(84vw, 720px); margin-top: clamp(14px, 3vh, 32px); padding: 10px 22px 10px 16px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: 0 18px 48px rgba(79, 70, 229, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  font-size: clamp(14px, 1.4vw, 20px); font-weight: 600; line-height: 1.2; color: #3b3f63;
+}
+.ls-sub svg { flex: none; color: #7c3aed; }
+.ls-sub span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* portrait phones: one line of type would sit small in a tall empty screen, so
+   the headline grows and wraps onto two balanced lines, with the bell right above it */
+@media (max-aspect-ratio: 4/5) {
+  .ls-stage { --ls-fs: clamp(36px, min(15vw, 8.5vh), 120px); --ls-row: clamp(30px, min(13vw, 8vh), 90px); }
+  .ls-headline { flex-direction: column-reverse; gap: 0.08em; }
+  .ls-bell { width: 1.5em; height: 1.5em; margin: 0; }
+}

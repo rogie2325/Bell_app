@@ -1,8 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  X, Play, Pause, Volume2, VolumeX, Maximize, Search, 
-  Youtube, Clock, Users, Share2, Plus, LogOut, Monitor, ChevronDown
-} from 'lucide-react';
+import { X, Play, Pause, Volume2, VolumeX, Maximize, Search, Youtube, Clock, Users, Share2, Plus, LogOut, Monitor, ChevronDown, Sparkles } from 'lucide-react';
 
 const WatchParty = ({ room, participants, onClose, onVideoStateChange }) => {
   const [videoUrl, setVideoUrl] = useState('');
@@ -247,7 +244,7 @@ const WatchParty = ({ room, participants, onClose, onVideoStateChange }) => {
         } else if (data.type === 'SCREEN_SHARE_START') {
           console.log('🖥️ Screen share started by', participant?.identity);
           setShareMode('screen');
-          setHostName(data.hostName || participant?.identity);
+          setHostName(data.hostName || participant?.name || participant?.identity);
           if (!hasJoined && !isHost) {
             // Auto-show join prompt for screen share too
           }
@@ -262,7 +259,7 @@ const WatchParty = ({ room, participants, onClose, onVideoStateChange }) => {
           }
           console.log('🎬 Watch party started by', participant?.identity);
           setVideoUrl(data.videoUrl);
-          setHostName(data.hostName || participant?.identity);
+          setHostName(data.hostName || participant?.name || participant?.identity);
           if (isHost) {
             setIsHost(false); // If receiving from someone else, you're not the host
           }
@@ -338,7 +335,7 @@ const WatchParty = ({ room, participants, onClose, onVideoStateChange }) => {
     // Send invitation to all participants
     broadcastControl('WATCH_PARTY_INVITE', {
       videoUrl: url,
-      hostName: room?.localParticipant?.identity || 'Someone',
+      hostName: room?.localParticipant?.name || room?.localParticipant?.identity || 'Someone',
     });
     
     // Haptic feedback
@@ -353,7 +350,7 @@ const WatchParty = ({ room, participants, onClose, onVideoStateChange }) => {
     
     // Notify host that you've joined
     broadcastControl('WATCH_PARTY_JOIN', {
-      participantName: room?.localParticipant?.identity || 'Someone',
+      participantName: room?.localParticipant?.name || room?.localParticipant?.identity || 'Someone',
     });
     
     // Haptic feedback
@@ -395,7 +392,7 @@ const WatchParty = ({ room, participants, onClose, onVideoStateChange }) => {
       
       // Broadcast screen share started
       broadcastControl('SCREEN_SHARE_START', {
-        hostName: room?.localParticipant?.identity || 'Someone',
+        hostName: room?.localParticipant?.name || room?.localParticipant?.identity || 'Someone',
       });
       
       // Notify parent
@@ -751,7 +748,7 @@ const WatchParty = ({ room, participants, onClose, onVideoStateChange }) => {
             </div>
             
             <div className="mt-8 pt-6 border-t border-white/10">
-              <p className="text-white/40 text-sm mb-3">✨ Features</p>
+              <p className="text-white/40 text-sm mb-3 inline-flex items-center gap-1.5"><Sparkles size={14} /> Features</p>
               <div className="grid grid-cols-2 gap-3 text-left">
                 <div className="bg-white/5 rounded-lg p-3">
                   <div className="text-white/60 text-xs mb-1">Synchronized</div>

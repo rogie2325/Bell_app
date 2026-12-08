@@ -1,0 +1,133 @@
+/* Bell presentation mode. Scoped with pr- so it never touches Bell's Tailwind UI. */
+
+.pr-stage {
+  position: fixed; inset: 0; z-index: 40; overflow: hidden;
+  background: #05060b; color: #eef0ff;
+  animation: pr-fade 0.6s ease both;
+}
+.pr-stage.with-panel { right: 360px; }
+.pr-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pr-labels { position: absolute; inset: 0; pointer-events: none; }
+@keyframes pr-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.stage-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity;
+  font-size: 14px; font-weight: 500; color: #eef0ff; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+.stage-label.value { font-size: 22px; font-weight: 700; }
+.stage-label.caption { color: rgba(226, 230, 255, 0.62); font-size: 13px; }
+.stage-label.step { display: grid; justify-items: center; gap: 2px; }
+.stage-label.step::before { content: attr(data-n); font-size: 11px; color: #22d3ee; letter-spacing: 0.1em; }
+.stage-label.chip {
+  padding: 6px 12px; border-radius: 999px; font-size: 13px;
+  background: rgba(15, 17, 30, 0.65); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(8px);
+}
+
+.pr-tag {
+  display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 999px;
+  font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+  background: rgba(139, 92, 246, 0.16); border: 1px solid rgba(139, 92, 246, 0.4); color: #d7ccff;
+}
+.pr-muted { color: rgba(226, 230, 255, 0.62); }
+.pr-muted.small, .small { font-size: 12px; }
+
+.pr-copy {
+  position: absolute; left: clamp(24px, 6vw, 96px); top: 46%; transform: translateY(-50%);
+  width: min(44%, 560px); display: grid; gap: 18px; justify-items: start; pointer-events: none;
+}
+.pr-copy > * { animation: pr-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.pr-copy > *:nth-child(2) { animation-delay: 0.08s; }
+.pr-copy > *:nth-child(3) { animation-delay: 0.16s; }
+.pr-copy > *:nth-child(4) { animation-delay: 0.24s; }
+.pr-copy h2 { margin: 0; font-size: clamp(32px, 4.2vw, 60px); line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; }
+.pr-copy p { margin: 0; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.55; color: rgba(226, 230, 255, 0.7); max-width: 46ch; }
+.pr-stat { display: grid; gap: 4px; }
+.pr-stat-num {
+  font-size: clamp(56px, 8vw, 120px); font-weight: 800; line-height: 1; letter-spacing: -0.03em;
+  background: linear-gradient(120deg, #fff, #22d3ee); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+@keyframes pr-rise { from { opacity: 0; transform: translateY(18px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+.pr-tile {
+  position: relative; overflow: hidden; border-radius: 28px; background: #10121e;
+  border: 1px solid rgba(255, 255, 255, 0.14); transition: box-shadow 0.25s, border-color 0.25s;
+}
+.pr-tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pr-tile.local video { transform: scaleX(-1); }
+.pr-tile.speaking { border-color: rgba(34, 211, 238, 0.8); box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.25), 0 0 40px rgba(34, 211, 238, 0.25); }
+.pr-avatar {
+  width: 100%; height: 100%; display: grid; place-items: center; font-size: 26px; font-weight: 700; color: #fff;
+  background: radial-gradient(circle at 30% 30%, rgba(139, 92, 246, 0.55), #10121e);
+}
+.pr-tile-name {
+  position: absolute; left: 12px; bottom: 12px; padding: 5px 12px; border-radius: 999px; font-size: 12px; color: #fff;
+  background: rgba(5, 6, 11, 0.55); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.pr-host {
+  position: absolute; right: 24px; bottom: 140px; width: clamp(200px, 22vw, 340px); aspect-ratio: 16 / 10;
+  animation: pr-rise 0.6s both;
+}
+.pr-bubbles { position: absolute; right: 24px; top: 72px; display: flex; gap: 10px; }
+.pr-bubble { width: 60px; height: 60px; border-radius: 999px; }
+.pr-bubble .pr-avatar { font-size: 17px; }
+
+/* host panel */
+.pr-panel {
+  position: fixed; top: 16px; right: 16px; bottom: 16px; width: 328px; z-index: 60;
+  display: flex; flex-direction: column; gap: 14px; padding: 22px; overflow-y: auto;
+  border-radius: 28px; color: #eef0ff;
+  background: rgba(18, 20, 34, 0.72); border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px) saturate(140%); -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+.pr-panel-head { display: flex; justify-content: space-between; align-items: center; }
+.pr-panel h3 { margin: 0; font-size: 20px; font-weight: 700; }
+.pr-notes { margin: 0; line-height: 1.55; color: rgba(226, 230, 255, 0.7); font-size: 14px; }
+.pr-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pr-controls .pr-pill { flex: 1; }
+.pr-box { display: grid; gap: 8px; }
+.pr-box p { margin: 0; }
+.pr-heard { font-size: 13px; color: #22d3ee; font-style: italic; }
+.pr-error { margin: 0; color: #fda4af; font-size: 13px; }
+
+.pr-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 20px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.07); color: #eef0ff;
+  font: inherit; font-weight: 600; font-size: 14px; transition: background 0.2s, transform 0.15s;
+}
+.pr-pill:hover { background: rgba(255, 255, 255, 0.13); }
+.pr-pill:active { transform: scale(0.97); }
+.pr-pill:disabled { opacity: 0.5; }
+.pr-pill.small { height: 38px; font-size: 13px; padding: 0 16px; }
+.pr-pill.primary { border: 0; background: linear-gradient(120deg, #8b5cf6, #22d3ee); color: #fff; }
+.pr-pill.on { background: rgba(34, 211, 238, 0.2); border-color: rgba(34, 211, 238, 0.5); color: #a5f3fc; }
+.pr-icon-btn {
+  width: 44px; height: 44px; flex: none; border-radius: 999px; display: grid; place-items: center; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.07); color: #eef0ff;
+}
+.pr-icon-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+.pr-cues { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pr-cues button {
+  width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; padding: 10px 16px;
+  border-radius: 999px; border: 1px solid transparent; background: transparent;
+  color: rgba(226, 230, 255, 0.62); font: inherit; font-size: 14px; cursor: pointer;
+}
+.pr-cues button:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.pr-cues button.current { border-color: rgba(255, 255, 255, 0.14); color: #fff; }
+.pr-cues button.active { background: rgba(139, 92, 246, 0.2); border-color: rgba(139, 92, 246, 0.5); color: #fff; }
+.pr-cue-n { font-size: 11px; color: #22d3ee; letter-spacing: 0.08em; }
+.pr-keys { margin-top: auto; }
+
+@media (max-width: 900px) {
+  .pr-stage.with-panel { right: 0; }
+  .pr-panel { top: auto; left: 12px; right: 12px; width: auto; max-height: 45vh; bottom: 120px; }
+  .pr-copy { left: 16px; right: 16px; top: 80px; transform: none; width: auto; gap: 10px; }
+  .pr-host { right: 16px; bottom: 130px; width: 42vw; }
+  .pr-bubbles { right: 16px; top: 64px; }
+  .pr-bubble { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-copy > *, .pr-host, .pr-stage { animation: none; }
+}

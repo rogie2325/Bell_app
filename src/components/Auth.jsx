@@ -14,6 +14,7 @@ const Auth = () => {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
 
   const { login, signup, resetPassword, signInWithGoogle } = useAuth();
 
@@ -64,6 +65,10 @@ const Auth = () => {
         setError('Passwords do not match');
         return;
       }
+      if (!ageConfirmed) {
+        setError('You must be 18 or over to use Bell');
+        return;
+      }
     }
 
     setLoading(true);
@@ -72,7 +77,10 @@ const Auth = () => {
       if (isLogin) {
         await login(email, password);
       } else {
-        await signup(email, password, displayName);
+        const { session } = await signup(email, password, displayName);
+        if (!session) {
+          setMessage('Check your email to confirm your account, then sign in.');
+        }
       }
     } catch (error) {
       console.error('Auth error:', error);
@@ -98,22 +106,23 @@ const Auth = () => {
 
   const getErrorMessage = (errorCode) => {
     switch (errorCode) {
-      case 'auth/invalid-email':
+      case 'email_address_invalid':
+      case 'validation_failed':
         return 'Invalid email address';
-      case 'auth/user-disabled':
+      case 'user_banned':
         return 'This account has been disabled';
-      case 'auth/user-not-found':
-        return 'No account found with this email';
-      case 'auth/wrong-password':
-        return 'Incorrect password';
-      case 'auth/email-already-in-use':
+      case 'invalid_credentials':
+        return 'Incorrect email or password';
+      case 'email_not_confirmed':
+        return 'Please confirm your email before signing in';
+      case 'user_already_exists':
+      case 'email_exists':
         return 'An account already exists with this email';
-      case 'auth/weak-password':
-        return 'Password should be at least 6 characters';
-      case 'auth/popup-closed-by-user':
-        return 'Sign-in popup was closed';
-      case 'auth/cancelled-popup-request':
-        return 'Sign-in cancelled';
+      case 'weak_password':
+        return 'Please choose a stronger password';
+      case 'over_email_send_rate_limit':
+      case 'over_request_rate_limit':
+        return 'Too many attempts. Please wait a moment and try again.';
       default:
         return 'An error occurred. Please try again.';
     }
@@ -251,10 +260,24 @@ const Auth = () => {
                   />
                 </div>
               )}
+
+              {!isLogin && (
+                <label htmlFor="ageConfirmed" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '1rem', fontSize: '0.875rem' }}>
+                  <input
+                    id="ageConfirmed"
+                    type="checkbox"
+                    checked={ageConfirmed}
+                    onChange={(e) => setAgeConfirmed(e.target.checked)}
+                    disabled={loading}
+                    style={{ width: 'auto', marginTop: '0.2rem' }}
+                  />
+                  <span>I confirm I am 18 or over</span>
+                </label>
+              )}
             </>
           )}
 
-          <button 
+          <button
             type="submit" 
             className="auth-submit-btn"
             disabled={loading}
@@ -283,6 +306,8 @@ const Auth = () => {
                 </button>
               )}
 
+              {import.meta.env.VITE_GOOGLE_AUTH_ENABLED === 'true' && (
+              <>
               <div className="auth-divider">
                 <span>or</span>
               </div>
@@ -313,6 +338,8 @@ const Auth = () => {
                 </svg>
                 Continue with Google
               </button>
+              </>
+              )}
 
               <div className="auth-toggle">
                 {isLogin ? (

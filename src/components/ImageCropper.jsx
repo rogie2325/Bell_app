@@ -145,7 +145,7 @@ const ImageCropper = ({ image, onSave, onCancel }) => {
     <div className="image-cropper-overlay">
       <div className="image-cropper-modal">
         <div className="cropper-header">
-          <h3>✂️ Crop Your Profile Picture</h3>
+          <h3><Crop size={18} style={{ display: 'inline', verticalAlign: '-3px', marginRight: 6 }} />Crop Your Profile Picture</h3>
           <button onClick={onCancel} className="cropper-close">
             <X size={20} />
           </button>
@@ -195,7 +195,7 @@ const ImageCropper = ({ image, onSave, onCancel }) => {
 
           <div className="cropper-controls">
             <div className="control-group">
-              <label>🔍 Zoom</label>
+              <label><ZoomIn size={15} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 6 }} />Zoom</label>
               <div className="zoom-controls">
                 <button onClick={() => setZoom(Math.max(0.5, zoom - 0.1))}>
                   <ZoomOut size={16} />
@@ -215,7 +215,7 @@ const ImageCropper = ({ image, onSave, onCancel }) => {
             </div>
 
             <div className="control-group">
-              <label>🔄 Rotation</label>
+              <label><RotateCw size={15} style={{ display: 'inline', verticalAlign: '-2px', marginRight: 6 }} />Rotation</label>
               <div className="rotation-controls">
                 <button onClick={() => setRotation((rotation - 90) % 360)}>
                   <RotateCw size={16} style={{ transform: 'scaleX(-1)' }} />

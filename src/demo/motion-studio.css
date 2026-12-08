@@ -1,0 +1,18 @@
+/* GSAP support for the studio shell (DemoStudio, LivePreview, OnboardingGuide,
+   BuildingAnimation). Motion only: no colors, shapes or sizes change here. */
+
+/* Elements whose CSS entrance is now played by GSAP. A running CSS animation
+   would override GSAP's inline transform, so it steps aside. */
+.bd-gsap-entry { animation: none !important; }
+
+/* Magnetic primary buttons: GSAP drives the transform every frame, so the
+   pill's CSS transform transition would only add lag. */
+.bd-pill.bd-magnetic { transition: background 0.2s, opacity 0.2s, box-shadow 0.2s; }
+
+/* Cue thumbnails keep their CSS hover lift on `transform`; GSAP pops them
+   through the separate `scale` property via a variable, so the two never fight. */
+.bd-strip .bd-slide-thumb { scale: var(--m-s, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-strip .bd-slide-thumb { scale: 1; }
+}

@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { 
-  Camera, Mic, MicOff, Video, VideoOff, Phone, Users, MessageCircle, 
-  Settings, Send, X, PhoneOff, User, RotateCcw, Music, MoreVertical, Youtube
-} from 'lucide-react';
+import { Camera, Mic, MicOff, Video, VideoOff, Phone, Users, MessageCircle, Settings, Send, X, PhoneOff, User, RotateCcw, Music, MoreVertical, Youtube, Presentation, Brain, Gamepad2, Hand, Popcorn } from 'lucide-react';
 import {
   Room,
   RoomEvent,
@@ -20,17 +17,24 @@ import PassTheAux from './PassTheAux';
 import PassTheAuxEnhanced from './PassTheAuxEnhanced';
 import FeatureAnnouncement from './FeatureAnnouncement';
 import UserProfile from './UserProfile';
+import SafetyMenu from './SafetyMenu';
+import { supabase } from '../supabase';
 import WatchParty from './WatchParty';
+import PresentationLayer from '../presentation/PresentationLayer';
 
-const WorkingLiveKitApp = () => {
+// guestInvite: { room, invite } when someone joins from a host's guest link without a Bell account
+const WorkingLiveKitApp = ({ guestInvite = null }) => {
   const { currentUser } = useAuth();
   const location = useLocation();
   
   // State
   const [isConnected, setIsConnected] = useState(false);
-  const [roomId, setRoomId] = useState('');
+  const [roomId, setRoomId] = useState(guestInvite?.room || '');
   const [username, setUsername] = useState(currentUser?.displayName || currentUser?.email?.split('@')[0] || '');
-  const [participants, setParticipants] = useState([]);
+  const [allParticipants, setParticipants] = useState([]);
+  const [blockedIds, setBlockedIds] = useState(() => new Set());
+  const blockedIdsRef = useRef(blockedIds);
+  const participants = allParticipants.filter((participant) => !blockedIds.has(participant.identity));
   const [isVideoEnabled, setIsVideoEnabled] = useState(true);
   const [isAudioEnabled, setIsAudioEnabled] = useState(true);
   const [error, setError] = useState('');
@@ -41,6 +45,7 @@ const WorkingLiveKitApp = () => {
   const [isMusicPlaying, setIsMusicPlaying] = useState(false); // Track if music is playing
   const [showUserProfile, setShowUserProfile] = useState(false);
   const [showWatchParty, setShowWatchParty] = useState(false);
+  const [showPresent, setShowPresent] = useState(false);
   const [isWatchingVideo, setIsWatchingVideo] = useState(false);
   const [watchPartyInvite, setWatchPartyInvite] = useState(null); // Watch Party invitation
   const [showWatchPartyInvite, setShowWatchPartyInvite] = useState(false);
@@ -63,7 +68,33 @@ const WorkingLiveKitApp = () => {
 
   // Backend URL - use proxy for API calls
   const BACKEND_URL = window.location.origin;
-  const LIVEKIT_URL = import.meta.env.VITE_LIVEKIT_URL || 'wss://belllive-9f7u9uab.livekit.cloud';
+  const LIVEKIT_URL = import.meta.env.VITE_LIVEKIT_URL;
+
+  useEffect(() => {
+    if (!currentUser?.uid) return;
+    supabase.from('blocks').select('blocked_id').then(({ data, error: blocksError }) => {
+      if (blocksError) {
+        console.error('Could not load blocked users:', blocksError);
+        return;
+      }
+      const ids = new Set(data.map((row) => row.blocked_id));
+      blockedIdsRef.current = ids;
+      setBlockedIds(ids);
+    });
+  }, [currentUser?.uid]);
+
+  const handleBlock = async (identity) => {
+    const ids = new Set(blockedIdsRef.current).add(identity);
+    blockedIdsRef.current = ids;
+    setBlockedIds(ids);
+    room?.remoteParticipants.get(identity)?.trackPublications.forEach((publication) => {
+      publication.setSubscribed(false);
+    });
+    const { error: blockError } = await supabase.from('blocks').insert({ blocked_id: identity });
+    if (blockError && blockError.code !== '23505') {
+      console.error('Could not save block:', blockError);
+    }
+  };
   
   console.log('🔧 Frontend Config:');
   console.log('Backend URL:', BACKEND_URL);
@@ -239,25 +270,23 @@ const WorkingLiveKitApp = () => {
       console.log('�🎯 Getting token from backend...');
       
       // Get token from your server
+      const headers = { 'Content-Type': 'application/json' };
+      if (currentUser) headers.Authorization = `Bearer ${await currentUser.getIdToken()}`;
       const response = await fetch(`${BACKEND_URL}/api/token`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify({
           roomName: roomId,
           participantName: username,
-          metadata: JSON.stringify({
-            photoURL: currentUser?.photoURL || null,
-            bio: currentUser?.bio || null,
-          }),
+          ...(!currentUser && guestInvite ? { invite: guestInvite.invite } : {}),
         }),
       });
 
       console.log('📋 Current user photoURL:', currentUser?.photoURL);
 
       if (!response.ok) {
-        throw new Error(`Token request failed: ${response.status}`);
+        const { error: tokenError } = await response.json().catch(() => ({}));
+        throw new Error(tokenError || `Token request failed: ${response.status}`);
       }
 
       const { token } = await response.json();
@@ -302,6 +331,11 @@ const WorkingLiveKitApp = () => {
 
       newRoom.on(RoomEvent.TrackSubscribed, (track, publication, participant) => {
         console.log('🎥 Track subscribed:', track.kind, 'from', participant.identity);
+
+        if (blockedIdsRef.current.has(participant.identity)) {
+          publication.setSubscribed(false);
+          return;
+        }
         
         // Force re-render to attach new tracks
         const updatedParticipants = Array.from(newRoom.remoteParticipants.values());
@@ -337,6 +371,8 @@ const WorkingLiveKitApp = () => {
 
       // Listen for data messages (invitations)
       newRoom.on(RoomEvent.DataReceived, (payload, participant) => {
+        if (participant && blockedIdsRef.current.has(participant.identity)) return;
+
         const decoder = new TextDecoder();
         const message = decoder.decode(payload);
         
@@ -348,7 +384,7 @@ const WorkingLiveKitApp = () => {
             // Received invitation from another participant
             setIncomingInvitation({
               from: participant.identity,
-              fromName: data.fromName || participant.identity
+              fromName: data.fromName || participant.name || participant.identity
             });
             setShowInvitationToast(true);
           } else if (data.type === 'PASS_AUX_ACCEPT') {
@@ -365,7 +401,7 @@ const WorkingLiveKitApp = () => {
             console.log('🎬 Watch Party invitation from', participant.identity);
             setWatchPartyInvite({
               from: participant.identity,
-              fromName: data.hostName || participant.identity,
+              fromName: data.hostName || participant.name || participant.identity,
               videoUrl: data.videoUrl
             });
             setShowWatchPartyInvite(true);
@@ -388,7 +424,7 @@ const WorkingLiveKitApp = () => {
       
       let errorMessage = 'Connection failed: ';
       if (error.message.includes('HTTPS') || error.message.includes('secure')) {
-        errorMessage = '📱 Mobile camera requires HTTPS. Please use: ngrok http 5173 --domain=your-domain.ngrok-free.app';
+        errorMessage = 'Mobile camera requires HTTPS. Please use: ngrok http 5173 --domain=your-domain.ngrok-free.app';
       } else if (error.message.includes('getUserMedia')) {
         errorMessage += 'Camera not available. Please check permissions.';
       } else {
@@ -790,7 +826,7 @@ const WorkingLiveKitApp = () => {
                     <div className="relative">
                       <img 
                         src={metadata.photoURL} 
-                        alt={participant.identity}
+                        alt={participant.name || participant.identity}
                         className={`${isSmall ? 'w-16 h-16' : 'w-24 h-24 md:w-32 md:h-32'} rounded-full object-cover mx-auto mb-2 border-4 border-blue-400/50 shadow-lg`}
                       />
                       {/* Pulsing ring around profile pic */}
@@ -807,7 +843,7 @@ const WorkingLiveKitApp = () => {
               </div>
               {!isSmall && (
                 <>
-                  <div className="text-lg md:text-xl font-bold mt-2">{participant.identity || participant.name}</div>
+                  <div className="text-lg md:text-xl font-bold mt-2">{participant.name || participant.identity}</div>
                   {/* Show bio if available */}
                   {(() => {
                     const metadata = getParticipantMetadata(participant);
@@ -840,14 +876,15 @@ const WorkingLiveKitApp = () => {
             return metadata?.photoURL ? (
               <img 
                 src={metadata.photoURL} 
-                alt={participant.identity}
+                alt={participant.name || participant.identity}
                 className={`${isSmall ? 'w-5 h-5' : 'w-6 h-6'} rounded-full object-cover border-2 border-white/30`}
               />
             ) : null;
           })()}
-          <span>{isSmall ? (participant.identity || participant.name).split(' ')[0] : (participant.identity || participant.name)}</span>
-          {hasAudio && <span className="text-green-400 text-xs">🎤</span>}
+          <span>{isSmall ? (participant.name || participant.identity).split(' ')[0] : (participant.name || participant.identity)}</span>
+          {hasAudio && <Mic size={12} className="text-green-400" aria-hidden="true" />}
         </div>
+        <SafetyMenu participant={participant} roomName={roomId} onBlock={handleBlock} />
       </div>
     );
   };
@@ -863,15 +900,15 @@ const WorkingLiveKitApp = () => {
           {[...Array(20)].map((_, i) => (
             <div key={i} className="space-y-16">
               <div className="bg-black/40 backdrop-blur-sm rounded-full px-8 py-4 text-white font-semibold text-base flex items-center space-x-3 border border-white/10 rotate-12 shadow-lg min-w-max">
-                <span>🍿</span>
+                <Popcorn size={18} aria-hidden="true" />
                 <span>Watch Movies</span>
               </div>
               <div className="bg-red-500/30 backdrop-blur-sm rounded-full px-8 py-4 text-white font-semibold text-base flex items-center space-x-3 border border-white/10 -rotate-6 shadow-lg min-w-max">
-                <span>🎮</span>
+                <Gamepad2 size={18} aria-hidden="true" />
                 <span>Play Games</span>
               </div>
               <div className="bg-purple-500/30 backdrop-blur-sm rounded-full px-8 py-4 text-white font-semibold text-base flex items-center space-x-3 border border-white/10 rotate-3 shadow-lg min-w-max">
-                <span>👥</span>
+                <Users size={18} aria-hidden="true" />
                 <span>Meet People</span>
               </div>
             </div>
@@ -883,15 +920,15 @@ const WorkingLiveKitApp = () => {
           {[...Array(20)].map((_, i) => (
             <div key={i} className="space-y-reverse space-y-16">
               <div className="bg-teal-500/30 backdrop-blur-sm rounded-full px-8 py-4 text-white font-semibold text-base flex items-center space-x-3 border border-white/10 -rotate-12 shadow-lg min-w-max">
-                <span>🎵</span>
+                <Music size={18} aria-hidden="true" />
                 <span>Play Music</span>
               </div>
               <div className="bg-orange-500/30 backdrop-blur-sm rounded-full px-8 py-4 text-white font-semibold text-base flex items-center space-x-3 border border-white/10 rotate-6 shadow-lg min-w-max">
-                <span>🧠</span>
+                <Brain size={18} aria-hidden="true" />
                 <span>Learn</span>
               </div>
               <div className="bg-cyan-400/30 backdrop-blur-sm rounded-full px-8 py-4 text-white font-semibold text-base flex items-center space-x-3 border border-white/10 -rotate-3 shadow-lg min-w-max">
-                <span>👋</span>
+                <Hand size={18} aria-hidden="true" />
                 <span>Join Groups</span>
               </div>
             </div>
@@ -966,7 +1003,7 @@ const WorkingLiveKitApp = () => {
               Welcome To Bell
             </h1>
             <p className="text-white/80 text-sm mt-2">
-              Hi, {currentUser?.displayName || currentUser?.email?.split('@')[0] || 'User'}! 👋
+              Hi, {currentUser?.displayName || currentUser?.email?.split('@')[0] || 'User'}
             </p>
           </div>
           
@@ -1155,7 +1192,7 @@ const WorkingLiveKitApp = () => {
             </div>
 
             {/* User Profile Button */}
-            <button
+            {currentUser && <button
               onClick={() => setShowUserProfile(true)}
               className="absolute top-2 right-2 md:top-4 md:right-4 bg-black/70 backdrop-blur-md rounded-full p-2 md:p-3 text-white shadow-lg hover:bg-black/80 transition-all active:scale-95"
               title="Profile"
@@ -1169,8 +1206,20 @@ const WorkingLiveKitApp = () => {
               ) : (
                 <User size={20} className="md:w-6 md:h-6" />
               )}
-            </button>
+            </button>}
           </div>
+
+          {/* Presentation mode: host drives a 3D cue deck everyone sees */}
+          {room && isConnected && (
+            <PresentationLayer
+              room={room}
+              roomId={roomId}
+              participants={participants}
+              isHost={Boolean(currentUser)}
+              hostOpen={showPresent}
+              onHostClose={() => setShowPresent(false)}
+            />
+          )}
 
           {/* Pass The Aux Component - Top Center */}
           {showPassTheAux && (
@@ -1334,6 +1383,25 @@ const WorkingLiveKitApp = () => {
                       title="Watch Party"
                     >
                       <Youtube size={22} className="md:w-6 md:h-6" />
+                    </button>
+                  )}
+
+                  {/* Present button - signed-in hosts only */}
+                  {room && isConnected && currentUser && (
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setShowPresent(!showPresent);
+                      }}
+                      className={`p-3 md:p-4 rounded-xl md:rounded-2xl transition-all duration-200 ${
+                        showPresent
+                          ? 'bg-gradient-to-r from-violet-500 to-cyan-500 text-white'
+                          : 'bg-white/20 text-white active:bg-white/30'
+                      } backdrop-blur-sm border border-white/10 active:scale-95 touch-manipulation select-none`}
+                      title="Present"
+                    >
+                      <Presentation size={22} className="md:w-6 md:h-6" />
                     </button>
                   )}
 

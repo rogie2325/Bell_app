@@ -1,0 +1,22 @@
+/* Motion support for the cue card editor. GSAP drives the movement from the
+   JSX files; these rules only make room for it without changing any size. */
+
+/* the panel's entrance now comes from GSAP (it honors reduced motion) */
+.bd-cuestep .bd-cuepanel { animation: none; }
+
+/* the cue tabs: one white highlight glides behind the buttons */
+.bd-cuetabs.bd-glide-tabs { position: relative; isolation: isolate; }
+.bd-cuetabs.bd-glide-tabs > button { z-index: 1; }
+.bd-cuetabs.bd-glide-tabs > button.on { background: transparent; box-shadow: none; }
+.bd-tab-glide {
+  position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; z-index: 0; pointer-events: none;
+  border-radius: 999px; background: var(--d-surface); box-shadow: 0 2px 10px rgba(18, 20, 42, 0.08);
+}
+
+/* swatch hover grows through `scale`, so GSAP owns `transform` without a CSS
+   transition fighting it; it looks the same as before */
+.bd-cz-swatches .bd-cz-sw { transition: scale 0.15s; }
+.bd-cz-swatches .bd-cz-sw:hover { transform: none; scale: 1.1; }
+
+/* the magnetic Done button: GSAP moves it, so no transform transition */
+.bd-modal .bd-pill.primary { transition: background 0.2s, opacity 0.2s, box-shadow 0.2s; }

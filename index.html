@@ -8,7 +8,7 @@
     
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#3b82f6" />
+    <meta name="theme-color" content="#f6f7fb" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Bell" />
@@ -22,11 +22,18 @@
     <!-- Mobile optimizations -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="application-name" content="Bell" />
-    <meta name="msapplication-TileColor" content="#3b82f6" />
+    <meta name="msapplication-TileColor" content="#7c3aed" />
     <meta name="msapplication-config" content="/browserconfig.xml" />
     
     <!-- Spotify Web Playback SDK -->
+    <!-- The Spotify SDK calls this when it loads; pages without music (like /demo) get a no-op.
+         The music room checks window.Spotify first, so it still starts its player. -->
+    <script>window.onSpotifyWebPlaybackSDKReady = window.onSpotifyWebPlaybackSDKReady || function () {};</script>
     <script src="https://sdk.scdn.co/spotify-player.js"></script>
+    <!-- Bell Demo collab badge: same serif as the portfolio -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800;900&display=swap" />
   </head>
   <body>
     <div id="root"></div>

@@ -1,10 +1,15 @@
 import React, { useState, useRef } from 'react';
-import { User, Mail, LogOut, Edit2, Save, X, Camera, Upload, MapPin, Heart, Film, Instagram } from 'lucide-react';
+import { User, Mail, LogOut, Edit2, Save, X, Camera, Upload, MapPin, Heart, Film, Instagram, Palette } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage } from '../firebase';
+import { supabase, PROFILE_PHOTO_BUCKET } from '../supabase';
 import ImageCropper from './ImageCropper';
 import './UserProfile.css';
+
+const uploadProfilePhoto = async (path, file, contentType) => {
+  const { error } = await supabase.storage.from(PROFILE_PHOTO_BUCKET).upload(path, file, { contentType });
+  if (error) throw error;
+  return supabase.storage.from(PROFILE_PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+};
 
 const UserProfile = ({ onClose }) => {
   const { currentUser, logout, updateUserProfile, updateUserBio, getAuthToken } = useAuth();
@@ -26,12 +31,12 @@ const UserProfile = ({ onClose }) => {
   const fileInputRef = useRef(null);
 
   const profileThemes = [
-    { id: 'default', name: '🎨 Default', color: '#3b82f6' },
-    { id: 'sunset', name: '🌅 Sunset', color: '#f59e0b' },
-    { id: 'ocean', name: '🌊 Ocean', color: '#06b6d4' },
-    { id: 'forest', name: '🌿 Forest', color: '#10b981' },
-    { id: 'purple', name: '💜 Purple', color: '#8b5cf6' },
-    { id: 'rose', name: '🌹 Rose', color: '#f43f5e' }
+    { id: 'default', name: 'Default', color: '#3b82f6' },
+    { id: 'sunset', name: 'Sunset', color: '#f59e0b' },
+    { id: 'ocean', name: 'Ocean', color: '#06b6d4' },
+    { id: 'forest', name: 'Forest', color: '#10b981' },
+    { id: 'purple', name: 'Purple', color: '#8b5cf6' },
+    { id: 'rose', name: 'Rose', color: '#f43f5e' }
   ];
 
   // Debug: Log storage configuration on component mount and update form when user changes
@@ -190,41 +195,20 @@ const UserProfile = ({ onClose }) => {
     setShowCropModal(false);
     setError('');
     console.log('🔄 Starting upload...');
-    console.log('🔥 Firebase Storage instance:', storage);
     console.log('🪣 Storage bucket:', storage.app.options.storageBucket);
 
     try {
-      // Get fresh authentication token directly from Firebase user
+      // Get fresh authentication token
       console.log('🔑 Getting fresh authentication token...');
-      await currentUser.getIdToken(true); // Use the Firebase user object directly
+      await currentUser.getIdToken();
       console.log('✅ Authentication token refreshed');
 
       // Create a unique filename
-      const filename = `profile-photos/${currentUser.uid}/${Date.now()}_cropped.jpg`;
-      const storageRef = ref(storage, filename);
+      const filename = `${currentUser.uid}/${Date.now()}_cropped.jpg`;
       console.log('📁 Upload path:', filename);
-      console.log('📍 Storage ref:', storageRef);
 
-      // Upload file with metadata for better compatibility
-      const metadata = {
-        contentType: 'image/jpeg',
-        customMetadata: {
-          'uploadedBy': currentUser.uid,
-          'uploadedAt': new Date().toISOString(),
-          'cropped': 'true'
-        }
-      };
-
-      // Upload file
-      console.log('⬆️ Uploading cropped image to Firebase Storage...');
-      console.log('📦 File blob:', croppedImageBlob);
-      console.log('📋 Metadata:', metadata);
-      await uploadBytes(storageRef, croppedImageBlob, metadata);
-      console.log('✅ File uploaded successfully');
-
-      // Get download URL
-      console.log('🔗 Getting download URL...');
-      const photoURL = await getDownloadURL(storageRef);
+      console.log('⬆️ Uploading cropped image...');
+      const photoURL = await uploadProfilePhoto(filename, croppedImageBlob, 'image/jpeg');
       console.log('✅ Download URL:', photoURL);
 
       // Update user profile
@@ -241,17 +225,7 @@ const UserProfile = ({ onClose }) => {
       // Provide more specific error messages
       let errorMessage = 'Failed to upload photo. ';
       
-      if (error.code === 'storage/unauthorized') {
-        errorMessage = 'Permission denied. Please check Firebase Storage rules.';
-      } else if (error.code === 'storage/unauthenticated') {
-        errorMessage = 'Authentication error. Please sign out and sign back in.';
-      } else if (error.message && error.message.includes('getIdToken')) {
-        errorMessage = 'Authentication token error. Please sign out and sign back in.';
-      } else if (error.code === 'storage/canceled') {
-        errorMessage = 'Upload was canceled.';
-      } else if (error.code === 'storage/unknown') {
-        errorMessage = 'Network error. Please check your connection and try again.';
-      } else if (error.message) {
+      if (error.message) {
         errorMessage += error.message;
       } else {
         errorMessage += 'Please try again.';
@@ -322,26 +296,14 @@ const UserProfile = ({ onClose }) => {
     
     try {
       console.log('🔑 Getting fresh authentication token...');
-      await currentUser.getIdToken(true);
+      await currentUser.getIdToken();
       console.log('✅ Authentication token refreshed');
 
-      const filename = `profile-photos/${currentUser.uid}/${Date.now()}_${file.name}`;
-      const storageRef = ref(storage, filename);
-      
-      const metadata = {
-        contentType: file.type,
-        customMetadata: {
-          'uploadedBy': currentUser.uid,
-          'uploadedAt': new Date().toISOString()
-        }
-      };
+      const extension = file.name.includes('.') ? file.name.split('.').pop().replace(/[^a-zA-Z0-9]/g, '') : 'jpg';
+      const filename = `${currentUser.uid}/${Date.now()}.${extension}`;
 
-      console.log('⬆️ Uploading direct image to Firebase Storage...');
-      await uploadBytes(storageRef, file, metadata);
-      console.log('✅ File uploaded successfully');
-
-      console.log('🔗 Getting download URL...');
-      const photoURL = await getDownloadURL(storageRef);
+      console.log('⬆️ Uploading direct image...');
+      const photoURL = await uploadProfilePhoto(filename, file, file.type);
       console.log('✅ Download URL:', photoURL);
 
       console.log('👤 Updating user profile...');
@@ -435,7 +397,7 @@ const UserProfile = ({ onClose }) => {
           <h2>Profile</h2>
           {!currentUser?.photoURL && !isEditing && (
             <p className="profile-hint">
-              Tap the camera icon to add a profile picture! 📸
+              Tap the camera icon to add a profile picture
             </p>
           )}
           {currentUser?.bio && !isEditing && (
@@ -575,7 +537,7 @@ const UserProfile = ({ onClose }) => {
           {isEditing && (
             <div className="profile-field">
               <label>
-                🎨 Profile Theme
+                <Palette size={16} style={{ display: 'inline', verticalAlign: '-3px', marginRight: 6 }} />Profile Theme
               </label>
               <div className="theme-selector">
                 {profileThemes.map((theme) => (

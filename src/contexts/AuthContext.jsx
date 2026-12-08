@@ -1,18 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword,
-  signOut,
-  onAuthStateChanged,
-  sendPasswordResetEmail,
-  updateProfile,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult
-} from 'firebase/auth';
-import { ref as dbRef, set, get } from 'firebase/database';
-import { auth, database } from '../firebase';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { supabase } from '../supabase';
 
 const AuthContext = createContext({});
 
@@ -24,312 +11,200 @@ export const useAuth = () => {
   return context;
 };
 
+const PROFILE_COLUMNS = {
+  displayName: 'display_name',
+  photoURL: 'photo_url',
+  bio: 'bio',
+  location: 'location',
+  interests: 'interests',
+  favoriteGenres: 'favorite_genres',
+  socialHandle: 'social_handle',
+  profileTheme: 'profile_theme'
+};
+
+const getIdToken = async () => {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  if (!data.session) throw new Error('No user authenticated');
+  return data.session.access_token;
+};
+
+// Components read the same user fields they always have (uid, displayName, photoURL, ...)
+const toAppUser = (user, profile) => ({
+  uid: user.id,
+  email: user.email,
+  displayName: profile?.display_name || user.user_metadata?.full_name || null,
+  photoURL: profile?.photo_url || null,
+  bio: profile?.bio || null,
+  location: profile?.location || null,
+  interests: profile?.interests || null,
+  favoriteGenres: profile?.favorite_genres || null,
+  socialHandle: profile?.social_handle || null,
+  profileTheme: profile?.profile_theme || 'default',
+  getIdToken
+});
+
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
+  const loadedUserId = useRef(null);
 
   // Sign up with email and password
   const signup = async (email, password, displayName) => {
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      
-      // Update display name
-      if (displayName) {
-        await updateProfile(userCredential.user, { displayName });
+    const { data, error: signupError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { display_name: displayName, age_confirmed: true },
+        emailRedirectTo: window.location.origin
       }
-      
-      return userCredential;
-    } catch (error) {
-      console.error('Signup error:', error);
-      throw error;
+    });
+    if (signupError) {
+      console.error('Signup error:', signupError);
+      throw signupError;
     }
+    return data;
   };
 
   // Sign in with email and password
   const login = async (email, password) => {
-    try {
-      return await signInWithEmailAndPassword(auth, email, password);
-    } catch (error) {
-      console.error('Login error:', error);
-      throw error;
+    const { data, error: loginError } = await supabase.auth.signInWithPassword({ email, password });
+    if (loginError) {
+      console.error('Login error:', loginError);
+      throw loginError;
     }
+    return data;
   };
 
   // Sign in with Google
   const signInWithGoogle = async () => {
-    const provider = new GoogleAuthProvider();
-    try {
-      // Check if mobile device
-      const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-      
-      if (isMobile) {
-        // Use redirect for mobile devices
-        await signInWithRedirect(auth, provider);
-      } else {
-        // Use popup for desktop
-        return await signInWithPopup(auth, provider);
-      }
-    } catch (error) {
-      console.error('Google sign-in error:', error);
-      throw error;
+    const { error: googleError } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin }
+    });
+    if (googleError) {
+      console.error('Google sign-in error:', googleError);
+      throw googleError;
     }
   };
 
   // Sign out
   const logout = async () => {
-    try {
-      await signOut(auth);
-    } catch (error) {
-      console.error('Logout error:', error);
-      throw error;
+    const { error: logoutError } = await supabase.auth.signOut();
+    if (logoutError) {
+      console.error('Logout error:', logoutError);
+      throw logoutError;
     }
   };
 
-  // Reset password
+  // Send the reset email; the link returns here and opens the new password form
   const resetPassword = async (email) => {
-    try {
-      await sendPasswordResetEmail(auth, email);
-    } catch (error) {
-      console.error('Password reset error:', error);
-      throw error;
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin
+    });
+    if (resetError) {
+      console.error('Password reset error:', resetError);
+      throw resetError;
     }
+  };
+
+  const updatePassword = async (password) => {
+    const { error: updateError } = await supabase.auth.updateUser({ password });
+    if (updateError) {
+      console.error('Password update error:', updateError);
+      throw updateError;
+    }
+    setPasswordRecovery(false);
   };
 
   // Update user profile
   const updateUserProfile = async (updates) => {
-    try {
-      if (currentUser) {
-        // Separate Firebase Auth fields from custom fields
-        const authFields = {};
-        const customFields = {};
-        
-        // Firebase Auth only supports displayName and photoURL
-        if (updates.displayName !== undefined) authFields.displayName = updates.displayName;
-        if (updates.photoURL !== undefined) authFields.photoURL = updates.photoURL;
-        
-        // Everything else goes to local storage as fallback
-        Object.keys(updates).forEach(key => {
-          if (key !== 'displayName' && key !== 'photoURL') {
-            customFields[key] = updates[key];
-          }
-        });
-        
-        // Update Firebase Auth profile
-        if (Object.keys(authFields).length > 0) {
-          await updateProfile(currentUser, authFields);
-          console.log('✅ Firebase Auth profile updated');
-        }
-        
-        // Try to update custom fields in Realtime Database, fallback to localStorage
-        if (Object.keys(customFields).length > 0) {
-          try {
-            if (database) {
-              const userRef = dbRef(database, `users/${currentUser.uid}/profile`);
-              await set(userRef, customFields);
-              console.log('✅ Profile data saved to Firebase Database');
-            }
-          } catch (dbError) {
-            console.warn('⚠️ Firebase Database write failed, using localStorage:', dbError);
-            // Store in localStorage as fallback
-            const storageKey = `bell_profile_${currentUser.uid}`;
-            const existingData = JSON.parse(localStorage.getItem(storageKey) || '{}');
-            const updatedData = { ...existingData, ...customFields };
-            localStorage.setItem(storageKey, JSON.stringify(updatedData));
-            console.log('✅ Profile data saved to localStorage');
-          }
-        }
-                // Update the user object properties directly to preserve Firebase methods
-        Object.assign(currentUser, updates);
-        // Force React re-render using functional update
-        setCurrentUser(prevUser => {
-          // Return the same object but trigger re-render
-          return currentUser;
-        });
-      }
-    } catch (error) {
-      console.error('Profile update error:', error);
-      throw error;
+    if (!currentUser) return;
+
+    const row = {};
+    Object.entries(updates).forEach(([key, value]) => {
+      if (PROFILE_COLUMNS[key]) row[PROFILE_COLUMNS[key]] = value;
+    });
+
+    const { error: updateError } = await supabase
+      .from('profiles')
+      .update(row)
+      .eq('id', currentUser.uid);
+    if (updateError) {
+      console.error('Profile update error:', updateError);
+      throw updateError;
     }
+
+    setCurrentUser((prevUser) => ({ ...prevUser, ...updates }));
   };
 
-  // Update user bio with fallback to localStorage
-  const updateUserBio = async (bio) => {
-    try {
-      if (currentUser) {
-        let bioSaved = false;
-        
-        // Try to save to Firebase Database first
-        if (database) {
-          try {
-            const userBioRef = dbRef(database, `users/${currentUser.uid}/bio`);
-            await set(userBioRef, bio);
-            console.log('✅ Bio saved to Firebase Database');
-            bioSaved = true;
-          } catch (dbError) {
-            console.warn('⚠️ Firebase Database bio save failed:', dbError);
-          }
-        }
-        
-        // Fallback to localStorage if Firebase failed
-        if (!bioSaved) {
-          const storageKey = `bell_profile_${currentUser.uid}`;
-          const existingData = JSON.parse(localStorage.getItem(storageKey) || '{}');
-          existingData.bio = bio;
-          localStorage.setItem(storageKey, JSON.stringify(existingData));
-          console.log('✅ Bio saved to localStorage');
-        }
-        
-        // Update the user object directly to preserve Firebase methods
-        currentUser.bio = bio;
-        // Force React re-render using functional update
-        setCurrentUser(prevUser => {
-          return currentUser;
-        });
-      }
-    } catch (error) {
-      console.error('Bio update error:', error);
-      throw error;
-    }
-  };
+  // Update user bio
+  const updateUserBio = async (bio) => updateUserProfile({ bio });
 
   // Get fresh authentication token for secure operations
   const getAuthToken = async () => {
-    try {
-      if (!currentUser) {
-        throw new Error('No user authenticated');
-      }
-      
-      // Get fresh token
-      const token = await currentUser.getIdToken(true);
-      console.log('✅ Fresh auth token obtained');
-      return token;
-    } catch (error) {
-      console.error('❌ Failed to get auth token:', error);
-      throw error;
+    if (!currentUser) {
+      throw new Error('No user authenticated');
     }
+    return getIdToken();
   };
 
-  // Load user profile data from database or localStorage
-  const loadUserProfileData = async (user) => {
-    if (!user) return {};
-    
-    let profileData = {};
-    
-    // Try to load from Firebase Database first
+  const loadUser = async (user) => {
+    // A network failure here used to leave loading=true forever (blank screen)
+    let profile = null;
     try {
-      if (database) {
-        const userDataRef = dbRef(database, `users/${user.uid}`);
-        const snapshot = await get(userDataRef);
-        if (snapshot.exists()) {
-          const data = snapshot.val();
-          profileData = {
-            bio: data.bio || null,
-            location: data.profile?.location || null,
-            interests: data.profile?.interests || null,
-            favoriteGenres: data.profile?.favoriteGenres || null,
-            socialHandle: data.profile?.socialHandle || null,
-            profileTheme: data.profile?.profileTheme || 'default'
-          };
-          console.log('✅ Profile data loaded from Firebase Database');
-          return profileData;
-        }
-      }
-    } catch (error) {
-      console.warn('⚠️ Firebase Database read failed, trying localStorage:', error);
+      const { data, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      profile = data;
+    } catch (profileError) {
+      console.error('Profile load error:', profileError);
+      setError(profileError.message || 'Could not load your profile');
     }
-    
-    // Fallback to localStorage
-    try {
-      const storageKey = `bell_profile_${user.uid}`;
-      const localData = localStorage.getItem(storageKey);
-      if (localData) {
-        const parsedData = JSON.parse(localData);
-        profileData = {
-          bio: parsedData.bio || null,
-          location: parsedData.location || null,
-          interests: parsedData.interests || null,
-          favoriteGenres: parsedData.favoriteGenres || null,
-          socialHandle: parsedData.socialHandle || null,
-          profileTheme: parsedData.profileTheme || 'default'
-        };
-        console.log('✅ Profile data loaded from localStorage');
-        return profileData;
-      }
-    } catch (error) {
-      console.error('Error loading profile data from localStorage:', error);
-    }
-    
-    // Return empty data if nothing found
-    console.log('ℹ️ No profile data found, using defaults');
-    return {
-      bio: null,
-      location: null,
-      interests: null,
-      favoriteGenres: null,
-      socialHandle: null,
-      profileTheme: 'default'
-    };
+    setCurrentUser(toAppUser(user, profile));
+    setLoading(false);
   };
 
   // Listen for auth state changes
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        try {
-          // Ensure the user token is fresh and valid
-          await user.getIdToken(true); // Force refresh token
-          
-          // Load user profile data from database
-          const profileData = await loadUserProfileData(user);
-          
-          // Preserve the original Firebase user object and add profile data as properties
-          Object.assign(user, profileData);
-          setCurrentUser(user);
-          console.log('👤 User authenticated:', user.email);
-          console.log('✅ User token and profile data loaded successfully');
-          console.log('📋 Profile data loaded:');
-          console.log('   photoURL:', user.photoURL);
-          console.log('   bio:', user.bio);
-          console.log('   location:', user.location);
-          console.log('   interests:', user.interests);
-        } catch (error) {
-          console.error('❌ Token refresh error:', error);
-          // If token refresh fails, still set the user but log the error
-          const profileData = await loadUserProfileData(user);
-          Object.assign(user, profileData);
-          setCurrentUser(user);
-        }
-      } else {
-        setCurrentUser(null);
-        console.log('👤 No user authenticated');
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true);
       }
-      setLoading(false);
+
+      if (!session?.user) {
+        loadedUserId.current = null;
+        setCurrentUser(null);
+        setLoading(false);
+        return;
+      }
+
+      // These events also fire on token refresh and tab focus
+      if (loadedUserId.current === session.user.id) return;
+      loadedUserId.current = session.user.id;
+
+      // Supabase can deadlock if it is called from inside this callback
+      setTimeout(() => loadUser(session.user), 0);
     });
 
-    // Check for redirect result on mount (for mobile Google sign-in)
-    getRedirectResult(auth)
-      .then((result) => {
-        if (result) {
-          console.log('✅ Redirect sign-in successful');
-        }
-      })
-      .catch((error) => {
-        console.error('Redirect sign-in error:', error);
-        setError(error.message);
-      });
-
-    return unsubscribe;
+    return () => subscription.unsubscribe();
   }, []);
 
   const value = {
     currentUser,
     loading,
     error,
+    passwordRecovery,
     signup,
     login,
     logout,
     resetPassword,
+    updatePassword,
     updateUserProfile,
     updateUserBio,
     signInWithGoogle,

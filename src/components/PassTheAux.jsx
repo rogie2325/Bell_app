@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ref, uploadBytesResumable, getDownloadURL } from 'firebase/storage';
-import { storage } from '../firebase';
-import { Play, Pause, Square, Upload, X, Crown, Heart, ThumbsUp, Flame, Smile, Disc3 } from 'lucide-react';
+import { Play, Pause, Square, Upload, X, Crown, Heart, ThumbsUp, Flame, Smile, Disc3, Trophy, Star, Music, Lightbulb } from 'lucide-react';
+import ReactionIcon from './ReactionIcon';
+import { REACTIONS, reactionKey } from './reactions';
 import './PassTheAux.css';
 
 const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange }) => {
@@ -77,7 +77,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
                     console.log('🧪 TEST BROADCAST RECEIVED!');
                     console.log('  - From:', message.from);
                     console.log('  - Timestamp:', new Date(message.timestamp).toLocaleTimeString());
-                    alert(`✅ Test broadcast received from ${message.from}!`);
+                    alert(`Test broadcast received from ${message.from}`);
                 }
 
                 // Handle chunked music data
@@ -117,12 +117,12 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
                             url: fullDataUrl,
                             type: 'audio',
                             name: metadata.name,
-                            addedBy: participant?.identity || 'Someone'
+                            addedBy: participant?.name || participant?.identity || 'Someone'
                         };
                         
                         console.log('✅ SONG ASSEMBLED:', newSong.name);
                         setCurrentSong(newSong);
-                        setAuxHolder(participant?.identity || 'Someone');
+                        setAuxHolder(participant?.name || participant?.identity || 'Someone');
                         setPlaylist(prev => [...prev, newSong]);
                         setShowBanner(true); // Show banner when song is received
                         
@@ -159,13 +159,13 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
                         type: message.musicType,
                         name: message.name,
                         youtubeId: message.youtubeId,
-                        addedBy: participant?.identity || 'Someone'
+                        addedBy: participant?.name || participant?.identity || 'Someone'
                     };
                     
                     console.log('SONG:', newSong.name);
                     console.log('URL:', newSong.url);
                     setCurrentSong(newSong);
-                    setAuxHolder(participant?.identity || 'Someone');
+                    setAuxHolder(participant?.name || participant?.identity || 'Someone');
                     setPlaylist(prev => [...prev, newSong]);
                 }
 
@@ -191,7 +191,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
                     // Add to reactions list with animation
                     setReactions(prev => [...prev, { 
                         id: reactionId, 
-                        emoji: message.emoji, 
+                        emoji: reactionKey(message.emoji), 
                         x: Math.random() * 80 + 10,
                         from: message.from
                     }]);
@@ -207,7 +207,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
                     // Show notification of who reacted
                     setShowReactionNotification({
                         from: message.from,
-                        emoji: message.emoji
+                        emoji: reactionKey(message.emoji)
                     });
                     
                     // Hide notification after 2 seconds
@@ -524,7 +524,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
         try {
             const testMessage = JSON.stringify({
                 type: 'TEST_PING',
-                from: room.localParticipant.identity,
+                from: room.localParticipant.name || room.localParticipant.identity,
                 timestamp: Date.now()
             });
             
@@ -736,9 +736,9 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
 
     // Get DJ status based on reaction count
     const getDJStatus = (count) => {
-        if (count >= 50) return { level: 'DJ Legend', icon: '🏆', color: '#FFD700' };
-        if (count >= 20) return { level: 'Pro Level DJ', icon: '⭐', color: '#C0C0C0' };
-        if (count >= 5) return { level: 'Certified DJ', icon: '🎵', color: '#CD7F32' };
+        if (count >= 50) return { level: 'DJ Legend', Icon: Trophy, color: '#FFD700' };
+        if (count >= 20) return { level: 'Pro Level DJ', Icon: Star, color: '#C0C0C0' };
+        if (count >= 5) return { level: 'Certified DJ', Icon: Music, color: '#CD7F32' };
         return null;
     };
 
@@ -753,7 +753,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
         const message = JSON.stringify({
             type: 'SONG_REACTION',
             emoji: emoji,
-            from: room.localParticipant.identity
+            from: room.localParticipant.name || room.localParticipant.identity
         });
 
         const encoder = new TextEncoder();
@@ -766,7 +766,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
             id: reactionId, 
             emoji, 
             x: Math.random() * 80 + 10,
-            from: room.localParticipant.identity 
+            from: room.localParticipant.name || room.localParticipant.identity 
         }]);
 
         // Update reaction count for current DJ (auxHolder) if it's me
@@ -801,7 +801,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
             {isUploading && (
                 <div className="upload-progress-overlay">
                     <div className="upload-progress-card">
-                        <div className="upload-spinner">🎵</div>
+                        <div className="upload-spinner"><Music size={28} /></div>
                         <div className="upload-text">Sharing music...</div>
                         <div className="progress-bar-container">
                             <div className="progress-bar-fill" style={{ width: `${uploadProgress}%` }}></div>
@@ -828,7 +828,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
                     {/* Reaction Notification - Who reacted */}
                     {showReactionNotification && (
                         <div className="reaction-notification">
-                            <span className="reaction-emoji">{showReactionNotification.emoji}</span>
+                            <span className="reaction-emoji"><ReactionIcon value={showReactionNotification.emoji} size={22} /></span>
                             <span className="reaction-from">{showReactionNotification.from} reacted!</span>
                         </div>
                     )}
@@ -842,7 +842,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
                                 style={{ left: `${reaction.x}%` }}
                                 title={`From ${reaction.from || 'Unknown'}`}
                             >
-                                {reaction.emoji}
+                                <ReactionIcon value={reaction.emoji} size={32} />
                             </div>
                         ))}
                     </div>
@@ -871,9 +871,9 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
                                             borderColor: status.color 
                                         }}
                                     >
-                                        <span className="status-icon">{status.icon}</span>
+                                        <span className="status-icon"><status.Icon size={16} /></span>
                                         <span className="status-text">{status.level}</span>
-                                        <span className="status-count">{reactionCount} 🎵</span>
+                                        <span className="status-count">{reactionCount} <Music size={12} /></span>
                                     </div>
                                 );
                             })()}
@@ -930,34 +930,17 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
 
                     {/* Reaction Buttons */}
                     <div className="reaction-buttons">
-                        <button 
-                            onClick={() => sendReaction('❤️')} 
-                            className={`reaction-btn ${userReaction === '❤️' ? 'active' : ''}`}
-                            title="Love it"
-                        >
-                            ❤️
-                        </button>
-                        <button 
-                            onClick={() => sendReaction('🔥')} 
-                            className={`reaction-btn ${userReaction === '🔥' ? 'active' : ''}`}
-                            title="Fire"
-                        >
-                            🔥
-                        </button>
-                        <button 
-                            onClick={() => sendReaction('👍')} 
-                            className={`reaction-btn ${userReaction === '👍' ? 'active' : ''}`}
-                            title="Like"
-                        >
-                            👍
-                        </button>
-                        <button 
-                            onClick={() => sendReaction('😂')} 
-                            className={`reaction-btn ${userReaction === '😂' ? 'active' : ''}`}
-                            title="Funny"
-                        >
-                            😂
-                        </button>
+                        {REACTIONS.map((r) => (
+                            <button
+                                key={r.key}
+                                onClick={() => sendReaction(r.key)}
+                                className={`reaction-btn ${userReaction === r.key ? 'active' : ''}`}
+                                title={r.label}
+                                aria-label={r.label}
+                            >
+                                <ReactionIcon value={r.key} size={22} />
+                            </button>
+                        ))}
                     </div>
                 </div>
             )}
@@ -986,7 +969,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
                     onClick={() => setShowBanner(true)}
                 >
                     <Crown size={18} />
-                    <span>{isPlaying ? '♫' : '❚❚'}</span>
+                    <span>{isPlaying ? <Music size={14} /> : <Pause size={14} />}</span>
                 </button>
             )}
 
@@ -1020,10 +1003,10 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
             {showMusicModal && (
                 <div className="music-modal-overlay" onClick={handleCloseModal}>
                     <div className="music-modal" onClick={(e) => e.stopPropagation()}>
-                        <button className="close-btn" onClick={handleCloseModal}>✕</button>
+                        <button className="close-btn" onClick={handleCloseModal} aria-label="Close"><X size={18} /></button>
                         
                         <div className="modal-header">
-                            <span className="modal-icon">🎵</span>
+                            <span className="modal-icon"><Music size={36} /></span>
                             <h2>Pass The Aux</h2>
                             <p className="modal-subtitle">Take control and share your music!</p>
                         </div>
@@ -1031,7 +1014,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
                         <div className="music-options">
                             {/* Upload Audio - The only working option */}
                             <label htmlFor="audio-file-input" className="option-card-large" style={{ cursor: 'pointer' }}>
-                                <div className="option-card-icon">📤</div>
+                                <div className="option-card-icon"><Upload size={32} /></div>
                                 <div className="option-card-content">
                                     <h3>Upload Your Music</h3>
                                     <p>Share MP3, WAV, or M4A files from your device</p>
@@ -1052,7 +1035,7 @@ const PassTheAux = ({ roomName, participants, onClose, room, onMusicStateChange 
                         </div>
 
                         <div className="modal-footer">
-                            <p className="modal-hint">💡 Tip: All participants will hear your music in sync!</p>
+                            <p className="modal-hint"><Lightbulb size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> Tip: All participants will hear your music in sync!</p>
                         </div>
                     </div>
                 </div>

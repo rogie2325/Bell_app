@@ -1,0 +1,162 @@
+import { supabase } from '../supabase';
+
+const authHeader = async () => {
+  const { data } = await supabase.auth.getSession();
+  return data.session ? { Authorization: `Bearer ${data.session.access_token}` } : {};
+};
+
+export async function postJson(path, body, { auth = true } = {}) {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(auth ? await authHeader() : {}) },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
+
+export const fileToBase64 = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+  reader.onerror = () => reject(new Error('Could not read that file'));
+  reader.readAsDataURL(file);
+});
+
+// ----- saved decks (Supabase, owner-only via RLS) -----
+
+export async function listDecks() {
+  const { data, error } = await supabase
+    .from('demo_decks')
+    .select('id, title, template, prospect, updated_at, deck')
+    .order('updated_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function getDeck(id) {
+  const { data, error } = await supabase.from('demo_decks').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function saveDeck(row) {
+  const fields = {
+    title: row.title || 'Untitled demo',
+    template: row.template,
+    prospect: row.prospect || {},
+    deck: row.deck || { cues: [] },
+    brief: row.brief || '',
+  };
+  const query = row.id
+    ? supabase.from('demo_decks').update(fields).eq('id', row.id).select().single()
+    : supabase.from('demo_decks').insert(fields).select().single();
+  const { data, error } = await query;
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteDeck(id) {
+  const { error } = await supabase.from('demo_decks').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export const newRoomName = (title = 'demo') => {
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'demo';
+  return `${slug}-${Math.random().toString(36).slice(2, 7)}`;
+};
+
+// ----- saved material (private Supabase bucket + table, owner-only) -----
+
+const BUCKET = 'demo-materials';
+
+export async function listMaterials() {
+  const { data, error } = await supabase.from('demo_materials').select('*').order('created_at', { ascending: false });
+  if (error) throw error;
+  return data;
+}
+
+export async function uploadMaterialFile(file) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Sign in required');
+  const safe = file.name.replace(/[^a-zA-Z0-9._-]+/g, '-').slice(-80);
+  const path = `${user.id}/${crypto.randomUUID()}-${safe}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type || undefined, upsert: false });
+  if (error) throw error;
+  return path;
+}
+
+export async function createMaterial(row) {
+  const { data, error } = await supabase.from('demo_materials').insert(row).select().single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteMaterial(material) {
+  const { error: fileError } = await supabase.storage.from(BUCKET).remove([material.storage_path]);
+  if (fileError) throw fileError;
+  const { error } = await supabase.from('demo_materials').delete().eq('id', material.id);
+  if (error) throw error;
+}
+
+export async function materialBase64(material) {
+  const { data, error } = await supabase.storage.from(BUCKET).download(material.storage_path);
+  if (error) throw error;
+  return fileToBase64(data);
+}
+
+// ---------- slide photos ----------
+// Photos the presenter puts on a slide. Guests load them too, so they go to the
+// public profile-photos bucket under the presenter's own folder, downscaled to
+// a sharp but light JPEG first (the bucket takes images up to 5 MB).
+const SLIDE_PHOTO_BUCKET = 'profile-photos';
+
+async function downscale(file, max = 1920) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('That image could not be opened'));
+      el.src = url;
+    });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * k);
+    canvas.height = Math.round(img.naturalHeight * k);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.86));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+export async function uploadSlidePhoto(file) {
+  if (!file?.type?.startsWith('image/')) throw new Error('Pick an image file');
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Sign in to add photos');
+  const blob = await downscale(file);
+  if (!blob) throw new Error('That image could not be read');
+  const path = `${user.id}/slides/${crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage.from(SLIDE_PHOTO_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+  if (error) throw error;
+  return supabase.storage.from(SLIDE_PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+// ----- live results (votes on plans, booked slots), owner-only via RLS -----
+// Recorded by the presenter's browser from what guests send over the call;
+// one row per guest per cue, so changing a vote updates it.
+export async function recordResult({ deckId, room, cueIndex, cueTitle, kind, choice, label, voterId, voterName }) {
+  if (!deckId) return;
+  const { error } = await supabase.from('demo_results').upsert({
+    deck_id: deckId, room, cue_index: cueIndex, cue_title: (cueTitle || '').slice(0, 200), kind, choice,
+    label: (label || '').slice(0, 120), voter_id: voterId, voter_name: (voterName || '').slice(0, 80), updated_at: new Date().toISOString(),
+  }, { onConflict: 'deck_id,room,cue_index,kind,voter_id' });
+  if (error) throw error;
+}
+
+export async function listResults(deckId) {
+  const { data, error } = await supabase.from('demo_results').select('*').eq('deck_id', deckId).order('created_at', { ascending: false }).limit(500);
+  if (error) throw error;
+  return data || [];
+}

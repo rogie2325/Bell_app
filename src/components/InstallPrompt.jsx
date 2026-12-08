@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Download, X } from 'lucide-react';
+import { Download, X, Bell, Smartphone, Zap } from 'lucide-react';
 
 const InstallPrompt = () => {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -108,9 +108,9 @@ const InstallPrompt = () => {
         )}
         
         <div className="flex items-center justify-center space-x-4 mt-3 text-white/60 text-xs">
-          <span>📱 Offline access</span>
-          <span>⚡ Faster loading</span>
-          <span>🔔 Notifications</span>
+          <span className="inline-flex items-center gap-1"><Smartphone size={12} /> Offline access</span>
+          <span className="inline-flex items-center gap-1"><Zap size={12} /> Faster loading</span>
+          <span className="inline-flex items-center gap-1"><Bell size={12} /> Notifications</span>
         </div>
       </div>
     </div>

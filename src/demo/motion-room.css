@@ -1,0 +1,22 @@
+/* Room motion: GSAP now drives the pieces below (LaunchButton.jsx, DemoRoom.jsx),
+   so their old CSS keyframes step aside. Colours, shapes and backgrounds are unchanged. */
+
+/* Launch demo rocket: the flight is one GSAP timeline */
+.dr-launch .dr-flyer { animation: none; left: 0; will-change: transform; }
+.dr-launch .dr-flyer-body { position: absolute; inset: 0; }
+.dr-launch .dr-flame { animation: none; will-change: transform, opacity; }
+.dr-launch .dr-puff { animation: none; will-change: transform, opacity; }
+/* the idle rocket keeps its place while the flying one takes over */
+.dr-launch.going .dr-rocket-icon { visibility: hidden; }
+
+/* entrances GSAP plays instead (and skips under reduced motion) */
+.dr-frame .dr-panel { animation: none; }
+.dr-tile .dr-presenting { animation: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* magnetic buttons and dock buttons: GSAP owns the transform, so no CSS transform transition fighting it */
+  .dr-pill.dr-magnetic { transition: background 0.2s, opacity 0.2s, box-shadow 0.2s; }
+  .dr-pill.dr-magnetic:active { transform: none; }
+  .dr-dock .dr-dock-btn { transition: background 0.2s; }
+  .dr-dock .dr-dock-btn:active { transform: none; }
+}

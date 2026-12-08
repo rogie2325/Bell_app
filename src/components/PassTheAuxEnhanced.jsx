@@ -1,10 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Play, Pause, SkipForward, SkipBack, Volume2, VolumeX, 
-  Search, Plus, X, Crown, Heart, ThumbsUp, Flame, Music,
-  List, Clock, Users, ChevronUp, ChevronDown, Disc3, Radio,
-  Share2, Download, MoreVertical, Trash2, History, LogIn, LogOut
-} from 'lucide-react';
+import { Play, Pause, SkipForward, SkipBack, Volume2, VolumeX, Search, Plus, X, Crown, Heart, ThumbsUp, Flame, Music, List, Clock, Users, ChevronUp, ChevronDown, Disc3, Radio, Share2, Download, MoreVertical, Trash2, History, LogIn, LogOut, AlertTriangle } from 'lucide-react';
+import ReactionIcon from './ReactionIcon';
+import { REACTIONS, reactionKey } from './reactions';
 import { 
   redirectToSpotifyAuth, 
   isAuthenticated, 
@@ -406,7 +403,7 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
     const queueItem = {
       ...song,
       id: `${song.id}-${Date.now()}`,
-      addedBy: addedBy || room?.localParticipant?.identity || 'Unknown',
+      addedBy: addedBy || (room?.localParticipant?.name || room?.localParticipant?.identity) || 'Unknown',
       addedAt: Date.now(),
       votes: 0,
       voters: []
@@ -428,7 +425,7 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
   
   // Vote to skip current song
   const voteSkip = () => {
-    const username = room?.localParticipant?.identity || 'Unknown';
+    const username = (room?.localParticipant?.name || room?.localParticipant?.identity) || 'Unknown';
     
     setSkipVotes(prev => ({
       ...prev,
@@ -541,7 +538,7 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
   
   // Vote for a song in queue
   const voteSong = (songId) => {
-    const username = room?.localParticipant?.identity || 'Unknown';
+    const username = (room?.localParticipant?.name || room?.localParticipant?.identity) || 'Unknown';
     
     setQueue(prev => prev.map(song => {
       if (song.id === songId) {
@@ -566,7 +563,7 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
   
   // React to current song
   const reactToSong = (emoji) => {
-    const username = room?.localParticipant?.identity || 'Unknown';
+    const username = (room?.localParticipant?.name || room?.localParticipant?.identity) || 'Unknown';
     
     setReactions(prev => ({
       ...prev,
@@ -612,7 +609,7 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
     const encoder = new TextEncoder();
     const data = encoder.encode(JSON.stringify({
       ...message,
-      from: room.localParticipant?.identity || 'Unknown',
+      from: (room.localParticipant?.name || room.localParticipant?.identity) || 'Unknown',
       timestamp: Date.now()
     }));
     
@@ -741,7 +738,7 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
           break;
           
         case 'REACTION':
-          setReactions(prev => ({ ...prev, [message.username]: message.emoji }));
+          setReactions(prev => ({ ...prev, [message.username]: reactionKey(message.emoji) }));
           setTimeout(() => {
             setReactions(prev => {
               const newReactions = { ...prev };
@@ -783,8 +780,8 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
   // Initialize DJ rotation with all participants
   useEffect(() => {
     const allUsers = [
-      room?.localParticipant?.identity || 'You',
-      ...participants.map(p => p.identity)
+      (room?.localParticipant?.name || room?.localParticipant?.identity) || 'You',
+      ...participants.map(p => p.name || p.identity)
     ];
     
     setDjRotation(allUsers);
@@ -1010,7 +1007,7 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
                   </div>
                 )}
                 <div className="absolute -bottom-2 -right-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">
-                  {currentSong.platform === 'spotify' ? '🎵 Spotify' : '▶️ YouTube'}
+                  {currentSong.platform === 'spotify' ? 'Spotify' : 'YouTube'}
                 </div>
               </div>
               
@@ -1042,13 +1039,15 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
                   
                   {/* Reactions */}
                   <div className="flex gap-2 flex-shrink-0">
-                    {['❤️', '🔥', '👍', '😍'].map(emoji => (
+                    {REACTIONS.map((r) => (
                       <button
-                        key={emoji}
-                        onClick={() => reactToSong(emoji)}
-                        className="text-3xl hover:scale-125 active:scale-95 transition-transform hover:drop-shadow-2xl"
+                        key={r.key}
+                        onClick={() => reactToSong(r.key)}
+                        aria-label={r.label}
+                        title={r.label}
+                        className="p-2 rounded-full bg-white/10 hover:scale-125 active:scale-95 transition-transform hover:drop-shadow-2xl"
                       >
-                        {emoji}
+                        <ReactionIcon value={r.key} size={26} />
                       </button>
                     ))}
                   </div>
@@ -1062,7 +1061,7 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
                         key={user}
                         className="bg-gradient-to-r from-white/20 to-white/10 backdrop-blur-md rounded-full px-4 py-2 text-sm text-white flex items-center gap-2 animate-bounce border border-white/30 shadow-lg"
                       >
-                        <span className="text-xl">{emoji}</span>
+                        <ReactionIcon value={emoji} size={20} />
                         <span className="font-medium">{user}</span>
                       </div>
                     ))}
@@ -1191,7 +1190,7 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
                   <button
                     onClick={() => voteSong(song.id)}
                     className={`flex items-center gap-1 px-3 py-1 rounded-lg text-sm transition-all ${
-                      song.voters.includes(room?.localParticipant?.identity)
+                      song.voters.includes((room?.localParticipant?.name || room?.localParticipant?.identity))
                         ? 'bg-pink-500 text-white'
                         : 'bg-white/10 text-white/60 hover:bg-white/20'
                     }`}
@@ -1239,7 +1238,7 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
                     <span>Connect to Spotify</span>
                   </button>
                 ) : (
-                  <span className="text-xs opacity-75">Full songs! ⭐</span>
+                  <span className="text-xs opacity-75">Full songs</span>
                 )}
               </button>
               <button
@@ -1259,7 +1258,7 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
                   <Radio size={16} />
                   <span>YouTube</span>
                 </div>
-                <span className="text-xs opacity-75">Full songs! ⭐</span>
+                <span className="text-xs opacity-75">Full songs</span>
               </button>
             </div>
             
@@ -1308,13 +1307,13 @@ const PassTheAuxEnhanced = ({ roomName, participants, onClose, room, onMusicStat
                                 ? 'bg-green-500/30 text-green-200 border border-green-400/30'
                                 : 'bg-red-500/30 text-red-200 border border-red-400/30'
                             }`}>
-                              {song.platform === 'spotify' ? '🎵 Spotify' : '📺 YouTube'}
+                              {song.platform === 'spotify' ? 'Spotify' : 'YouTube'}
                             </span>
                             {song.duration > 0 && (
                               <span className="text-xs text-white/50 font-medium">{formatTime(song.duration)}</span>
                             )}
                             {song.platform === 'spotify' && !song.hasPreview && (
-                              <span className="text-xs text-yellow-400/80">⚠️ No preview</span>
+                              <span className="text-xs text-yellow-400/80 inline-flex items-center gap-1"><AlertTriangle size={12} /> No preview</span>
                             )}
                           </div>
                         </div>

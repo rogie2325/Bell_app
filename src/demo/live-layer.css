@@ -1,0 +1,97 @@
+/* Live interaction layer over the slide (LiveLayer.jsx) */
+.lv-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.lv-layer.laser { cursor: none; }
+
+/* spotlight: everything outside the hole dims and softens */
+.lv-spot {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 30px; visibility: hidden; opacity: 0;
+  box-shadow: 0 0 0 200vmax rgba(12, 14, 32, 0.55), 0 0 0 3px rgba(255, 255, 255, 0.55), 0 0 60px 10px rgba(124, 58, 237, 0.35);
+}
+.lv-catch { position: absolute; inset: 0; pointer-events: auto; cursor: crosshair; }
+
+/* vote and booking targets over the plan cards and time slots */
+.lv-target {
+  position: absolute; pointer-events: auto; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; font: inherit;
+  border-radius: 26px; transition: box-shadow 0.25s, background 0.25s;
+}
+.lv-target.host { pointer-events: none; }
+.lv-target.slot { border-radius: 999px; }
+.lv-target:not(.host):hover { background: rgba(124, 58, 237, 0.06); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.45), 0 18px 50px rgba(124, 58, 237, 0.18); }
+.lv-target.mine { box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.75), 0 18px 50px rgba(16, 185, 129, 0.2); }
+.lv-target:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.7); }
+.lv-count {
+  position: absolute; top: -14px; right: 14px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; background: linear-gradient(135deg, #7c3aed, #06b6d4);
+  box-shadow: 0 8px 22px rgba(124, 58, 237, 0.35); transform-origin: right center;
+}
+.lv-target.mine .lv-count { background: linear-gradient(135deg, #10b981, #06b6d4); box-shadow: 0 8px 22px rgba(16, 185, 129, 0.35); }
+.lv-target.slot .lv-count { top: 50%; right: -8px; transform: translate(100%, -50%); }
+.lv-hint {
+  position: absolute; left: 50%; bottom: 14px; translate: -50% 0; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff;
+  background: rgba(18, 20, 42, 0.62); backdrop-filter: blur(10px); opacity: 0; transition: opacity 0.2s; white-space: nowrap;
+}
+.lv-target:hover .lv-hint { opacity: 1; }
+
+/* laser pointer */
+.lv-dot, .lv-trail { position: absolute; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 999px; opacity: 0; visibility: hidden; }
+.lv-dot { background: radial-gradient(circle, #fff 0 22%, #f43f5e 40%, rgba(244, 63, 94, 0.35) 70%, rgba(244, 63, 94, 0) 72%); box-shadow: 0 0 18px 6px rgba(244, 63, 94, 0.55); z-index: 3; }
+.lv-trail { scale: var(--s); background: rgba(244, 63, 94, 0.28); filter: blur(1px); }
+
+/* reactions */
+.lv-float {
+  position: absolute; bottom: 90px; display: inline-flex; align-items: center; gap: 6px; padding: 9px; border-radius: 999px; color: #fff;
+  background: var(--c); box-shadow: 0 10px 26px color-mix(in srgb, var(--c) 45%, transparent); opacity: 0; visibility: hidden; white-space: nowrap;
+}
+.lv-float em { font-style: normal; font-size: 12px; font-weight: 700; padding-right: 4px; }
+
+/* presenter tools (left edge) and guest reactions (right edge) */
+.lv-tools, .lv-react {
+  position: absolute; top: 50%; translate: 0 -50%; display: grid; gap: 6px; padding: 6px; border-radius: 999px; pointer-events: auto;
+  background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow: 0 14px 40px rgba(18, 20, 42, 0.16);
+}
+.lv-tools { left: 18px; }
+.lv-react { top: auto; bottom: 104px; left: 50%; translate: -50% 0; display: flex; }
+.lv-tools button, .lv-react button {
+  width: 40px; height: 40px; border-radius: 999px; border: 0; display: grid; place-items: center; cursor: pointer; background: transparent; color: #3b3f5c;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+.lv-tools button:hover, .lv-react button:hover { background: rgba(18, 20, 42, 0.06); transform: scale(1.08); }
+.lv-react button:hover { color: var(--c); }
+.lv-react button:active, .lv-tools button:active { transform: scale(0.92); }
+.lv-tools button.on { background: linear-gradient(135deg, #7c3aed, #06b6d4); color: #fff; box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35); }
+
+/* presenter notices */
+.lv-toast {
+  position: absolute; top: 84px; left: 50%; translate: -50% 0; display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 600; color: #fff; background: rgba(18, 20, 42, 0.78); backdrop-filter: blur(14px); box-shadow: 0 14px 40px rgba(18, 20, 42, 0.25);
+  white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis;
+}
+
+@media (max-width: 700px) {
+  .lv-tools { top: auto; bottom: 104px; translate: none; }
+}
+
+/* results modal */
+.rs-scrim { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 20px; background: rgba(18, 20, 42, 0.28); backdrop-filter: blur(6px); }
+.rs-card { width: min(560px, 100%); max-height: calc(100vh - 40px); display: grid; gap: 14px; padding: 22px 24px 24px; border-radius: 30px; background: rgba(255, 255, 255, 0.94); box-shadow: 0 30px 90px rgba(18, 20, 42, 0.25); color: #12142a; font-family: Inter, system-ui, sans-serif; }
+.rs-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rs-head span { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; min-width: 0; }
+.rs-head em { font-style: normal; font-weight: 500; color: #6b6f8a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rs-x { width: 36px; height: 36px; border-radius: 999px; border: 0; display: grid; place-items: center; cursor: pointer; background: #f0f1f6; color: #3b3f5c; }
+.rs-calls { display: flex; flex-wrap: wrap; gap: 6px; }
+.rs-calls button { height: 32px; padding: 0 14px; border-radius: 999px; border: 0; cursor: pointer; background: #f0f1f6; color: #5b5f7a; font: inherit; font-size: 12.5px; font-weight: 600; }
+.rs-calls button.on { background: linear-gradient(135deg, #7c3aed, #06b6d4); color: #fff; }
+.rs-body { display: grid; gap: 12px; min-height: 0; }
+.rs-block { display: grid; gap: 8px; padding: 14px 16px; border-radius: 22px; background: #f6f7fb; }
+.rs-block strong { font-size: 14px; }
+.rs-bar { display: grid; grid-template-columns: minmax(70px, 120px) 1fr 28px; align-items: center; gap: 10px; font-size: 13px; }
+.rs-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3b3f5c; font-weight: 600; }
+.rs-track { height: 10px; border-radius: 999px; background: #e6e8f1; overflow: hidden; }
+.rs-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #06b6d4); transform-origin: left center; }
+.rs-bar-n { text-align: right; font-weight: 700; }
+.rs-booking { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #3b3f5c; }
+.rs-booking span { font-weight: 600; color: #12142a; }
+.rs-booking em { font-style: normal; margin-left: auto; padding: 4px 10px; border-radius: 999px; background: #fff; font-weight: 600; }
+.rs-muted { margin: 0; display: inline-flex; align-items: center; gap: 8px; color: #6b6f8a; font-size: 13.5px; line-height: 1.5; }
+.rs-muted.small { font-size: 12px; display: block; }

@@ -4,7 +4,8 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), basicSsl()],
+  // DEMO_HTTP=1 serves plain http: localhost is already a secure context for camera and mic
+  plugins: process.env.DEMO_HTTP ? [react()] : [react(), basicSsl()],
   base: '/',
   build: {
     outDir: 'dist',
@@ -19,6 +20,8 @@ export default defineConfig({
     include: ['@livekit/components-react', '@livekit/components-styles']
   },
   server: {
+    // build output must not trigger a reload of the open dev page
+    watch: { ignored: ['**/dist/**'] },
     host: '0.0.0.0',
     port: 5174,
     allowedHosts: [
@@ -29,7 +32,7 @@ export default defineConfig({
     ],
     proxy: {
       '/api': {
-        target: 'http://localhost:3001',
+        target: process.env.BELL_API_URL || 'http://localhost:3001',
         changeOrigin: true,
         secure: false,
       }
