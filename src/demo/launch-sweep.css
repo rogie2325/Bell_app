@@ -1,19 +1,25 @@
-/* lobby to call hand-off (LaunchSweep.jsx) */
-.ls { position: fixed; inset: 0; z-index: 300; pointer-events: auto; overflow: hidden; }
-.ls-layer { position: absolute; top: -10%; bottom: -10%; left: -12%; width: 124%; border-radius: 0 160px 160px 0; }
-.ls-layer.back { background: linear-gradient(120deg, #c4b5fd, #a5f3fc); }
-.ls-layer.mid { background: linear-gradient(120deg, #7c3aed, #4f46e5 55%, #06b6d4); }
-.ls-layer.front { background: linear-gradient(120deg, #f5f3ff, #eef2ff 50%, #ecfeff); overflow: hidden; }
-.ls-puff { position: absolute; top: 50%; border-radius: 999px; background: radial-gradient(circle at 38% 35%, #ffffff, #eef0f4 55%, #d5d9e2); opacity: 0; visibility: hidden; z-index: 4; }
-.ls-rocket { position: absolute; left: 0; top: 50%; width: 180px; height: 90px; margin-top: -45px; z-index: 5; will-change: transform; }
-.ls-rocket-art { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.28)); }
-.ls-flame { position: absolute; right: 100%; top: 50%; width: 80px; height: 40px; margin: -20px -22px 0 0; border-radius: 50% 0 0 50%; transform-origin: right center; background: radial-gradient(circle at 85% 50%, #fff7cc, #facc15 35%, #f97316 65%, rgba(249, 115, 22, 0) 75%); }
+/* lobby to call hand-off (LaunchSweep.jsx): a rocket, its smoke, and the card the smoke drags in */
+.ls { position: fixed; inset: 0; z-index: 300; pointer-events: auto; overflow: hidden; --ls-r: 96px; }
+/* the masked strip that carries the card (JS widens it and gives it a billowing smoke edge) */
+.ls-reveal { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; z-index: 1; will-change: transform; }
+.ls-card { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; overflow: hidden; will-change: transform; background: linear-gradient(120deg, #f5f3ff, #eef2ff 50%, #ecfeff); }
+.ls-smoke { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.ls-rocket { position: absolute; left: 0; top: 50%; width: var(--ls-r); height: var(--ls-r); margin-top: calc(var(--ls-r) / -2); z-index: 3; will-change: transform; }
+.ls-rocket-halo { position: absolute; inset: -18%; border-radius: 999px; background: radial-gradient(closest-side, rgba(124, 58, 237, 0.3), rgba(6, 182, 212, 0.14) 60%, rgba(6, 182, 212, 0) 100%); }
+/* lucide's Rocket points up-right; turned 45deg it flies level, nose right */
+.ls-rocket-icon { position: absolute; left: 11%; top: 11%; width: 78%; height: 78%; color: #5b21b6; transform: rotate(45deg); filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.9)) drop-shadow(0 6px 14px rgba(91, 33, 182, 0.35)); }
+/* a warm flame glow at the nozzle (left middle of the box once turned) */
+.ls-flame {
+  position: absolute; right: 80%; top: 50%; width: 46%; height: 24%; margin-top: -12%; border-radius: 50% 0 0 50%; transform-origin: right center;
+  background: radial-gradient(circle at 88% 50%, #fffbe6, #fde047 30%, #fb923c 60%, rgba(251, 146, 60, 0) 74%);
+  box-shadow: 0 0 22px 4px rgba(251, 146, 60, 0.3);
+}
 
-/* the type card: one viewport, centred in the (wider, taller) front layer */
+/* the type card: exactly one viewport */
 .ls-stage {
   --ls-fs: clamp(36px, min(9.6vw, 19vh), 210px);
   --ls-row: clamp(30px, min(8vw, 14.5vh), 150px);
-  position: absolute; left: 50%; top: 50%; width: 100vw; height: 100vh; margin: -50vh 0 0 -50vw;
+  position: absolute; inset: 0;
   display: grid; place-items: center; font-family: var(--d-font, 'Inter', ui-sans-serif, system-ui, sans-serif); color: #12142a;
 }
 
@@ -67,9 +73,11 @@
   .ls-bell { width: 1.5em; height: 1.5em; margin: 0; }
 }
 
-/* dark theme: the violet and cyan sweep stays; the front layer the type sits on
-   turns to deep ink so the hand-off lands on the dark room, not a light flash */
-:root[data-theme="dark"] .ls-layer.front { background: linear-gradient(120deg, #161727, #0b0c14 50%, #0b181e); }
+/* dark theme: the card the type sits on turns to deep ink so the hand-off lands
+   on the dark room, not a light flash; the rocket turns white with a violet glow */
+:root[data-theme="dark"] .ls-card { background: linear-gradient(120deg, #161727, #0b0c14 50%, #0b181e); }
+:root[data-theme="dark"] .ls-rocket-icon { color: #fff; filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.85)) drop-shadow(0 0 18px rgba(34, 211, 238, 0.35)); }
+:root[data-theme="dark"] .ls-rocket-halo { background: radial-gradient(closest-side, rgba(167, 139, 250, 0.42), rgba(34, 211, 238, 0.18) 60%, rgba(34, 211, 238, 0) 100%); }
 :root[data-theme="dark"] .ls-stage, :root[data-theme="dark"] .ls-line { color: #f1f2f8; }
 :root[data-theme="dark"] .ls-word { -webkit-text-stroke-color: rgba(167, 139, 250, 0.26); }
 :root[data-theme="dark"] .ls-row.b .ls-word { -webkit-text-stroke-color: rgba(34, 211, 238, 0.24); }
@@ -80,4 +88,3 @@
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 :root[data-theme="dark"] .ls-sub svg { color: #a78bfa; }
-:root[data-theme="dark"] .ls-puff { background: radial-gradient(circle at 38% 35%, #3a3f5c, #272b45 55%, #1b1e31); }

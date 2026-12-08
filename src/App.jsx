@@ -6,6 +6,7 @@ import ResetPassword from './components/ResetPassword';
 import DemoStudio from './demo/DemoStudio';
 import DemoRoom from './demo/DemoRoom';
 import BellLogo from './demo/BellLogo';
+import { useVersionWatch } from './demo/version';
 
 // Bell is Bell Demo: members build decks and host live demos; prospects join a
 // room from a guest link without an account. Every other path lands here too.
@@ -27,9 +28,16 @@ const Gate = ({ room }) => {
     return currentUser ? <DemoStudio /> : <Auth />;
 };
 
+// reloads onto a new deploy at a safe moment (see demo/version.js)
+const VersionWatch = () => {
+    useVersionWatch();
+    return null;
+};
+
 const App = () => (
     <AuthProvider>
         <BrowserRouter>
+            <VersionWatch />
             <Routes>
                 <Route path="/demo" element={<Gate />} />
                 <Route path="/demo/new" element={<Gate />} />

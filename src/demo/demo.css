@@ -1765,30 +1765,34 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 .dr-name-mic { color: #4ade80; flex: none; }
 @media (prefers-reduced-motion: reduce) { .dr-off-ping { animation: none; } }
 
-/* Launch demo: a full-colour rocket flies across inside the button and its smoke fills it */
+/* Launch demo: a white rocket flies across inside the button, trailing a light smoke that thins away */
 .dr-launch { position: relative; overflow: hidden; isolation: isolate; }
-.dr-launch-label { position: relative; z-index: 3; display: inline-flex; align-items: center; gap: 10px; transition: color 0.8s ease 1.6s; }
-.dr-rocket-icon { width: 36px; height: 18px; transform: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.dr-launch:hover:not(:disabled) .dr-rocket-icon { transform: translateX(4px); }
+.dr-launch-label { position: relative; z-index: 3; display: inline-flex; align-items: center; gap: 10px; }
+.dr-launch-text { display: inline-block; }
+/* lucide's Rocket points up-right; a quarter turn of 45deg makes it fly level */
+.dr-rocket-icon { flex: none; width: 18px; height: 18px; color: #fff; transform: rotate(45deg); filter: drop-shadow(0 1px 2px rgba(30, 12, 80, 0.3)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.dr-launch:hover:not(:disabled) .dr-rocket-icon { transform: translateX(4px) rotate(45deg); }
 .dr-launch.going { opacity: 1 !important; cursor: progress; }
-.dr-launch.going .dr-launch-label { color: #334155; }
+/* "Launching" comes back over the thinning smoke: a soft violet halo keeps the white label legible on it */
+.dr-launch.going .dr-launch-text { text-shadow: 0 1px 2px rgba(46, 16, 101, 0.5), 0 0 12px rgba(76, 29, 149, 0.45); }
+/* the camera and microphone prompt is up: the button just stays pressed */
+.dr-launch.pressed { opacity: 1 !important; cursor: progress; transform: scale(0.96); box-shadow: 0 4px 14px rgba(124, 58, 237, 0.22); filter: brightness(0.96); }
 .dr-flight { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.dr-flyer { position: absolute; left: 0; top: 50%; width: 52px; height: 26px; margin-top: -13px; z-index: 2; animation: dr-fly 2.6s linear forwards; }
-.dr-flyer-art { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.25)); }
-.dr-flame { position: absolute; right: 100%; top: 50%; width: 20px; height: 12px; margin: -6px -6px 0 0; border-radius: 50% 0 0 50%; background: radial-gradient(circle at 85% 50%, #fff7cc, #facc15 35%, #f97316 65%, rgba(249, 115, 22, 0) 75%); animation: dr-flicker 0.09s steps(2) infinite alternate; transform-origin: right center; }
-@keyframes dr-fly { from { left: -60px; } to { left: calc(100% + 12px); } }
-@keyframes dr-flicker { from { transform: scaleX(0.75) scaleY(0.9); } to { transform: scaleX(1.25) scaleY(1.05); } }
-.dr-puff {
-  position: absolute; top: 50%; border-radius: 999px; transform: translateX(-50%) scale(0); opacity: 0;
-  background: radial-gradient(circle at 38% 35%, #ffffff, #eef0f4 55%, #d5d9e2);
-  animation: dr-puff 2.4s cubic-bezier(0.25, 0.7, 0.3, 1) forwards, dr-drift 3.6s ease-in-out 3.4s infinite alternate;
+.dr-flyer { position: absolute; left: 0; top: 50%; width: 30px; height: 30px; margin-top: -15px; z-index: 2; }
+.dr-flyer-art { position: absolute; left: 6px; top: 6px; width: 18px; height: 18px; color: #fff; transform: rotate(45deg); filter: drop-shadow(0 1px 3px rgba(30, 12, 80, 0.35)); }
+/* a small warm glow at the tail (the nozzle sits at the left middle once turned) */
+.dr-flame {
+  position: absolute; right: calc(100% - 9px); top: 50%; width: 16px; height: 10px; margin-top: -5px; border-radius: 50% 0 0 50%; transform-origin: right center;
+  background: radial-gradient(circle at 88% 50%, #fffbe6, #fde047 30%, #fb923c 60%, rgba(251, 146, 60, 0) 74%);
+  box-shadow: 0 0 10px 2px rgba(251, 146, 60, 0.35);
 }
-@keyframes dr-puff { 0% { transform: translateX(-50%) scale(0.2); opacity: 0; } 15% { opacity: 0.95; } 100% { transform: translateX(-50%) scale(2.7); opacity: 1; } }
-@keyframes dr-drift { from { translate: 0 0; } to { translate: 6px -3px; } }
+.dr-puff {
+  position: absolute; top: 50%; border-radius: 999px; opacity: 0; visibility: hidden;
+  background: radial-gradient(circle at 40% 38%, rgba(255, 255, 255, 0.95), rgba(237, 233, 254, 0.65) 48%, rgba(221, 214, 254, 0) 72%);
+}
 @media (prefers-reduced-motion: reduce) {
-  .dr-flyer { display: none; }
-  .dr-puff { animation: none; transform: translateX(-50%) scale(2.7); opacity: 1; }
-  .dr-launch-label { transition: none; }
+  .dr-flyer, .dr-puff { display: none; }
+  .dr-rocket-icon { transition: none; }
 }
 
 /* presentations as a card grid: a live thumbnail of the first slide, title, actions */
@@ -1820,7 +1824,7 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 .dr-lobby-go:focus-within { box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.22); }
 .dr-lobby-go .dr-input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; background: transparent; box-shadow: none !important; border: 0; outline: none; }
 .dr-lobby-go .dr-lobby-btn { flex: none; height: 44px; padding: 0 20px; white-space: nowrap; }
-.dr-lobby-go .dr-launch .dr-rocket-icon { width: 30px; height: 15px; }
+.dr-lobby-go .dr-launch .dr-rocket-icon { width: 17px; height: 17px; }
 @media (max-width: 380px) {
   .dr-lobby-go { flex-direction: column; align-items: stretch; border-radius: 26px; padding: 6px; }
   .dr-lobby-go .dr-lobby-btn { width: 100%; justify-content: center; }

@@ -31,6 +31,7 @@ import WaitingRoom from './WaitingRoom';
 import BellLogo from './BellLogo';
 import ThemeToggle from './ThemeToggle';
 import { warmLogo } from './brandKit';
+import { holdReload } from './version';
 import { DUR, EASE, gsap, magnetic, reduced, useGSAP } from './motion';
 import { loadPos, savePos, settlePip, usePanelDrag, usePipDrag } from './drag';
 import './demo.css';
@@ -1193,6 +1194,26 @@ export { Room as DemoRoomStage };
 
 // ---------- lobby + entry ----------
 
+// Ask for the camera and microphone up front (host launch only), then let go of
+// them at once: the room turns them on again after the sweep without a second
+// prompt. Camera and mic together first; when the camera is refused, missing
+// or busy, the microphone alone, so any prompt the room would raise later is
+// answered here. A refusal is fine (the room already copes with no mic), so
+// this never throws.
+async function primeDevices() {
+  const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : null;
+  if (!md?.getUserMedia) return;
+  const grab = async (constraints) => {
+    const stream = await md.getUserMedia(constraints);
+    stream.getTracks().forEach((t) => t.stop());
+  };
+  try {
+    await grab({ audio: true, video: true });
+  } catch {
+    try { await grab({ audio: true }); } catch { /* no mic either: the room handles it */ }
+  }
+}
+
 export default function DemoRoom() {
   const { room: roomName } = useParams();
   const [params] = useSearchParams();
@@ -1214,6 +1235,13 @@ export default function DemoRoom() {
   useEffect(() => {
     if (pending && flown && !sweep && !session) setSweep(true);
   }, [pending, flown, sweep, session]);
+  // a deploy never reloads the page under a launch or a live call (demo/version.js)
+  const busy = Boolean(session) || sweep || status === 'asking' || status === 'joining';
+  useEffect(() => {
+    if (!busy) return undefined;
+    holdReload(true);
+    return () => holdReload(false);
+  }, [busy]);
 
   useEffect(() => {
     if (!deckId || !currentUser) return;
@@ -1224,14 +1252,23 @@ export default function DemoRoom() {
 
   const join = async (e) => {
     e.preventDefault();
-    setStatus('joining');
     setError('');
+    // the token is asked for straight away; the host's launch first gets the
+    // camera and microphone prompt out of the way, so it never pops up in the
+    // middle of the rocket and the sweep
+    const tokenAsk = postJson('/api/token', {
+      roomName,
+      participantName: name.trim(),
+      ...(!currentUser && invite ? { invite } : {}),
+    }, { auth: Boolean(currentUser) });
+    tokenAsk.catch(() => {}); // read below
+    if (hostRow) {
+      setStatus('asking');
+      await primeDevices();
+    }
+    setStatus('joining');
     try {
-      const { token } = await postJson('/api/token', {
-        roomName,
-        participantName: name.trim(),
-        ...(!currentUser && invite ? { invite } : {}),
-      }, { auth: Boolean(currentUser) });
+      const { token } = await tokenAsk;
       if (hostRow) setPending({ token });
       else setSession({ token });
     } catch (err) {
@@ -1325,7 +1362,7 @@ export default function DemoRoom() {
           <input className="dr-input" aria-label="Your name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required autoFocus />
           {/* the host launches the demo (a rocket flies across and smoke fills the button); guests join it */}
           {hostRow ? (
-            <LaunchButton compact going={status !== 'idle'} disabled={status !== 'idle' || !name.trim()} onFlown={() => setFlown(true)}
+            <LaunchButton compact going={status === 'joining'} pressed={status === 'asking'} disabled={status !== 'idle' || !name.trim()} onFlown={() => setFlown(true)}
               label={status === 'loading' ? 'Loading your deck' : status === 'joining' ? 'Launching' : 'Launch demo'} />
           ) : (
             <button type="submit" ref={joinRef} className="dr-pill primary dr-lobby-btn" disabled={joinDisabled}>

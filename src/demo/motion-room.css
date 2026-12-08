@@ -2,10 +2,10 @@
    so their old CSS keyframes step aside. Colours, shapes and backgrounds are unchanged. */
 
 /* Launch demo rocket: the flight is one GSAP timeline */
-.dr-launch .dr-flyer { animation: none; left: 0; will-change: transform; }
+.dr-launch .dr-flyer { left: 0; will-change: transform; }
 .dr-launch .dr-flyer-body { position: absolute; inset: 0; }
-.dr-launch .dr-flame { animation: none; will-change: transform, opacity; }
-.dr-launch .dr-puff { animation: none; will-change: transform, opacity; }
+.dr-launch .dr-flame { will-change: transform, opacity; }
+.dr-launch .dr-puff { will-change: transform, opacity; }
 /* the idle rocket keeps its place while the flying one takes over */
 .dr-launch.going .dr-rocket-icon { visibility: hidden; }
 
