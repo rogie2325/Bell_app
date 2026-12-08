@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { TEMPLATES, templateById } from './templates';
 import {
-  createMaterial, deleteDeck, deleteMaterial, fileToBase64, getDeck, listDecks, listMaterials, materialBase64, newRoomName, postJson,
+  createMaterial, deleteDeck, deleteMaterial, getDeck, listDecks, listMaterials, newRoomName, postJson,
   saveDeck, uploadMaterialFile,
 } from './api';
 import { SlidePlayer, SlideThumb } from '../slides/SlidePlayer';
@@ -830,6 +830,7 @@ function Editor({ id: routeId, onCreated }) {
   useEffect(() => { setPiece(null); setLastPiece(null); setPicks([]); }, [selected]);
   const [crmOpen, setCrmOpen] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
+  const [researchHint, setResearchHint] = useState(false);
   const [prospectTab, setProspectTab] = useState('who');
   const [materialTab, setMaterialTab] = useState('sell');
   const [importedFrom, setImportedFrom] = useState('');
@@ -1127,8 +1128,9 @@ function Editor({ id: routeId, onCreated }) {
     if (f.size > 20 * 1024 * 1024) { setReading({ status: 'idle', error: 'That file is larger than 20 MB', filled: [] }); return; }
     setReading({ status: 'busy', error: '', filled: [], name: f.name });
     try {
-      const base64 = await fileToBase64(f);
-      const [path, out] = await Promise.all([uploadMaterialFile(f), postJson('/api/demo/extract', { material: { name: f.name, base64 } })]);
+      // upload first, then send only the path: Vercel caps request bodies at 4.5 MB
+      const path = await uploadMaterialFile(f);
+      const out = await postJson('/api/demo/extract', { material: { name: f.name, path } });
       const m = await createMaterial({
         name: f.name.slice(0, 160), kind: out.kind || 'Other', title: out.title || '', storage_path: path,
         mime: f.type || '', size_bytes: f.size, product: out.product || '', extra: out.extra || '',
@@ -1191,7 +1193,7 @@ function Editor({ id: routeId, onCreated }) {
     setError('');
     try {
       const picked = materials.filter((m) => selectedIds.includes(m.id));
-      const mats = await Promise.all(picked.map(async (m) => ({ name: m.name, base64: await materialBase64(m) })));
+      const mats = picked.map((m) => ({ name: m.name, path: m.storage_path }));
       const out = await postJson('/api/demo/generate', {
         template: { name: template.name, structure: template.structure },
         mode,
@@ -1283,8 +1285,15 @@ function Editor({ id: routeId, onCreated }) {
                   <button type="button" className="bd-pill small bd-crm-btn" onClick={() => setBriefOpen(true)}><Sparkles size={15} /> Assistant brief</button>
                 )}
                 {stepIdx === 1 && (
-              <div className="bd-crm-anchor">
-                <button type="button" className="bd-pill small bd-crm-btn" onClick={() => setCrmOpen((o) => !o)}><CrmLogoStack size={24} /> Import from CRM</button>
+              <div className="bd-crm-anchor bd-prospect-actions">
+                <button type="button" className="bd-pill small bd-crm-btn" onClick={() => setCrmOpen((o) => !o)} aria-label="Import from CRM"><CrmLogoStack size={24} /> <span className="bd-lbl-long">Import from CRM</span><span className="bd-lbl-short">Import</span></button>
+                {/* one tap: AI researches the company or website and fills the rest */}
+                <button type="button" className="bd-pill small primary bd-fill-ai" disabled={research.status === 'busy'}
+                  title="Type a company or website, then let AI fill in the rest"
+                  onClick={() => (row.prospect.company.trim() || row.prospect.website.trim() ? runResearch() : setResearchHint(true))}>
+                  {research.status === 'busy' ? <Loader2 size={15} className="bd-spin" /> : <Sparkles size={15} />}
+                  {research.status === 'busy' ? 'Filling' : research.status === 'done' ? 'Fill again' : 'Fill with AI'}
+                </button>
                 {crmOpen && (
                   <CrmPicker onClose={() => { setCrmOpen(false); refreshCrm(); }} onPick={applyCrm} />
                 )}
@@ -1309,17 +1318,9 @@ function Editor({ id: routeId, onCreated }) {
 
           {stepIdx === 1 && (<>
             {importedFrom && <p className="bd-imported"><Check size={14} /> Imported {importedFrom}.</p>}
-            <div className={`bd-research ${research.status}`}>
-              <span className="bd-research-icon">{research.status === 'busy' ? <Search size={16} className="bd-scan" /> : <Sparkles size={16} />}</span>
-              <span className="bd-research-text">
-                {research.status === 'busy' ? <><strong>Researching {row.prospect.website || row.prospect.company}</strong><span>Reading their site and recent sources, about 30 seconds</span></>
-                  : research.status === 'done' ? <><strong>Filled {research.filled.length} field{research.filled.length === 1 ? '' : 's'} from the web</strong><span>Highlighted fields came from research. Check them before the call.</span></>
-                    : <><strong>Skip the typing</strong><span>Enter a company or website and let AI fill in the rest</span></>}
-              </span>
-              <button type="button" className="bd-pill small primary" onClick={() => runResearch()} disabled={research.status === 'busy' || !(row.prospect.company.trim() || row.prospect.website.trim())}>
-                {research.status === 'done' ? 'Research again' : 'Fill with AI'}
-              </button>
-            </div>
+            {research.status === 'busy' && <p className="bd-research-line"><Search size={14} className="bd-scan" /> Researching {row.prospect.website || row.prospect.company}, about 30 seconds</p>}
+            {research.status === 'done' && <p className="bd-research-line done"><Check size={14} /> Filled {research.filled.length} field{research.filled.length === 1 ? '' : 's'} from the web. Check the highlighted ones before the call.</p>}
+            {researchHint && research.status !== 'busy' && !(row.prospect.company.trim() || row.prospect.website.trim()) && <p className="bd-research-line">Type a company or website below, then tap Fill with AI.</p>}
             {research.error && <p className="bd-error">{research.error}</p>}
             <div className="bd-cuetabs" role="tablist" aria-label="Prospect details">
               {PROSPECT_TABS.map((t) => (

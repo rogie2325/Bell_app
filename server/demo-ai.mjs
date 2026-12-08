@@ -3,6 +3,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import JSZip from 'jszip';
+import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { bearer, memberFromJwt } from './bell-token-core.mjs';
 import { BRANDS, ICONS, KIND_DEFAULT_ICON, cleanIcon } from '../src/presentation/iconSet.js';
@@ -86,6 +87,29 @@ export function normalizeDeck(out) {
 }
 
 // ---------- uploaded material ----------
+
+// Vercel caps a request body at 4.5 MB, so the browser uploads material to
+// Supabase Storage first and sends only its path. The file is read back here
+// as the signed-in member (storage RLS keeps each owner to their own folder).
+const MATERIAL_BUCKET = 'demo-materials';
+async function fromStorage(cfg, jwt, userId, list) {
+  const out = [];
+  for (const m of list) {
+    if (!m?.path) { out.push(m); continue; }
+    const path = String(m.path);
+    if (!path.startsWith(`${userId}/`) || path.includes('..')) throw Object.assign(new Error('That file could not be opened. Upload it again.'), { status: 403 });
+    const supabase = createClient(cfg.supabaseUrl, cfg.supabaseKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${jwt}` } },
+    });
+    const { data, error } = await supabase.storage.from(MATERIAL_BUCKET).download(path);
+    if (error || !data) throw Object.assign(new Error('That file could not be opened. Upload it again.'), { status: 404 });
+    const buf = Buffer.from(await data.arrayBuffer());
+    if (buf.length > MAX_UPLOAD_BYTES) throw Object.assign(new Error('File is larger than 20 MB'), { status: 413 });
+    out.push({ name: m.name, base64: buf.toString('base64') });
+  }
+  return out;
+}
 
 async function pptxText(buf) {
   const zip = await JSZip.loadAsync(buf);
@@ -221,7 +245,12 @@ Write plainly. Never use em dashes. No emojis. Produce 5 to 8 cues unless the te
 export async function handleGenerate(body, headers, cfg) {
   const member = await memberFromJwt(cfg, bearer(headers));
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
-  return buildDeck(body, member.profile.display_name);
+  try {
+    const materials = await fromStorage(cfg, bearer(headers), member.user.id, Array.isArray(body?.materials) ? body.materials.slice(0, 3) : []);
+    return buildDeck({ ...body, materials }, member.profile.display_name);
+  } catch (e) {
+    return [e.status || 400, { error: e.message }];
+  }
 }
 
 export async function buildDeck(body, closerName) {
@@ -366,7 +395,12 @@ Never invent facts or numbers. No em dashes, no emojis.`;
 export async function handleExtract(body, headers, cfg) {
   const member = await memberFromJwt(cfg, bearer(headers));
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
-  return extractOffer(body?.material);
+  try {
+    const [material] = await fromStorage(cfg, bearer(headers), member.user.id, [body?.material]);
+    return extractOffer(material);
+  } catch (e) {
+    return [e.status || 400, { error: e.message }];
+  }
 }
 
 export async function extractOffer(material) {

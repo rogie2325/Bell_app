@@ -2316,3 +2316,15 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 @media (max-width: 900px) {
   :root[data-theme="dark"] .dr-notes-wrap .dr-more { box-shadow: -10px 0 10px 2px rgba(20, 22, 37, 0.95); }
 }
+
+/* prospect step: Import from CRM and Fill with AI side by side, status as one quiet line */
+.bd-prospect-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bd-research-line { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--d-muted); }
+.bd-research-line.done { color: var(--d-green); }
+.bd-prospect-actions .bd-lbl-short { display: none; }
+@media (max-width: 900px) {
+  .bd-prospect-actions { flex-wrap: nowrap; width: 100%; }
+  .bd-prospect-actions > .bd-pill { flex: 1 1 0; min-width: 0; justify-content: center; white-space: nowrap; }
+  .bd-prospect-actions .bd-lbl-long { display: none; }
+  .bd-prospect-actions .bd-lbl-short { display: inline; }
+}
