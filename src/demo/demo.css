@@ -2328,3 +2328,55 @@ input.bd-input, input.dr-input { border-radius: 999px; }
   .bd-prospect-actions .bd-lbl-long { display: none; }
   .bd-prospect-actions .bd-lbl-short { display: inline; }
 }
+
+/* ===== phone call room: room badge, floating tiles, draggable panels ===== */
+/* the room title takes the ellipsis; the dot and the head count never clip */
+.dr-room-badge { min-width: 0; }
+.dr-badge-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dr-room-badge > .dr-dot, .dr-room-badge > .dr-sep, .dr-badge-count { flex: none; }
+.dr-badge-count { white-space: nowrap; }
+
+/* next-cue card: the card is the glass, the button inside opens the panel */
+.dr-next-card { display: block; padding: 0; cursor: default; }
+.dr-next-open {
+  display: grid; gap: 4px; width: 100%; min-width: 0; min-height: 0; padding: 12px 18px 13px; margin: 0;
+  border: 0; border-radius: inherit; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.dr-next-open:focus-visible { outline: 2px solid var(--d-violet); outline-offset: -3px; }
+
+/* grab handles show on phones only */
+.dr-grab { display: none; }
+.dr-grab > span { display: block; width: 40px; height: 5px; border-radius: 999px; background: var(--d-faint); opacity: 0.75; transition: opacity 0.2s, width 0.2s; }
+.is-dragging .dr-grab > span, .dr-grab:hover > span { opacity: 1; width: 48px; }
+
+/* floating camera tiles (phones): small, draggable, with compact badges */
+.dr-tile.pip { border-radius: 20px; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dr-frame.pip-held .dr-tile.pip { transition: opacity 0.4s, box-shadow 0.3s; cursor: grabbing; }
+.dr-tile.pip .dr-presenting { top: 6px; left: 6px; gap: 5px; padding: 4px 7px; }
+.dr-tile.pip .dr-presenting-label { display: none; }
+.dr-tile.pip .dr-muted { display: none; }
+.dr-tile.pip .dr-name { left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 2px 8px; font-size: 10.5px; display: block; }
+/* block, not flex, so a long name ends in a real ellipsis; the photo and the live mic step aside */
+.dr-tile.pip .dr-name img, .dr-tile.pip .dr-name-mic:not(.off) { display: none; }
+.dr-tile.pip .dr-name-mic.off { color: #fda4af; vertical-align: -1px; margin-right: 3px; }
+.dr-tile.pip .dr-off { padding: 8px 8px 26px; }
+
+@media (max-width: 900px), (max-height: 500px) and (max-width: 1024px) and (orientation: landscape) {
+  /* the room title uses the free width up to your avatar and the theme toggle */
+  .dr-top > .dr-room-badge { flex: 0 1 auto; max-width: none; margin-right: 10px; }
+  .dr-top > .dr-me, .dr-top > .theme-toggle { flex: none; }
+
+  /* host sheet: a grab pill on top; the bare header drags it too */
+  .dr-panel > .dr-grab { display: flex; flex: none; justify-content: center; align-items: center; height: 18px; padding-top: 6px; cursor: grab; touch-action: none; }
+  .dr-panel-head { padding-top: 0; touch-action: none; }
+
+  /* next-cue card: a grab pill with a 44px touch band, clear of the presenter tools */
+  .dr-next-card { width: min(300px, calc(100% - 88px)); }
+  .dr-next-card > .dr-grab { display: flex; position: relative; z-index: 1; justify-content: center; align-items: flex-end; height: 16px; cursor: grab; touch-action: none; }
+  .dr-next-card > .dr-grab::before { content: ''; position: absolute; left: 0; right: 0; top: -14px; bottom: -14px; }
+  .dr-next-open { padding-top: 6px; }
+
+  .dr-panel.is-dragging, .dr-next-card.is-dragging, .wr.is-dragging { cursor: grabbing; }
+}
+/* panels a person dragged on a phone (drag.js sets the variables) */
+.dr-panel, .dr-next-card, .wr { translate: var(--drag-x, 0px) var(--drag-y, 0px); }

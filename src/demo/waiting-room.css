@@ -194,3 +194,23 @@
 :root[data-theme="dark"] .wr-dots button { background: rgba(255, 255, 255, 0.14); }
 :root[data-theme="dark"] .wr-dots button:hover { background: rgba(255, 255, 255, 0.24); }
 :root[data-theme="dark"] .wr-joined-pill { background: rgba(27, 30, 49, 0.92); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55); }
+
+/* phones: a grab pill on top; the room drags the card by it or the bare header (DemoRoom.jsx) */
+.wr-grab { display: none; }
+@media (max-width: 900px), (max-height: 500px) and (max-width: 1024px) and (orientation: landscape) {
+  .wr-grab { position: relative; display: flex; flex: none; justify-content: center; align-items: center; height: 12px; margin: -8px 0 -4px; cursor: grab; touch-action: none; }
+  /* the touch band reaches the card's top edge and the header, so the pill and the bare header make one tall grab area */
+  .wr-grab::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px; }
+  .wr-grab > span { display: block; width: 40px; height: 5px; border-radius: 999px; background: var(--d-faint); opacity: 0.75; }
+  .wr-head { touch-action: none; cursor: grab; }
+  .wr-head button { cursor: pointer; }
+}
+/* very short boxes (landscape phones): one tight stack from the top, nothing extra */
+@container wr (max-height: 260px) {
+  .wr-card { gap: 8px; padding-top: 12px; padding-bottom: 12px; }
+  .wr-copy { justify-content: flex-start; gap: 8px; padding-top: 0; padding-bottom: 0; }
+  .wr-eyebrow, .wr-meta, .wr-private { display: none; }
+  .wr-line { min-height: 0; font-size: 20px; }
+  .wr-actions { margin-top: 0; }
+  .wr-btn { height: 40px; }
+}

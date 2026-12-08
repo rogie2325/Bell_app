@@ -16,6 +16,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSpeechCues } from '../presentation/useSpeechCues';
 import { getDeck, postJson } from './api';
 import { SlidePlayer } from '../slides/SlidePlayer';
+import { compHeightFor } from '../slides/layout';
 import { cleanMode } from '../presentation/modes';
 import { cleanLook } from '../presentation/look';
 import { VARIANTS, cleanExtra } from '../presentation/variants';
@@ -31,6 +32,7 @@ import BellLogo from './BellLogo';
 import ThemeToggle from './ThemeToggle';
 import { warmLogo } from './brandKit';
 import { DUR, EASE, gsap, magnetic, reduced, useGSAP } from './motion';
+import { loadPos, savePos, settlePip, usePanelDrag, usePipDrag } from './drag';
 import './demo.css';
 import './motion-room.css';
 
@@ -149,7 +151,7 @@ function PresentingBadge({ participant }) {
   return (
     <div className="dr-presenting" ref={ref}>
       <span className="dr-presenting-dot" />
-      Presenting
+      <span className="dr-presenting-label">Presenting</span>
       <LiveSpectrum participant={participant} />
     </div>
   );
@@ -169,6 +171,7 @@ function CrewAvatar({ participant, speaking, size }) {
 }
 
 function Tile({ trackRef, rect, compact, presenting, hidden, spotlight }) {
+  const pip = Boolean(rect.pip);
   const p = trackRef.participant;
   const speaking = useIsSpeaking(p);
   const muted = !p.isMicrophoneEnabled;
@@ -198,7 +201,7 @@ function Tile({ trackRef, rect, compact, presenting, hidden, spotlight }) {
   return (
     <div
       ref={tileRef}
-      className={`dr-tile ${host ? 'host' : 'guest'} ${speaking ? 'speaking' : ''} ${compact ? 'compact' : ''} ${small ? 'small' : ''} ${presenting ? 'presenting' : ''} ${spotlight ? 'spotlight' : ''}`}
+      className={`dr-tile ${host ? 'host' : 'guest'} ${speaking ? 'speaking' : ''} ${compact ? 'compact' : ''} ${small ? 'small' : ''} ${presenting ? 'presenting' : ''} ${spotlight ? 'spotlight' : ''} ${pip ? 'pip' : ''}`}
       style={{ transform: `translate(${rect.x}px, ${rect.y}px)`, width: rect.w, height: rect.h, opacity: hidden ? 0 : 1, pointerEvents: hidden ? 'none' : undefined }}
     >
       {hasVideo ? (
@@ -221,6 +224,8 @@ function Tile({ trackRef, rect, compact, presenting, hidden, spotlight }) {
       {presenting && <PresentingBadge participant={p} />}
       <span className="dr-name">
         {!hasVideo && photoOf(p) && <img src={photoOf(p)} alt="" />}
+        {/* small floating tiles show muted inside the name pill, first, so a long name cannot push it out */}
+        {muted && pip && <MicOff size={10} className="dr-name-mic off" aria-label="Muted" />}
         {p.isLocal ? 'You' : p.name || 'Guest'}
         {!muted && <Mic size={11} className="dr-name-mic" />}
       </span>
@@ -264,6 +269,13 @@ function useWidth(ref, fallback) {
 // between them. When the window is too narrow for a tile beside the dock, the
 // tiles lift above the dock instead of sliding under it.
 const DOCK_H = 54;
+// saved spots on this device (see drag.js)
+const PIP_KEYS = { talk: 'bell-room-pip-talk', present: 'bell-room-pip-present' };
+const PANEL_DRAGS = [
+  { sel: '.dr-panel', handle: '.dr-grab, .dr-panel-head', key: 'bell-room-panel-pos' },
+  { sel: '.wr', handle: '.wr-grab, .wr-head', key: 'bell-room-wait-pos' },
+  { sel: '.dr-next-card', handle: '.dr-grab', key: 'bell-room-next-pos' },
+];
 const DOCK_BOTTOM = 20;
 function computeLayout({ w, h, featuredId, sideIds, stageMode, inset, dockW }) {
   const rects = {};
@@ -314,6 +326,116 @@ function computeLayout({ w, h, featuredId, sideIds, stageMode, inset, dockW }) {
     rects[featuredId] = { x: margin + (areaW - bw) / 2, y: top + (areaH - bh) / 2, w: bw, h: bh, compact: false };
   }
   return { rects, sideTop, bandTop };
+}
+
+// Phones (and short landscape phones) get the compact sheet, matching demo.css.
+const isPhoneView = (w, h) => w <= 900 || (h <= 500 && w <= 1024 && w > h);
+// Where the live slide ends on screen: SlidePlayer fits the composition to the stage.
+function slideBottomFor(w, h) {
+  const H = compHeightFor(w, h);
+  const scale = Math.min(w / 1920, h / H);
+  return Math.round((h + H * scale) / 2);
+}
+
+// Phone layout: camera tiles float as one small group the person can drag.
+// Talking: a remote speaker keeps the main view and you (plus anyone else)
+// float as a short column; alone, your own tile floats instead of filling the
+// screen. Presenting: the tiles sit in a row in the strip between the slide's
+// bottom edge and the dock, sized to the strip so they never cover the slide.
+// `spot` is the saved { side, f } for this mode, or null for the default spot.
+const PIP_MIN_H = 72; // smallest tile height that still reads as a face
+function phoneLayout({ w, h, featuredId, sideIds, stageMode, presenting, spot, dockW }) {
+  const rects = {};
+  const m = 12;
+  const gap = 8;
+  const dockTop = h - DOCK_BOTTOM - DOCK_H;
+  const safe = { top: 72, bottom: dockTop - m, left: m, right: w - m };
+  // portrait phones film portrait, so the tiles are 3:4; landscape turns them 4:3
+  const base = w > h ? { w: 144, h: 108 } : { w: 108, h: 144 };
+  const ratio = base.w / base.h;
+  const main = !stageMode && sideIds.length ? featuredId : null;
+  const members = (main ? sideIds : [featuredId, ...sideIds]).filter(Boolean);
+
+  let th = base.h;
+  let row = false;
+  let strip = null;
+  if (presenting) {
+    row = true;
+    const top = slideBottomFor(w, h);
+    strip = { top, bottom: dockTop };
+    th = Math.max(PIP_MIN_H, Math.min(base.h, strip.bottom - strip.top - m * 2));
+  }
+  th = Math.round(th);
+  const tw = Math.round(th * ratio);
+  // landscape phones leave room beside the dock: the tiles may sit down there too
+  const besideRoom = (w - dockW) / 2 - m - gap;
+  if (!row && besideRoom >= tw) safe.bottom = h - DOCK_BOTTOM;
+  const fit = row
+    ? Math.max(1, Math.floor((safe.right - safe.left + gap) / (tw + gap)))
+    : Math.max(1, Math.min(3, Math.floor((safe.bottom - safe.top + gap) / (th + gap))));
+  const shown = Math.min(members.length, fit);
+  const gw = row ? shown * tw + Math.max(0, shown - 1) * gap : tw;
+  const gh = row ? th : shown * th + Math.max(0, shown - 1) * gap;
+
+  // the default spot: bottom right above the dock while talking; in the strip
+  // under the slide while presenting (or its bottom-left corner when the strip is short)
+  let x;
+  let y;
+  if (row) {
+    x = safe.left;
+    const room = strip.bottom - strip.top;
+    if (room - m * 2 >= th) y = strip.top + (room - th) / 2;
+    else {
+      // too short: the smallest tiles dock to the corner, beside the dock when it leaves room,
+      // otherwise flush with the strip's bottom edge so as little of the slide as possible is covered
+      if (besideRoom >= gw) y = h - DOCK_BOTTOM - th;
+      else {
+        y = strip.bottom - th;
+        safe.bottom = Math.max(safe.bottom, strip.bottom); // so the first drag does not jump up
+      }
+    }
+  } else {
+    x = safe.right - gw;
+    y = safe.bottom - gh;
+  }
+  const home = { x, y };
+  if (spot && (spot.side === 'left' || spot.side === 'right')) {
+    x = spot.side === 'left' ? safe.left : safe.right - gw;
+    const span = Math.max(0, safe.bottom - gh - safe.top);
+    y = safe.top + Math.min(1, Math.max(0, Number(spot.f) || 0)) * span;
+  }
+  x = Math.round(x);
+  y = Math.round(y);
+
+  members.forEach((id, i) => {
+    const k = Math.min(i, shown - 1);
+    rects[id] = {
+      x: row ? x + k * (tw + gap) : x,
+      y: row ? y : y + k * (th + gap),
+      w: tw, h: th, compact: true, pip: true, hidden: i >= shown,
+    };
+  });
+
+  if (main) {
+    // the remote speaker fills the free area at 16:9, as on wider screens
+    const top = 76;
+    const areaW = w - m * 2;
+    const areaH = Math.max(120, dockTop - gap - top);
+    let bw = Math.min(areaW, 1180);
+    let bh = bw * 0.5625;
+    if (bh > areaH) { bh = areaH; bw = bh / 0.5625; }
+    rects[main] = { x: m + (areaW - bw) / 2, y: top + (areaH - bh) / 2, w: bw, h: bh, compact: false };
+  }
+
+  // What the slide and the waiting room keep clear of: the tiles' default spot,
+  // so a drag never reflows the slide. A group dragged to the top half stops reserving the bottom.
+  const lowGroup = y + gh / 2 > h / 2;
+  const sideTop = presenting ? home.y : h;
+  const bandTop = presenting ? Math.min(dockTop, home.y) : Math.min(dockTop, lowGroup ? y : dockTop);
+  return {
+    rects, sideTop, bandTop,
+    pip: members.length ? { x, y, w: gw, h: gh, safe, mode: presenting ? 'present' : 'talk', topGroup: lowGroup ? null : { y, h: gh } } : null,
+  };
 }
 
 // ---------- host panel ----------
@@ -430,6 +552,8 @@ export function HostPanel({ tab, setTab, deck, state, setState, next, prev, onCl
 
   return (
     <aside className={`dr-panel${tab === 'assistant' ? ' is-chat' : ''}`} ref={panelRef}>
+      {/* phones: drag the sheet by this pill (or the bare header); double tap puts it back */}
+      <div className="dr-grab" aria-hidden="true" title="Drag to move, double tap to reset"><span /></div>
       <div className="dr-panel-head">
         <div className="dr-tabs">
           <button type="button" className={tab === 'cues' ? 'on' : ''} onClick={() => setTab('cues')}><Presentation size={15} /> Cues</button>
@@ -795,7 +919,22 @@ function Room({ roomName, hostRow, onLeave }) {
   const dockRef = useRef(null);
   const dockW = useWidth(dockRef, isHost ? 368 : 250);
   const compactDock = w < 560;
-  const { rects, sideTop, bandTop } = computeLayout({ w, h, featuredId, sideIds, stageMode, inset, dockW });
+  // phones: the camera tiles float as a small group that can be dragged, and
+  // the panels move by their grab handles; both remember their spot per device
+  const phone = isPhoneView(w, h);
+  const [pipSpots, setPipSpots] = useState(() => ({ talk: loadPos(PIP_KEYS.talk), present: loadPos(PIP_KEYS.present), n: 0 }));
+  const layout = phone
+    ? phoneLayout({ w, h, featuredId, sideIds, stageMode, presenting, spot: pipSpots[presenting ? 'present' : 'talk'], dockW })
+    : computeLayout({ w, h, featuredId, sideIds, stageMode, inset, dockW });
+  const { rects, sideTop, bandTop } = layout;
+  const pipRef = useRef(null);
+  pipRef.current = layout.pip || null;
+  usePipDrag(frameRef, pipRef, (spot, group) => {
+    savePos(PIP_KEYS[group.mode], spot);
+    setPipSpots((st) => ({ ...st, [group.mode]: spot, n: st.n + 1 }));
+  });
+  useLayoutEffect(() => settlePip(frameRef.current), [pipSpots]);
+  usePanelDrag(frameRef, PANEL_DRAGS, phone);
 
   const toggleShare = async () => {
     setShareError('');
@@ -879,7 +1018,8 @@ function Room({ roomName, hostRow, onLeave }) {
   const waitBox = (() => {
     const narrowView = w <= 900;
     const side = narrowView ? 12 : 24;
-    const top = narrowView ? 76 : 84;
+    // a tile group dragged to the top pushes the card down instead
+    const top = narrowView ? Math.max(76, layout.pip?.topGroup ? layout.pip.topGroup.y + layout.pip.topGroup.h + 12 : 0) : 84;
     let bottom = h - bandTop + 16;
     if (narrowView && panelOpen) bottom = Math.max(bottom, h * 0.46 + 84 + 12);
     const right = !narrowView && panelOpen ? 24 + 340 + 20 : side;
@@ -912,7 +1052,8 @@ function Room({ roomName, hostRow, onLeave }) {
                 mode: stage.mode, theme: stage.theme, collab: stage.collab, index: state.index, total: count, layout: 'call',
                 safe: {
                   copyTop: fromTop(76 + 28),
-                  copyBottom: fromBottom(tile ? h - tile.y + 24 : h - bandTop + 24),
+                  // phones: the tiles' home spot, so dragging them never reflows the slide
+                  copyBottom: fromBottom(phone ? h - sideTop + 24 : tile ? h - tile.y + 24 : h - bandTop + 24),
                   visTop: fromTop(80),
                   visBottom: fromBottom(h - Math.min(sideTop, h - DOCK_BOTTOM - DOCK_H) + 16),
                   visRight: 40 / scale,
@@ -939,7 +1080,13 @@ function Room({ roomName, hostRow, onLeave }) {
       })}
 
       <div className="dr-top">
-        <div className="dr-badge"><span className="dr-dot" />{stage?.collab?.sellerName && stage?.collab?.prospectName ? `${stage.collab.sellerName} for ${stage.collab.prospectName}` : stage?.title || roomName}<span className="dr-sep" />{participants.length} in call</div>
+        {/* the title shrinks with a real ellipsis; the dot and the count never clip */}
+        <div className="dr-badge dr-room-badge">
+          <span className="dr-dot" />
+          <span className="dr-badge-title">{stage?.collab?.sellerName && stage?.collab?.prospectName ? `${stage.collab.sellerName} for ${stage.collab.prospectName}` : stage?.title || roomName}</span>
+          <span className="dr-sep" />
+          <span className="dr-badge-count">{participants.length} in call</span>
+        </div>
         <div className={`dr-badge center ${connection === ConnectionState.Connected ? 'ok' : 'warn'}`}>
           <span className="dr-dot" />{connection === ConnectionState.Connected ? 'Connected' : connection === ConnectionState.Reconnecting ? 'Reconnecting' : 'Connecting'}
         </div>
@@ -988,11 +1135,15 @@ function Room({ roomName, hostRow, onLeave }) {
         const up = stage.cues[upIndex];
         const say = up?.keywords?.slice(0, 2) || [];
         return (
-          <button type="button" className="dr-next-card" onClick={() => { setPanelOpen(true); setTab('cues'); }} aria-label="Open the cue panel">
-            <span className="dr-next-tag">{up ? (state.mode === 'talk' ? 'Up first' : 'Next cue') : 'Last cue'}{up && <em>{String(upIndex + 1).padStart(2, '0')} of {count}</em>}</span>
-            <strong>{up ? up.title : 'You are on the final cue'}</strong>
-            {up && autoAdvance && say.length > 0 && <span className="dr-next-say"><AudioLines size={13} /> {isMicrophoneEnabled ? `Say ${say.map((k) => `"${k}"`).join(' or ')}` : 'Voice cues paused while muted'}</span>}
-          </button>
+          <div className="dr-next-card">
+            {/* phones: drag the card by this pill; double tap puts it back */}
+            <div className="dr-grab" aria-hidden="true" title="Drag to move, double tap to reset"><span /></div>
+            <button type="button" className="dr-next-open" onClick={() => { setPanelOpen(true); setTab('cues'); }} aria-label="Open the cue panel">
+              <span className="dr-next-tag">{up ? (state.mode === 'talk' ? 'Up first' : 'Next cue') : 'Last cue'}{up && <em>{String(upIndex + 1).padStart(2, '0')} of {count}</em>}</span>
+              <strong>{up ? up.title : 'You are on the final cue'}</strong>
+              {up && autoAdvance && say.length > 0 && <span className="dr-next-say"><AudioLines size={13} /> {isMicrophoneEnabled ? `Say ${say.map((k) => `"${k}"`).join(' or ')}` : 'Voice cues paused while muted'}</span>}
+            </button>
+          </div>
         );
       })()}
 

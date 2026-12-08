@@ -71,6 +71,9 @@
 @media (max-width: 700px) {
   /* phones: the presenter's camera tile owns the bottom-left corner, so the tools sit under the top bar */
   .lv-tools { top: 88px; left: 12px; bottom: auto; translate: none; }
+  /* guests: the reactions move up under the top bar, so the camera tiles in the
+     strip under the slide never cover them */
+  .lv-react { top: 76px; bottom: auto; }
 }
 
 /* results modal */

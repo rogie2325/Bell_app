@@ -213,6 +213,8 @@ export default function WaitingRoom({
   return (
     <section className={`wr ${joined ? 'is-joined' : ''}`} ref={rootRef} style={style} aria-label="Waiting room, only you can see this">
       <div className="wr-card">
+        {/* phones: the room drags the card by this pill or the bare header; double tap puts it back */}
+        <div className="wr-grab" aria-hidden="true" title="Drag to move, double tap to reset"><span /></div>
         <header className="wr-head">
           <span className="wr-status" role="status"><span className="wr-pulse" aria-hidden="true" />Waiting for guests</span>
           <span className="wr-private"><Sparkles size={13} aria-hidden="true" /> Only you can see this</span>
