@@ -205,3 +205,26 @@ button.rc-reaction:active { transform: scale(0.96); }
 .sn-chip .sn-wave { height: 18px; gap: 3px; }
 .sn-chip .sn-wave i { width: 3px; height: 18px; }
 @media (max-width: 599px) { .sn-chip .sn-name { display: none; } }
+
+/* ---------- the full tour: the promo, first in the dusk band ---------- */
+.tr { padding-top: 24px; }
+.tr-inner { display: grid; justify-items: center; gap: 20px; text-align: center; }
+.tr-body { font-size: var(--fs-lead); line-height: 1.55; color: #c9cce0; max-width: 34em; text-wrap: pretty; }
+.tr-figure { position: relative; width: min(100%, 1080px); margin: 20px 0 0; }
+.tr-glow { position: absolute; left: -12%; right: -12%; top: -12%; height: 124%; background: radial-gradient(closest-side, rgba(124, 58, 237, 0.36), rgba(6, 182, 212, 0.16) 55%, transparent); pointer-events: none; }
+.tr-frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-media); overflow: hidden; background: #0b0c14; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 30px 80px rgba(0, 0, 0, 0.5); }
+.tr-video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tr-play {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2;
+  display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 26px; border: 0; border-radius: var(--r-pill);
+  background: #f1f2f8; color: #12142a; font-family: var(--lp-sans); font-size: var(--fs-btn); font-weight: 600; white-space: nowrap; cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tr-play:hover { transform: translate(-50%, -50%) scale(1.04); }
+.tr-play:focus-visible { outline: 2px solid #a78bfa; outline-offset: 3px; }
+@media (max-width: 599px) {
+  .tr-figure { width: min(100%, 340px); }
+  .tr-frame { aspect-ratio: 9 / 16; }
+  .tr-play { top: 72%; } /* clear of the poster's own headline */
+}
+@media (forced-colors: active) { .tr-play { border: 1px solid ButtonText; } }

@@ -8,7 +8,7 @@ import {
   LayoutTemplate, Loader2, Package, Play, Plus, Presentation, Rocket, Search, Sparkles, Trash2,
   UserRound, Wand2, X, Target, CircleAlert, Workflow, TrendingUp, Plug, Flag, ListOrdered, NotebookPen,
   Handshake, Gauge, CalendarRange, ClipboardList, Building2, Gift, Type, Hash, BarChart3, Orbit,
-  MessageCircleQuestion, ShieldCheck, Megaphone, Pause, Lightbulb, StickyNote, AudioLines, Palette, ChevronDown, Shapes, Tag, Video, PieChart, MailPlus,
+  MessageCircleQuestion, ShieldCheck, Megaphone, Pause, Lightbulb, StickyNote, AudioLines, Palette, ChevronDown, Shapes, Tag, Video, PieChart, MailPlus, Circle,
 } from 'lucide-react';
 import { TEMPLATES, templateById } from './templates';
 import {
@@ -199,6 +199,27 @@ function Library() {
         <h1>Your demo presentations</h1>
         <p>One deck per prospect. Present it live with animated slides while you talk.</p>
       </section>
+
+      {/* what is still left to set up; gone once all three are done */}
+      {decks && (() => {
+        const steps = [
+          { id: 'profile', label: 'Your profile', done: Boolean(currentUser?.displayName && currentUser?.company), go: () => setProfileOpen(true) },
+          { id: 'brand', label: 'Your brand', done: Boolean(kit.logo || kit.website), go: () => setKitOpen(true) },
+          { id: 'deck', label: 'First presentation', done: decks.length > 0, go: () => navigate('/demo/new') },
+        ];
+        const done = steps.filter((x) => x.done).length;
+        if (done === steps.length) return null;
+        return (
+          <nav className="bd-setup" aria-label="Finish setting up">
+            <span className="bd-setup-count">{done} of {steps.length} set up</span>
+            {steps.map((x) => (
+              <button type="button" key={x.id} className={`bd-setup-step${x.done ? ' is-done' : ''}`} onClick={x.go} aria-label={`${x.label}: ${x.done ? 'done' : 'to do'}`}>
+                {x.done ? <Check size={15} aria-hidden="true" /> : <Circle size={15} aria-hidden="true" />} {x.label}
+              </button>
+            ))}
+          </nav>
+        );
+      })()}
 
       {error && <p className="bd-error">{error}</p>}
       {!decks && !error && <div className="bd-loading"><Loader2 className="bd-spin" size={22} /></div>}

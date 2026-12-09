@@ -51,6 +51,8 @@ const toAppUser = (user, profile) => ({
   ...(() => { const w = cleanWork(user.user_metadata?.bell_profile); return { company: w.company || null, title: w.title || null, links: w.links }; })(),
   // invited by email and not through the welcome step yet (name, password, 18+)
   needsWelcome: Boolean(user.invited_at) && !user.user_metadata?.invite_accepted,
+  // the first-run setup (name, company, first deck) has been finished or skipped
+  onboarded: Boolean(user.user_metadata?.bell_onboarded),
   uid: user.id,
   email: user.email,
   displayName: profile?.display_name || user.user_metadata?.full_name || null,
@@ -200,6 +202,20 @@ export const AuthProvider = ({ children }) => {
     setCurrentUser((prevUser) => ({ ...prevUser, displayName: name, needsWelcome: false }));
   };
 
+  // The first-run setup: save what was filled in (null when it was skipped) and
+  // remember on the account that setup is done, so it never shows again.
+  const completeOnboarding = async (fields) => {
+    if (!currentUser) return;
+    let work = null;
+    if (fields) {
+      await updateUserProfile({ displayName: text(fields.displayName, 60) || null, photoURL: fields.photoURL || null });
+      work = cleanWork({ company: fields.company, title: fields.title, links: { ...currentUser.links, website: fields.website } });
+    }
+    const { error: metaError } = await supabase.auth.updateUser({ data: { ...(work ? { bell_profile: work } : {}), bell_onboarded: true } });
+    if (metaError) throw metaError;
+    setCurrentUser((prevUser) => ({ ...prevUser, ...(work ? { company: work.company || null, title: work.title || null, links: work.links } : {}), onboarded: true }));
+  };
+
   // Update user bio
   const updateUserBio = async (bio) => updateUserProfile({ bio });
 
@@ -268,6 +284,7 @@ export const AuthProvider = ({ children }) => {
     updateUserProfile,
     updateAccount,
     completeInvite,
+    completeOnboarding,
     updateUserBio,
     signInWithGoogle,
     getAuthToken

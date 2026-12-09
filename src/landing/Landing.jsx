@@ -14,6 +14,7 @@ import Story from './Story';
 import VoiceDemo from './VoiceDemo';
 import RoomCards from './RoomCards';
 import Results from './Results';
+import Tour from './Tour';
 import { Soon, Closing, Footer } from './Dusk';
 import { useSignedIn } from './session';
 import { preloadDemo } from '../preloadDemo';
@@ -77,6 +78,7 @@ function Page() {
         <RoomCards />
         <Results />
         <div className="dusk-fade" aria-hidden="true" />
+        <Tour />
         <Soon />
         <Closing signedIn={signedIn} />
       </main>

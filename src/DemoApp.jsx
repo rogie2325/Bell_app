@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import Auth from './components/Auth';
 import ResetPassword from './components/ResetPassword';
 import InviteWelcome from './demo/InviteWelcome';
+import Onboarding from './demo/Onboarding';
 import DemoStudio from './demo/DemoStudio';
 import DemoRoom from './demo/DemoRoom';
 import BellLogo from './demo/BellLogo';
@@ -29,7 +30,9 @@ const Gate = ({ room }) => {
         if (currentUser || invite) return <DemoRoom />;
         return <Auth />;
     }
-    return currentUser ? <DemoStudio /> : <Auth />;
+    if (!currentUser) return <Auth />;
+    // a new account sets itself up once before the studio opens (never in front of a call)
+    return currentUser.onboarded ? <DemoStudio /> : <Onboarding />;
 };
 
 export default function DemoApp() {

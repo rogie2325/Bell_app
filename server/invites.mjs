@@ -1,7 +1,7 @@
 // Invitations to Bell Live. An admin invites people by email; Supabase sends
 // the branded invite (the "Invite user" email template, through the project's
-// own mail provider), and with public sign-up switched off in Supabase an
-// invitation is the only way in.
+// own mail provider). Public sign-up is open as well; to make an invitation
+// the only way in, switch sign-up off in Supabase and set VITE_INVITE_ONLY=true.
 //
 //   POST /api/invites  member only, Authorization: Bearer <supabase jwt>
 //     { action: 'status' }                    -> { admin, configured, limits }

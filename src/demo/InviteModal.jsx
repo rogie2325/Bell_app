@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronLeft, ChevronRight, Clock, Loader2, MailPlus, RotateCw, Send, Trash2, UserCheck, X } from 'lucide-react';
 import { postJson } from './api';
+import { INVITE_ONLY } from '../inviteOnly';
 
 const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/;
 const PAGE = 5;
@@ -88,18 +89,18 @@ export default function InviteModal({ status, onClose }) {
           <span className="bd-modal-icon"><MailPlus size={16} /></span>
           <div>
             <strong>Invite people</strong>
-            <span className="bd-muted small">They get a Bell Live email with a personal link. Only invited people can join.</span>
+            <span className="bd-muted small">They get a Bell Live email with a personal link.{INVITE_ONLY ? ' Only invited people can join.' : ''}</span>
           </div>
           <button type="button" className="bd-icon" onClick={onClose} aria-label="Close"><X size={16} /></button>
         </header>
 
         {!status?.configured ? (
           <div className="bd-profpanel bd-invite-setup">
-            <p><strong>Invitations aren't switched on yet.</strong> Three things have to be in place first:</p>
+            <p><strong>Invitations aren't switched on yet.</strong> These have to be in place first:</p>
             <ol>
               <li>A mail provider connected in Supabase, so invitations can be sent.</li>
               <li>The Supabase service key added to the server's settings.</li>
-              <li>Public sign-up switched off in Supabase, so an invitation is the only way in.</li>
+              {INVITE_ONLY && <li>Public sign-up switched off in Supabase, so an invitation is the only way in.</li>}
             </ol>
           </div>
         ) : (

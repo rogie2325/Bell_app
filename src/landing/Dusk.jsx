@@ -1,10 +1,10 @@
-// The dusk band: the AI agents teaser, then the closing tagline. Dark in both
-// themes; the nav switches to dark glass while it is on screen.
+// The dusk band after the tour (Tour.jsx, which also switches the nav to dark
+// glass): the AI agents teaser, then the closing tagline. Dark in both themes.
 import React, { useEffect, useRef } from 'react';
 import { Bot } from 'lucide-react';
 import RingMark from './RingMark';
 import { StartLink, SignInLink } from './links';
-import { gsap, ScrollTrigger, SplitText, Q, useGSAP, ringBell, ringHover, hoverType, fadeFallback } from './anim';
+import { gsap, SplitText, Q, useGSAP, ringBell, ringHover, hoverType, fadeFallback } from './anim';
 
 export function Soon() {
   const root = useRef(null);
@@ -24,9 +24,6 @@ export function Soon() {
   useGSAP(() => {
     const q = gsap.utils.selector(root);
     const mm = gsap.matchMedia();
-    // the nav reads dark glass from here to the end of the page
-    const nav = document.querySelector('.lp-nav');
-    if (nav) ScrollTrigger.create({ trigger: root.current, start: 'top 64px', end: () => ScrollTrigger.maxScroll(window) + 10, refreshPriority: -1, toggleClass: { targets: nav, className: 'is-dusk' } });
     mm.add('(prefers-reduced-motion: no-preference)', () => {
       const offH = hoverType(q('.sn-h2')[0]);
       SplitText.create(q('.sn-h2')[0], { type: 'lines,chars', charsClass: 'ht-c', mask: 'lines', autoSplit: true, aria: 'auto', onSplit: (self) => gsap.from(self.lines, { yPercent: 110, duration: 0.9, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: q('.sn-h2')[0], start: 'top 80%', once: true } }) });
@@ -158,7 +155,7 @@ export function Footer({ signedIn }) {
           </ul>
           <StartLink signedIn={signedIn} className="lp-btn lp-btn--light ft-cta" />
         </div>
-        <p className="ft-copy">© 2026 Bell Live</p>
+        <p className="ft-copy">© 2026 Bell Live · Created by Elijah Rose</p>
       </div>
       <p className="ft-mark" aria-hidden="true">Bell Live</p>
     </footer>
