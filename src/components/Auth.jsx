@@ -3,10 +3,11 @@ import { Mail, Lock, User, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import BellLogo from '../demo/BellLogo';
 import ThemeToggle from '../demo/ThemeToggle';
 import { useAuth } from '../contexts/AuthContext';
+import { INVITE_ONLY } from '../inviteOnly';
 import './Auth.css';
 
 const Auth = () => {
-  const [isLogin, setIsLogin] = useState(true);
+  const [isLogin, setIsLogin] = useState(() => INVITE_ONLY || new URLSearchParams(window.location.search).get('mode') !== 'signup');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -103,6 +104,8 @@ const Auth = () => {
 
   const getErrorMessage = (errorCode) => {
     switch (errorCode) {
+      case 'signup_disabled':
+        return 'Bell Live is invite only right now. Use the link in your invitation email to join.';
       case 'email_address_invalid':
       case 'validation_failed':
         return 'Invalid email address';
@@ -323,7 +326,9 @@ const Auth = () => {
               )}
 
               <div className="auth-toggle">
-                {isLogin ? (
+                {INVITE_ONLY ? (
+                  <>Bell Live is invite only right now. Use the link in your invitation email to join.</>
+                ) : isLogin ? (
                   <>
                     Don't have an account?{' '}
                     <button type="button" onClick={toggleMode} disabled={loading}>

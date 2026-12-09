@@ -1,4 +1,4 @@
-// CRM access for the Bell Demo prep studio through Nango.
+// CRM access for the Bell Live prep studio through Nango.
 // Each Bell member connects their own CRM in Nango's Connect UI. The connect
 // session is tagged with the member's id on the server, so a member can only
 // ever list and read their own connections.

@@ -1,7 +1,8 @@
 // Local stand-in for Bell's API, pointed at `livekit-server --dev`.
 // Vite proxies /api to this server (port 3001).
 import http from 'node:http';
-import { bellConfig, handleInvite, handleToken } from './bell-token-core.mjs';
+import { bellConfig, handleInvite, handleToken, handleRoom } from './bell-token-core.mjs';
+import { handleInvites } from './invites.mjs';
 import { handleAssist, handleExtract, handleGenerate, handlePlans } from './demo-ai.mjs';
 import { handleCrm } from './crm.mjs';
 import { handleResearch } from './demo-research.mjs';
@@ -14,6 +15,8 @@ if (!cfg.supabaseUrl) console.warn('No Supabase URL found. Run with --env-file=.
 const routes = {
   '/api/token': { handle: handleToken, limit: 8 * 1024 },
   '/api/invite': { handle: handleInvite, limit: 8 * 1024 },
+  '/api/invites': { handle: handleInvites, limit: 16 * 1024 },
+  '/api/room': { handle: handleRoom, limit: 8 * 1024 },
   '/api/demo/generate': { handle: handleGenerate, limit: 30 * 1024 * 1024 }, // base64 uploads
   '/api/demo/extract': { handle: handleExtract, limit: 30 * 1024 * 1024 },
   '/api/demo/assist': { handle: handleAssist, limit: 256 * 1024 },

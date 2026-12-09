@@ -29,8 +29,28 @@ const getIdToken = async () => {
   return data.session.access_token;
 };
 
+// Work details that have no column in profiles (company, title, links) live in
+// the member's auth metadata, like the brand kit, so they follow them everywhere.
+const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const link = (v) => {
+  const raw = text(v, 300);
+  if (!raw) return '';
+  try {
+    const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes('.') ? u.toString() : '';
+  } catch { return ''; }
+};
+const cleanWork = (w) => ({
+  company: text(w?.company, 80),
+  title: text(w?.title, 80),
+  links: { website: link(w?.links?.website), linkedin: link(w?.links?.linkedin), booking: link(w?.links?.booking) },
+});
+
 // Components read the same user fields they always have (uid, displayName, photoURL, ...)
 const toAppUser = (user, profile) => ({
+  ...(() => { const w = cleanWork(user.user_metadata?.bell_profile); return { company: w.company || null, title: w.title || null, links: w.links }; })(),
+  // invited by email and not through the welcome step yet (name, password, 18+)
+  needsWelcome: Boolean(user.invited_at) && !user.user_metadata?.invite_accepted,
   uid: user.id,
   email: user.email,
   displayName: profile?.display_name || user.user_metadata?.full_name || null,
@@ -58,7 +78,7 @@ export const AuthProvider = ({ children }) => {
       password,
       options: {
         data: { display_name: displayName, age_confirmed: true },
-        emailRedirectTo: window.location.origin
+        emailRedirectTo: `${window.location.origin}/demo`
       }
     });
     if (signupError) {
@@ -82,7 +102,7 @@ export const AuthProvider = ({ children }) => {
   const signInWithGoogle = async () => {
     const { error: googleError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: window.location.origin }
+      options: { redirectTo: `${window.location.origin}/demo` }
     });
     if (googleError) {
       console.error('Google sign-in error:', googleError);
@@ -102,7 +122,7 @@ export const AuthProvider = ({ children }) => {
   // Send the reset email; the link returns here and opens the new password form
   const resetPassword = async (email) => {
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin
+      redirectTo: `${window.location.origin}/demo`
     });
     if (resetError) {
       console.error('Password reset error:', resetError);
@@ -128,16 +148,56 @@ export const AuthProvider = ({ children }) => {
       if (PROFILE_COLUMNS[key]) row[PROFILE_COLUMNS[key]] = value;
     });
 
-    const { error: updateError } = await supabase
+    const { data: updated, error: updateError } = await supabase
       .from('profiles')
       .update(row)
-      .eq('id', currentUser.uid);
+      .eq('id', currentUser.uid)
+      .select('id');
     if (updateError) {
       console.error('Profile update error:', updateError);
       throw updateError;
     }
+    // an account with no profile row yet (it is normally made at sign-up) gets one now
+    if (!updated?.length) {
+      const { error: insertError } = await supabase.from('profiles').insert({ id: currentUser.uid, ...row });
+      if (insertError) {
+        console.error('Profile insert error:', insertError);
+        throw insertError;
+      }
+    }
 
     setCurrentUser((prevUser) => ({ ...prevUser, ...updates }));
+  };
+
+  // Save the whole account card: name and photo (profiles row), then company,
+  // title and links (auth metadata)
+  const updateAccount = async ({ displayName, photoURL, company, title, links }) => {
+    if (!currentUser) return;
+    await updateUserProfile({ displayName: text(displayName, 60) || null, photoURL: photoURL || null });
+    const work = cleanWork({ company, title, links });
+    const { error: metaError } = await supabase.auth.updateUser({ data: { bell_profile: work } });
+    if (metaError) {
+      console.error('Account update error:', metaError);
+      throw metaError;
+    }
+    setCurrentUser((prevUser) => ({ ...prevUser, company: work.company || null, title: work.title || null, links: work.links }));
+  };
+
+  // An invited person's first visit: they choose a password, give their name and
+  // confirm they are 18 or over. Then the studio opens.
+  const completeInvite = async ({ displayName, password }) => {
+    if (!currentUser) return;
+    const name = text(displayName, 60);
+    const { error: passError } = await supabase.auth.updateUser({ password, data: { display_name: name, invite_accepted: true } });
+    if (passError) throw passError;
+    const row = { display_name: name, age_confirmed_at: new Date().toISOString() };
+    const { data: updated, error: rowError } = await supabase.from('profiles').update(row).eq('id', currentUser.uid).select('id');
+    if (rowError) throw rowError;
+    if (!updated?.length) {
+      const { error: insertError } = await supabase.from('profiles').insert({ id: currentUser.uid, ...row });
+      if (insertError) throw insertError;
+    }
+    setCurrentUser((prevUser) => ({ ...prevUser, displayName: name, needsWelcome: false }));
   };
 
   // Update user bio
@@ -206,6 +266,8 @@ export const AuthProvider = ({ children }) => {
     resetPassword,
     updatePassword,
     updateUserProfile,
+    updateAccount,
+    completeInvite,
     updateUserBio,
     signInWithGoogle,
     getAuthToken

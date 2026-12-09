@@ -1,12 +1,12 @@
 {
-  "name": "Bell Video Calling App",
-  "short_name": "Bell",
-  "description": "Connect with friends through high-quality video calls with Bell",
+  "name": "Bell Live",
+  "short_name": "Bell Live",
+  "description": "Live sales demos, built for one prospect.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#f6f7fb",
   "orientation": "portrait-primary",
+  "background_color": "#f6f7fb",
+  "theme_color": "#f6f7fb",
   "scope": "/",
   "lang": "en-US",
   "icons": [
@@ -17,7 +17,7 @@
       "purpose": "any maskable"
     },
     {
-      "src": "/android-chrome-512x512.png", 
+      "src": "/android-chrome-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
@@ -41,13 +41,8 @@
       "purpose": "any"
     }
   ],
-  "categories": ["social", "communication"],
-  "screenshots": [
-    {
-      "src": "/screenshot-mobile.png",
-      "sizes": "390x844",
-      "type": "image/png",
-      "form_factor": "narrow"
-    }
+  "categories": [
+    "business",
+    "productivity"
   ]
 }

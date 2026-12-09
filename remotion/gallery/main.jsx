@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- app entry, no exports */
-// Template gallery: the five Bell Demo templates (rebuilt from Figma community
+// Template gallery: the five Bell Live templates (rebuilt from Figma community
 // decks) playing the Plaith x Molsbee deck. Built into a single HTML file.
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -68,7 +68,7 @@ function App() {
     <main className="wrap">
       <header className="top">
         <div>
-          <p className="eyebrow">Bell Demo</p>
+          <p className="eyebrow">Bell Live</p>
           <h1>Five presentation templates</h1>
           <p className="lede">Your Plaith &times; Molsbee Roofing deck in five templates rebuilt from Figma decks and animated in Remotion. Pick what the prospect values and the whole deck changes template. In the studio you can click any slide to add a photo or change its color and corners.</p>
         </div>

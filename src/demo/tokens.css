@@ -1,0 +1,68 @@
+/* Bell design tokens: the studio, the room and the landing all read these. Light is
+   the default; html[data-theme="dark"] is set by theme.js and the inline script in index.html. */
+
+:root {
+  --d-bg: #f6f7fb;
+  --d-surface: #ffffff;
+  --d-ink: #12142a;
+  --d-ink-2: #3a3f5c;
+  --d-muted: #6b7091;
+  --d-faint: #9aa0bd;
+  --d-field: #eef0f7;
+  --d-field-hi: #e6e9f4;
+  --d-violet: #7c3aed;
+  --d-violet-soft: #ede9fe;
+  --d-cyan: #0891b2;
+  --d-cyan-soft: #cffafe;
+  --d-green: #059669;
+  --d-danger: #e11d48;
+  --d-grad: linear-gradient(120deg, #7c3aed, #06b6d4);
+  --d-shadow: 0 1px 2px rgba(18, 20, 42, 0.04), 0 12px 40px rgba(18, 20, 42, 0.08);
+  --d-shadow-lg: 0 2px 6px rgba(18, 20, 42, 0.05), 0 30px 80px rgba(18, 20, 42, 0.14);
+  --d-glass: rgba(255, 255, 255, 0.72);
+  --d-font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* helpers so surfaces can follow the theme */
+  --d-raised: #ffffff;
+  --d-violet-strong: #7c3aed;
+  --d-danger-strong: #e11d48;
+  --d-green-strong: #059669;
+  --d-glass-hi: rgba(255, 255, 255, 0.9);
+  --d-scrim: rgba(18, 20, 42, 0.28);
+  --d-header: rgba(246, 247, 251, 0.82);
+  --d-tab-shadow: 0 2px 8px rgba(18, 20, 42, 0.08);
+  --d-tab-on: #ffffff;
+}
+
+/* Dark: deep ink surfaces, chosen with the theme toggle (theme.js). Text pairs
+   meet WCAG AA on surface, raised and field; solid fills behind white text use
+   the -strong tokens. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --d-bg: #0b0c14;
+  --d-surface: #141625;
+  --d-raised: #1b1e31;
+  --d-ink: #f1f2f8;
+  --d-ink-2: #c9cce0;
+  --d-muted: #9095b5;
+  --d-faint: #7d82a3; /* #676c8c reads 3.5:1; this one clears AA on surface and page */
+  --d-field: #20233a;
+  --d-field-hi: #272b45;
+  --d-violet: #a78bfa;
+  --d-violet-soft: rgba(139, 92, 246, 0.16);
+  --d-cyan: #22d3ee;
+  --d-cyan-soft: rgba(34, 211, 238, 0.14);
+  --d-green: #34d399;
+  --d-danger: #fb7185;
+  --d-grad: linear-gradient(120deg, #7c3aed, #06b6d4);
+  --d-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 40px rgba(0, 0, 0, 0.32);
+  --d-shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.35), 0 30px 80px rgba(0, 0, 0, 0.5);
+  --d-glass: rgba(20, 22, 37, 0.72);
+  --d-violet-strong: #7c3aed;
+  --d-danger-strong: #e11d48;
+  --d-green-strong: #059669;
+  --d-glass-hi: rgba(27, 30, 49, 0.92);
+  --d-scrim: rgba(3, 4, 10, 0.62);
+  --d-header: rgba(11, 12, 20, 0.8);
+  --d-tab-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  --d-tab-on: #2c3050;
+}

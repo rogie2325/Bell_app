@@ -1,4 +1,4 @@
-// First-run guide for Bell Demo. Shown once per browser, reopenable from the
+// First-run guide for Bell Live. Shown once per browser, reopenable from the
 // help button. Uses localStorage only as a convenience flag.
 import React, { useEffect, useRef, useState } from 'react';
 import BellLogo from './BellLogo';
@@ -10,7 +10,7 @@ const SLIDES = [
   {
     id: 'welcome',
     logo: true,
-    title: 'Welcome to Bell Demo',
+    title: 'Welcome to Bell Live',
     text: 'Run live sales calls where your talking points turn into animated slides on every screen in the call. No screen share needed.',
   },
   {
@@ -77,7 +77,7 @@ export default function OnboardingGuide({ onClose, onStart, inEditor = false, st
 
   return (
     <div className="bd-guide-backdrop" onClick={onClose}>
-      <div className="bd-guide bd-gsap-entry" ref={cardRef} role="dialog" aria-modal="true" aria-label="How Bell Demo works" onClick={(e) => e.stopPropagation()}>
+      <div className="bd-guide bd-gsap-entry" ref={cardRef} role="dialog" aria-modal="true" aria-label="How Bell Live works" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="bd-icon bd-guide-close" onClick={onClose} aria-label="Close guide"><X size={16} /></button>
         <div className="bd-guide-visual" key={i}>
           {slide.logo

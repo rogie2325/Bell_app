@@ -2,13 +2,13 @@
 
 Bell is a live video app built on LiveKit and Supabase. It has two parts in one codebase:
 
-**Bell Demo** (at `/demo`) is a live sales demo tool. A presenter builds a personalized, animated presentation for one prospect, then presents it inside a video call. The slides are animated Remotion compositions that render on every participant's screen, so there is no screen share, no blur and no lag.
+**Bell Live** (at `/demo`) is a live sales demo tool. A presenter builds a personalized, animated presentation for one prospect, then presents it inside a video call. The slides are animated Remotion compositions that render on every participant's screen, so there is no screen share, no blur and no lag.
 
 **Bell Live** (at `/`) is the original social video app: rooms, music, watch parties and reactions.
 
 Live preview: https://bell-demo-opal.vercel.app/demo
 
-**What Bell Demo does**
+**What Bell Live does**
 
 | Area | What you get |
 |---|---|

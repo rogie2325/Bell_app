@@ -1,4 +1,4 @@
-// Bell Demo room: a focused meeting for live sales demos. Camera, mic, screen
+// Bell Live room: a focused meeting for live sales demos. Camera, mic, screen
 // share, animated slides the host drives (same Remotion compositions as the
 // studio), and a private AI assistant.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -1224,7 +1224,7 @@ export default function DemoRoom() {
     const tokenAsk = postJson('/api/token', {
       roomName,
       participantName: name.trim(),
-      ...(!currentUser && invite ? { invite } : {}),
+      ...(invite ? { invite } : {}),
     }, { auth: Boolean(currentUser) });
     tokenAsk.catch(() => {}); // read below
     if (hostRow) {
@@ -1298,7 +1298,7 @@ export default function DemoRoom() {
       <div className="dr-lobby" ref={lobbyRef}>
         <div className="dr-lobby-card">
           <ThemeToggle />
-          <div className="dr-lobby-brand"><BellLogo size={40} /><span>Bell Demo</span></div>
+          <div className="dr-lobby-brand"><BellLogo size={40} /><span>Bell Live</span></div>
           <h1>Thanks for joining</h1>
           <p>You have left the demo. You can close this tab.</p>
         </div>
@@ -1315,7 +1315,7 @@ export default function DemoRoom() {
       <div className="dr-lobby" ref={lobbyRef}>
         <form className="dr-lobby-card" onSubmit={join}>
           <ThemeToggle />
-          <div className="dr-lobby-brand"><BellLogo size={40} /><span>Bell Demo</span></div>
+          <div className="dr-lobby-brand"><BellLogo size={40} /><span>Bell Live</span></div>
           {hostRow?.deck?.collab
             ? <span style={themeVars(hostRow.deck.theme)}><CollabBadge collab={hostRow.deck.collab} size="md" /></span>
             : <span className="dr-tag">{hostRow ? 'You are presenting' : 'Live demo'}</span>}

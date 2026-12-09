@@ -1,32 +1,13 @@
-import React from 'react';
+import React, { Component, Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
-import Auth from './components/Auth';
-import ResetPassword from './components/ResetPassword';
-import DemoStudio from './demo/DemoStudio';
-import DemoRoom from './demo/DemoRoom';
-import BellLogo from './demo/BellLogo';
+import Landing from './landing/Landing';
 import { useVersionWatch } from './demo/version';
+import { preloadDemo } from './preloadDemo';
 
-// Bell is Bell Demo: members build decks and host live demos; prospects join a
-// room from a guest link without an account. Every other path lands here too.
-const Gate = ({ room }) => {
-    const { currentUser, loading, passwordRecovery } = useAuth();
-    if (loading) {
-        return (
-            <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', background: 'var(--d-bg, #f6f7fb)' }}>
-                <BellLogo size={64} />
-            </div>
-        );
-    }
-    if (passwordRecovery) return <ResetPassword />;
-    if (room) {
-        const invite = new URLSearchParams(window.location.search).get('invite');
-        if (currentUser || invite) return <DemoRoom />;
-        return <Auth />;
-    }
-    return currentUser ? <DemoStudio /> : <Auth />;
-};
+// "/" is the public landing (eager, so the hero needs no second round trip).
+// Everything under /demo is the app, loaded as its own chunk. Any other path
+// still lands in the app.
+const DemoApp = lazy(preloadDemo);
 
 // reloads onto a new deploy at a safe moment (see demo/version.js)
 const VersionWatch = () => {
@@ -34,19 +15,54 @@ const VersionWatch = () => {
     return null;
 };
 
+const Splash = () => (
+    <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', background: 'var(--d-bg, #f6f7fb)' }}>
+        <img src="/brand/bell-mark.svg" width="56" height="56" alt="" />
+    </div>
+);
+
+// A lazy chunk that fails to load (usually an old tab after a deploy) reloads
+// the page once instead of leaving a blank screen.
+const RELOAD_KEY = 'bell-chunk-reload';
+class ChunkErrorBoundary extends Component {
+    constructor(props) {
+        super(props);
+        this.state = { failed: false };
+    }
+    static getDerivedStateFromError() {
+        return { failed: true };
+    }
+    componentDidCatch() {
+        let tried = false;
+        try { tried = sessionStorage.getItem(RELOAD_KEY) === '1'; sessionStorage.setItem(RELOAD_KEY, '1'); } catch { /* storage blocked */ }
+        if (!tried) window.location.reload();
+    }
+    render() {
+        if (!this.state.failed) return this.props.children;
+        return (
+            <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', padding: 24, textAlign: 'center', fontFamily: 'system-ui, sans-serif' }}>
+                <div>
+                    <p style={{ marginBottom: 16 }}>Bell couldn't finish loading.</p>
+                    <button type="button" onClick={() => window.location.reload()} style={{ padding: '0 20px', borderRadius: 999, background: '#12142a', color: '#fff' }}>Reload</button>
+                </div>
+            </div>
+        );
+    }
+}
+
 const App = () => (
-    <AuthProvider>
-        <BrowserRouter>
-            <VersionWatch />
-            <Routes>
-                <Route path="/demo" element={<Gate />} />
-                <Route path="/demo/new" element={<Gate />} />
-                <Route path="/demo/edit/:id" element={<Gate />} />
-                <Route path="/demo/room/:room" element={<Gate room />} />
-                <Route path="*" element={<Navigate to="/demo" replace />} />
-            </Routes>
-        </BrowserRouter>
-    </AuthProvider>
+    <BrowserRouter>
+        <VersionWatch />
+        <ChunkErrorBoundary>
+            <Suspense fallback={<Splash />}>
+                <Routes>
+                    <Route path="/" element={<Landing />} />
+                    <Route path="/demo/*" element={<DemoApp />} />
+                    <Route path="*" element={<Navigate to="/demo" replace />} />
+                </Routes>
+            </Suspense>
+        </ChunkErrorBoundary>
+    </BrowserRouter>
 );
 
 export default App;

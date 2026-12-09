@@ -35,9 +35,9 @@ const EXIT = 0.9; // the card is pulled off to the right
 const MAX_PUFFS = 64; // smoke budget (the pool is reused oldest first)
 const RES = 0.5; // smoke canvas resolution (soft smoke needs few pixels)
 const ROWS = [
-  { key: 'a', words: ['LIVE', 'ON AIR', 'BELL DEMO'], copies: 3, dir: -1, dur: 26 },
-  { key: 'c', words: ['YOU ARE NOW LIVE', 'BELL DEMO', 'ON AIR'], copies: 6, dir: -1, dur: 34 },
-  { key: 'b', words: ['ON AIR', 'BELL DEMO', 'LIVE'], copies: 3, dir: 1, dur: 30 },
+  { key: 'a', words: ['LIVE', 'ON AIR', 'BELL LIVE'], copies: 3, dir: -1, dur: 26 },
+  { key: 'c', words: ['YOU ARE NOW LIVE', 'BELL LIVE', 'ON AIR'], copies: 6, dir: -1, dur: 34 },
+  { key: 'b', words: ['ON AIR', 'BELL LIVE', 'LIVE'], copies: 3, dir: 1, dur: 30 },
 ];
 
 // a small seeded random, so the mask's billows and the smoke share one pattern

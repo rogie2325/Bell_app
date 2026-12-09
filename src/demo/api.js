@@ -71,10 +71,9 @@ export async function deleteDeck(id) {
   if (error) throw error;
 }
 
-export const newRoomName = (title = 'demo') => {
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'demo';
-  return `${slug}-${Math.random().toString(36).slice(2, 7)}`;
-};
+// A new call's room: the server names it and ties it to the signed-in member,
+// so only they can host it and share its guest link.
+export const createRoom = async (title = 'demo') => (await postJson('/api/room', { title })).roomName;
 
 // ----- saved material (private Supabase bucket + table, owner-only) -----
 
@@ -148,6 +147,36 @@ export async function uploadSlidePhoto(file) {
   const blob = await downscale(file);
   if (!blob) throw new Error('That image could not be read');
   const path = `${user.id}/slides/${crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage.from(SLIDE_PHOTO_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+  if (error) throw error;
+  return supabase.storage.from(SLIDE_PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+// The member's own photo: cropped square from the centre, 512 px, to their folder
+// in the same public bucket (guests see it on the call's badge).
+export async function uploadAvatar(file) {
+  if (!file?.type?.startsWith('image/')) throw new Error('Pick an image file');
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Sign in to change your photo');
+  const url = URL.createObjectURL(file);
+  let blob = null;
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('That image could not be opened'));
+      el.src = url;
+    });
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 512;
+    canvas.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 512, 512);
+    blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  if (!blob) throw new Error('That image could not be read');
+  const path = `${user.id}/avatar-${Date.now()}.jpg`;
   const { error } = await supabase.storage.from(SLIDE_PHOTO_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
   if (error) throw error;
   return supabase.storage.from(SLIDE_PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;

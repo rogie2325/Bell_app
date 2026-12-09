@@ -4,14 +4,34 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>The Bell - Virtual Streaming App</title>
+    <title>Bell Live | Sales demos your prospect can vote and book in</title>
+    <meta name="description" content="Build an animated deck for one prospect, present it live in a video call, and let them vote on pricing and book the next meeting right on the slide." />
+    <link rel="canonical" href="https://bell-live.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bell Live" />
+    <meta property="og:url" content="https://bell-live.app/" />
+    <meta property="og:title" content="Bell Live: present it, they vote, they book" />
+    <meta property="og:description" content="Animated decks built for one prospect and presented live. Guests vote on pricing and pick a meeting time on the slide." />
+    <meta property="og:image" content="https://bell-live.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Bell Live mark beside the words Present it. They vote. They book." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Bell Live: present it, they vote, they book" />
+    <meta name="twitter:description" content="Animated decks built for one prospect and presented live. Guests vote on pricing and pick a meeting time on the slide." />
+    <meta name="twitter:image" content="https://bell-live.app/og.png" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Bell Live","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://bell-live.app/","description":"Build an animated deck for one prospect, present it live in a video call, and let them vote on pricing and book the next meeting right on the slide."}
+    </script>
+    <!-- Landing headline font: the only preloaded font (the H1 is the LCP element) -->
+    <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#f6f7fb" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Bell" />
+    <meta name="apple-mobile-web-app-title" content="Bell Live" />
     
     <!-- Favicons for all devices -->
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2024" />
@@ -21,12 +41,11 @@
     
     <!-- Mobile optimizations -->
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="application-name" content="Bell" />
+    <meta name="application-name" content="Bell Live" />
     <meta name="msapplication-TileColor" content="#7c3aed" />
     <meta name="msapplication-config" content="/browserconfig.xml" />
     
-    <!-- Spotify Web Playback SDK -->
-    <!-- Bell Demo collab badge: same serif as the portfolio -->
+    <!-- App fonts (studio and room). The landing uses its own self-hosted copies (src/landing/fonts.css). -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800;900&display=swap" />

@@ -2,7 +2,12 @@
 //
 //   POST /api/token   member: Authorization: Bearer <supabase jwt>, { roomName, participantName }
 //                     guest:  { roomName, participantName, invite }
-//   POST /api/invite  member only: { roomName } -> { invite } for a guest link
+//   POST /api/invite  the room's own member only: { roomName } -> { invite } for a guest link
+//   POST /api/room    member only: { title } -> { roomName } for a new call
+//
+// A room belongs to the member who opened it: its name ends in a tag signed
+// with that member's id. Only that member joins it as role=member; anyone else,
+// signed in or not, needs the guest link and joins as a guest.
 //
 // Members get attribute role=member, guests role=guest. Guests cannot edit their
 // own attributes, so they cannot promote themselves and drive a presentation.
@@ -38,6 +43,17 @@ function verifyInvite(secret, room, invite) {
   const b = Buffer.from(sign(secret, room, exp));
   return a.length === b.length && timingSafeEqual(a, b);
 }
+
+// ---------- rooms: "<slug>-<5 random>-h<12 char tag>" ----------
+const HOST_TAG = /^(.{1,48})-h([A-Za-z0-9_-]{12})$/;
+const hostTag = (secret, userId, base) => createHmac('sha256', secret).update(`host.${userId}.${base}`).digest('base64url').slice(0, 12);
+const ownsRoom = (secret, userId, roomName) => {
+  const m = HOST_TAG.exec(roomName);
+  if (!m || !secret || !userId) return false;
+  const a = Buffer.from(m[2]);
+  const b = Buffer.from(hostTag(secret, userId, m[1]));
+  return a.length === b.length && timingSafeEqual(a, b);
+};
 
 export async function memberFromJwt(cfg, jwt) {
   if (!jwt || !cfg.supabaseUrl || !cfg.supabaseKey) return null;
@@ -75,10 +91,19 @@ export async function handleToken(body, headers, cfg) {
     const member = await memberFromJwt(cfg, jwt);
     if (!member) return [401, { error: 'Sign in required' }];
     if (!member.profile?.age_confirmed_at) return [403, { error: 'Bell is for people 18 and over' }];
-    identity = member.user.id;
-    name = requested || member.profile.display_name || 'Guest';
-    role = 'member';
-    metadata = JSON.stringify({ photoURL: member.profile.photo_url, bio: member.profile.bio });
+    if (ownsRoom(cfg.inviteSecret, member.user.id, roomName)) {
+      identity = member.user.id;
+      name = requested || member.profile.display_name || 'Guest';
+      role = 'member';
+      metadata = JSON.stringify({ photoURL: member.profile.photo_url, bio: member.profile.bio });
+    } else if (cfg.inviteSecret && verifyInvite(cfg.inviteSecret, roomName, body?.invite)) {
+      // someone with their own Bell account, in another member's call: a guest like any other
+      identity = `guest-${crypto.randomUUID().slice(0, 8)}`;
+      name = requested || member.profile.display_name || 'Guest';
+      role = 'guest';
+    } else {
+      return [403, { error: 'This call belongs to someone else. Ask them for the guest link.' }];
+    }
   } else if (body?.invite) {
     if (!cfg.inviteSecret || !verifyInvite(cfg.inviteSecret, roomName, body.invite)) {
       return [403, { error: 'This invite link is invalid or expired' }];
@@ -109,6 +134,18 @@ export async function handleInvite(body, headers, cfg) {
   if (!cfg.inviteSecret) return [503, { error: "Guest links aren't available right now. Try again later." }];
   const member = await memberFromJwt(cfg, bearer(headers));
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
+  if (!ownsRoom(cfg.inviteSecret, member.user.id, roomName)) return [403, { error: 'Only the person who started this call can share its guest link.' }];
   const exp = Math.floor(Date.now() / 1000) + INVITE_TTL_S;
   return [200, { invite: `${exp}.${sign(cfg.inviteSecret, roomName, exp)}`, expiresAt: exp }];
+}
+
+// A new call for the signed-in member: a readable name with a tag only they can use.
+export async function handleRoom(body, headers, cfg) {
+  if (!cfg.inviteSecret) return [503, { error: "Video calls aren't available right now. Try again later." }];
+  const member = await memberFromJwt(cfg, bearer(headers));
+  if (!member) return [401, { error: 'Sign in required' }];
+  if (!member.profile?.age_confirmed_at) return [403, { error: 'Bell is for people 18 and over' }];
+  const slug = String(body?.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'demo';
+  const base = `${slug}-${crypto.randomUUID().replace(/-/g, '').slice(0, 5)}`;
+  return [200, { roomName: `${base}-h${hostTag(cfg.inviteSecret, member.user.id, base)}` }];
 }

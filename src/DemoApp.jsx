@@ -1,0 +1,48 @@
+// The app behind /demo: sign-in, the studio and the live room. It is a lazy
+// chunk, so the landing at / never loads Supabase, LiveKit or the studio.
+import React, { useEffect } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import Auth from './components/Auth';
+import ResetPassword from './components/ResetPassword';
+import InviteWelcome from './demo/InviteWelcome';
+import DemoStudio from './demo/DemoStudio';
+import DemoRoom from './demo/DemoRoom';
+import BellLogo from './demo/BellLogo';
+
+// Bell Live: members build decks and host live demos; prospects join a
+// room from a guest link without an account.
+const Gate = ({ room }) => {
+    const { currentUser, loading, passwordRecovery } = useAuth();
+    if (loading) {
+        return (
+            <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', background: 'var(--d-bg, #f6f7fb)' }}>
+                <BellLogo size={64} />
+            </div>
+        );
+    }
+    if (passwordRecovery) return <ResetPassword />;
+    // someone who came in on an invitation finishes their account first
+    if (currentUser?.needsWelcome) return <InviteWelcome />;
+    if (room) {
+        const invite = new URLSearchParams(window.location.search).get('invite');
+        if (currentUser || invite) return <DemoRoom />;
+        return <Auth />;
+    }
+    return currentUser ? <DemoStudio /> : <Auth />;
+};
+
+export default function DemoApp() {
+    useEffect(() => { document.title = 'Bell Studio'; }, []);
+    return (
+        <AuthProvider>
+            <Routes>
+                <Route index element={<Gate />} />
+                <Route path="new" element={<Gate />} />
+                <Route path="edit/:id" element={<Gate />} />
+                <Route path="room/:room" element={<Gate room />} />
+                <Route path="*" element={<Navigate to="/demo" replace />} />
+            </Routes>
+        </AuthProvider>
+    );
+}

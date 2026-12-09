@@ -1,4 +1,4 @@
-// Bell Demo AI: builds personalized presentation decks and runs the in-room
+// Bell Live AI: builds personalized presentation decks and runs the in-room
 // assistant. Both routes require a signed-in Bell member.
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';

@@ -1,4 +1,4 @@
-// Bell Demo prep studio. Left: one flowing form on an animated step timeline.
+// Bell Live prep studio. Left: one flowing form on an animated step timeline.
 // Right: a live preview of the presentation exactly as guests will see it.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -8,11 +8,11 @@ import {
   LayoutTemplate, Loader2, Package, Play, Plus, Presentation, Rocket, Search, Sparkles, Trash2,
   UserRound, Wand2, X, Target, CircleAlert, Workflow, TrendingUp, Plug, Flag, ListOrdered, NotebookPen,
   Handshake, Gauge, CalendarRange, ClipboardList, Building2, Gift, Type, Hash, BarChart3, Orbit,
-  MessageCircleQuestion, ShieldCheck, Megaphone, Pause, Lightbulb, StickyNote, AudioLines, Palette, ChevronDown, Shapes, Tag, Video, PieChart,
+  MessageCircleQuestion, ShieldCheck, Megaphone, Pause, Lightbulb, StickyNote, AudioLines, Palette, ChevronDown, Shapes, Tag, Video, PieChart, MailPlus,
 } from 'lucide-react';
 import { TEMPLATES, templateById } from './templates';
 import {
-  createMaterial, deleteDeck, deleteMaterial, getDeck, listDecks, listMaterials, newRoomName, postJson,
+  createMaterial, deleteDeck, deleteMaterial, getDeck, listDecks, listMaterials, createRoom, postJson,
   saveDeck, uploadMaterialFile,
 } from './api';
 import { SlidePlayer, SlideThumb } from '../slides/SlidePlayer';
@@ -43,6 +43,8 @@ import { variantOf } from '../presentation/variants';
 import { KIND_ICONS } from './cueKinds';
 import { cachedBrandKit, loadBrandKit, saveBrandKit, warmLogo } from './brandKit';
 import BrandKitModal, { BrandMark } from './BrandKitModal';
+import ProfileModal, { Avatar } from './ProfileModal';
+import InviteModal from './InviteModal';
 import './demo.css';
 import { gsap, useGSAP, EASE, DUR, reduced, reveal, pop, magnetic } from './motion';
 import './motion-studio.css';
@@ -135,6 +137,15 @@ function Library() {
   const { currentUser } = useAuth();
   const [kit, setKit] = useState(cachedBrandKit);
   const [kitOpen, setKitOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  // inviting people is the owner's job: the server says whether this account may
+  const [inviteStatus, setInviteStatus] = useState(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    postJson('/api/invites', { action: 'status' }).then((st) => { if (alive && st.admin) setInviteStatus(st); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const [resultsFor, setResultsFor] = useState(null);
   // the guide can open on a given slide (the "Present live" tile opens it on presenting)
   const [guideAt, setGuideAt] = useState('');
@@ -160,7 +171,9 @@ function Library() {
   // The presenter's brand loads here, well before any deck needs the logo.
   useEffect(() => { loadBrandKit({ email: currentUser?.email }).then(setKit).catch(() => {}); }, [currentUser?.email]);
 
-  const start = (d) => navigate(`/demo/room/${newRoomName(d.prospect?.company || d.title)}?deck=${d.id}`);
+  const start = async (d) => {
+    try { navigate(`/demo/room/${await createRoom(d.prospect?.company || d.title)}?deck=${d.id}`); } catch (e) { setError(e.message); }
+  };
   const remove = async (d) => {
     try {
       await deleteDeck(d.id);
@@ -171,11 +184,13 @@ function Library() {
   return (
     <div className="bd-page" ref={pageRef}>
       <header className="bd-header">
-        <div className="bd-brand"><BellLogo size={34} /><span className="bd-brand-name">Bell Demo</span></div>
+        <div className="bd-brand"><BellLogo size={34} /><span className="bd-brand-name">Bell Live</span></div>
         <div className="bd-header-actions">
           <ThemeToggle />
           <button type="button" className="bd-pill" onClick={() => openGuide()} aria-label="How it works" title="How it works"><CircleHelp size={17} /> <span className="bd-lbl">How it works</span></button>
           <button type="button" className="bd-pill bd-brandkit-pill" onClick={() => setKitOpen(true)} aria-label={kit.logo || kit.website ? 'Your brand' : 'Add your brand'} title={kit.logo || kit.website ? 'Your brand' : 'Add your brand'}><BrandMark kit={kit} /> <span className="bd-lbl">{kit.logo || kit.website ? 'Your brand' : 'Add your brand'}</span></button>
+          {inviteStatus && <button type="button" className="bd-pill" onClick={() => setInviteOpen(true)} aria-label="Invite people" title="Invite people"><MailPlus size={17} /> <span className="bd-lbl">Invite</span></button>}
+          <button type="button" className="bd-pill bd-me" onClick={() => setProfileOpen(true)} aria-label="Your profile" title="Your profile"><Avatar user={currentUser} size={30} /></button>
           <button type="button" ref={newRef} className="bd-pill primary bd-magnetic" onClick={() => navigate('/demo/new')} aria-label="New presentation"><Plus size={17} /> <span className="bd-long">New presentation</span><span className="bd-short">New</span></button>
         </div>
       </header>
@@ -235,6 +250,8 @@ function Library() {
       )}
 
       {kitOpen && <BrandKitModal kit={kit} onSaved={setKit} onClose={() => setKitOpen(false)} />}
+      {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
+      {inviteOpen && <InviteModal status={inviteStatus} onClose={() => setInviteOpen(false)} />}
       {resultsFor && <ResultsModal deckId={resultsFor.id} title={resultsFor.prospect?.company || resultsFor.title} onClose={() => setResultsFor(null)} />}
       {firstRun.open && <OnboardingGuide key={guideAt} start={guideAt} onClose={firstRun.close} onStart={() => { firstRun.close(); navigate('/demo/new?sample=1'); }} />}
     </div>
@@ -645,7 +662,7 @@ function people(row, user) {
   const siteName = brandName(row.seller?.website);
   const firstName = presenterName.split(/\s+/)[0];
   const personalSite = siteName && firstName.length > 2 && siteName.toLowerCase().startsWith(firstName.toLowerCase());
-  const sellerName = personalSite ? presenterName : siteName || firstName;
+  const sellerName = user?.company || (personalSite ? presenterName : siteName || firstName);
   const prospectName = row.prospect.company?.trim() || '';
   const collab = prospectName ? {
     presenterName,
@@ -1213,7 +1230,7 @@ function Editor({ id: routeId, onCreated }) {
     setError('');
     try {
       const data = await auto.saveNow();
-      navigate(`/demo/room/${newRoomName(row.prospect.company || data.title)}?deck=${data.id}`);
+      navigate(`/demo/room/${await createRoom(row.prospect.company || data.title)}?deck=${data.id}`);
     } catch (e) { setError(e.message); setBusy(''); }
   };
   // Back to Presentations: save a waiting change first, but never hold the presenter for long.

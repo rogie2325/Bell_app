@@ -1,5 +1,5 @@
 // Design tokens for the three presentation styles, measured from the Figma file
-// "Bell Demo · Presentation templates": A light stage (analytics), B bold brand
+// "Bell Live · Presentation templates": A light stage (analytics), B bold brand
 // (innovation), C editorial (creativity). Colors derive from the presenter
 // (primary/secondary) and prospect (accent) brands so any pair looks native;
 // with the Plaith pair they reproduce the Figma values.

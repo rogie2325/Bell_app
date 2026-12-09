@@ -1,71 +1,7 @@
 /* Bell Demo: studio (bd-) and room (dr-). Light, airy, pill shaped, glass, no hard borders.
    The call dock stays dark on purpose so controls read clearly over any background. */
 
-:root {
-  --d-bg: #f6f7fb;
-  --d-surface: #ffffff;
-  --d-ink: #12142a;
-  --d-ink-2: #3a3f5c;
-  --d-muted: #6b7091;
-  --d-faint: #9aa0bd;
-  --d-field: #eef0f7;
-  --d-field-hi: #e6e9f4;
-  --d-violet: #7c3aed;
-  --d-violet-soft: #ede9fe;
-  --d-cyan: #0891b2;
-  --d-cyan-soft: #cffafe;
-  --d-green: #059669;
-  --d-danger: #e11d48;
-  --d-grad: linear-gradient(120deg, #7c3aed, #06b6d4);
-  --d-shadow: 0 1px 2px rgba(18, 20, 42, 0.04), 0 12px 40px rgba(18, 20, 42, 0.08);
-  --d-shadow-lg: 0 2px 6px rgba(18, 20, 42, 0.05), 0 30px 80px rgba(18, 20, 42, 0.14);
-  --d-glass: rgba(255, 255, 255, 0.72);
-  --d-font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* helpers so surfaces can follow the theme */
-  --d-raised: #ffffff;
-  --d-violet-strong: #7c3aed;
-  --d-danger-strong: #e11d48;
-  --d-green-strong: #059669;
-  --d-glass-hi: rgba(255, 255, 255, 0.9);
-  --d-scrim: rgba(18, 20, 42, 0.28);
-  --d-header: rgba(246, 247, 251, 0.82);
-  --d-tab-shadow: 0 2px 8px rgba(18, 20, 42, 0.08);
-  --d-tab-on: #ffffff;
-}
-
-/* Dark: deep ink surfaces, chosen with the theme toggle (theme.js). Text pairs
-   meet WCAG AA on surface, raised and field; solid fills behind white text use
-   the -strong tokens. */
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --d-bg: #0b0c14;
-  --d-surface: #141625;
-  --d-raised: #1b1e31;
-  --d-ink: #f1f2f8;
-  --d-ink-2: #c9cce0;
-  --d-muted: #9095b5;
-  --d-faint: #7d82a3; /* #676c8c reads 3.5:1; this one clears AA on surface and page */
-  --d-field: #20233a;
-  --d-field-hi: #272b45;
-  --d-violet: #a78bfa;
-  --d-violet-soft: rgba(139, 92, 246, 0.16);
-  --d-cyan: #22d3ee;
-  --d-cyan-soft: rgba(34, 211, 238, 0.14);
-  --d-green: #34d399;
-  --d-danger: #fb7185;
-  --d-grad: linear-gradient(120deg, #7c3aed, #06b6d4);
-  --d-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 40px rgba(0, 0, 0, 0.32);
-  --d-shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.35), 0 30px 80px rgba(0, 0, 0, 0.5);
-  --d-glass: rgba(20, 22, 37, 0.72);
-  --d-violet-strong: #7c3aed;
-  --d-danger-strong: #e11d48;
-  --d-green-strong: #059669;
-  --d-glass-hi: rgba(27, 30, 49, 0.92);
-  --d-scrim: rgba(3, 4, 10, 0.62);
-  --d-header: rgba(11, 12, 20, 0.8);
-  --d-tab-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
-  --d-tab-on: #2c3050;
-}
+@import './tokens.css';
 
 /* ================= shared controls ================= */
 
@@ -2384,3 +2320,59 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 }
 /* panels a person dragged on a phone (drag.js sets the variables) */
 .dr-panel, .dr-next-card, .wr { translate: var(--drag-x, 0px) var(--drag-y, 0px); }
+
+/* ---------- your profile ---------- */
+.bd-avatar { display: inline-grid; place-items: center; flex: none; border-radius: 999px; overflow: hidden; background: var(--d-grad); color: #fff; font-weight: 700; letter-spacing: 0.02em; line-height: 1; }
+.bd-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bd-header-actions .bd-pill.bd-me { width: 48px; min-width: 48px; padding: 0; justify-content: center; }
+.bd-profile { width: min(500px, 100%); }
+.bd-profile header { align-items: center; }
+.bd-proftabs { justify-self: start; background: var(--d-field); box-shadow: none; }
+.bd-proftabs button { display: inline-flex; align-items: center; gap: 6px; }
+.bd-profpanel { display: grid; gap: 12px; align-content: start; min-height: 236px; animation: bd-in 0.22s both; }
+.bd-profphoto { display: flex; align-items: center; gap: 16px; }
+.bd-profphoto .bd-avatar { box-shadow: 0 0 0 3px var(--d-surface), 0 0 0 5px rgba(124, 58, 237, 0.3), var(--d-shadow); }
+.bd-profphoto-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bd-modal .bd-profphoto-actions .bd-pill, .bd-modal .bd-proffoot .bd-pill { justify-self: auto; }
+.bd-proffield { display: grid; gap: 6px; }
+.bd-proffield > span { display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; font-size: 12px; font-weight: 700; color: var(--d-muted); }
+.bd-proffoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+@media (max-width: 480px) {
+  .bd-profpanel { min-height: 0; }
+  .bd-profphoto .bd-avatar { width: 64px !important; height: 64px !important; }
+}
+
+/* ---------- invitations ---------- */
+.bd-invite { width: min(540px, 100%); }
+.bd-invite-setup { min-height: 0; line-height: 1.5; }
+.bd-invite-setup ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--d-muted); }
+.bd-invite-box {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 50px; padding: 8px 10px 8px 14px; border-radius: 26px;
+  background: var(--d-field); transition: background 0.2s, box-shadow 0.2s; cursor: text;
+}
+.bd-invite-box:focus-within { background: var(--d-surface); box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.45), 0 6px 20px rgba(124, 58, 237, 0.08); }
+.bd-invite-box input { flex: 1 1 160px; min-width: 120px; height: 32px; border: 0; outline: none; background: transparent; color: var(--d-ink); font: inherit; font-size: 14px; }
+.bd-invite-box input::placeholder { color: var(--d-faint); }
+.bd-invite-chip { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 6px 0 12px; border-radius: 999px; background: var(--d-violet-soft); color: var(--d-violet); font-size: 13px; font-weight: 600; max-width: 100%; }
+.bd-invite-chip.is-more { padding: 0 12px; background: var(--d-surface); color: var(--d-muted); }
+.bd-invite-chip button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+.bd-invite-chip button:hover { background: rgba(124, 58, 237, 0.16); }
+.bd-invite-result { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; font-weight: 600; margin: 0; }
+.bd-invite-result span { display: inline-flex; align-items: center; gap: 5px; }
+.bd-invite-result .ok { color: var(--d-green, #059669); }
+.bd-invite-result .no { color: #dc2626; font-weight: 500; }
+.bd-invite-row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.bd-invite-who { flex: 1; min-width: 0; display: grid; }
+.bd-invite-who strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-invite-state { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--d-field); color: var(--d-muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.bd-invite-state.is-in { background: rgba(16, 185, 129, 0.14); color: #047857; }
+.bd-invite-pager { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.bd-invite .bd-profpanel { min-height: 250px; }
+
+/* an invited person's first screen */
+.bd-welcome { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--d-bg, #f6f7fb); font-family: var(--d-font); color: var(--d-ink); }
+.bd-welcome-card { width: min(440px, 100%); }
+.bd-welcome-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+.bd-welcome-card h1 { margin: 0; font-size: 30px; letter-spacing: -0.02em; }
+.bd-welcome-check { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.bd-welcome-check input { width: 20px; height: 20px; accent-color: #7c3aed; }

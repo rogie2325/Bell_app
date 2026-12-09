@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://bell-live.app/sitemap.xml
