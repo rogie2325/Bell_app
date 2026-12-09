@@ -237,14 +237,16 @@ html.is-landing, html.is-landing body { background: var(--d-bg); }
 .hero { position: relative; min-height: 100svh; padding: clamp(96px, 14svh, 124px) 0 64px; overflow-x: clip; }
 .hero-mark-wrap { display: flex; margin-bottom: 24px; }
 .hero-h1 { font-family: var(--lp-serif); font-weight: 400; font-size: var(--fs-hero); line-height: 0.95; letter-spacing: -0.02em; color: var(--lp-ink); }
-.h1-mask { display: block; overflow: clip; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+/* room below each line for descenders (the y in "They"), taken back so the lines stay put */
+.h1-mask { display: block; overflow: clip; padding-bottom: 0.24em; margin-bottom: -0.24em; }
 .h1-in { display: inline-block; }
 .h1-l2 { padding-left: 1.9em; }
 .h1-l3 { padding-left: 3.8em; }
 .h1-grad {
   background-image: var(--lp-grad-text); background-size: 200% 100%; background-position: 0% 0;
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-  padding-right: 0.06em;
+  /* the gradient only paints inside this box, so the box has to reach under the descenders */
+  padding: 0 0.06em 0.24em 0; margin-bottom: -0.24em;
 }
 .h1-pill {
   position: relative; display: inline-block; height: 0.82em; aspect-ratio: 16 / 9; margin-left: 0.16em; border-radius: 0.1em; vertical-align: baseline;
@@ -656,7 +658,7 @@ html.is-landing, html.is-landing body { background: var(--d-bg); }
 .cl > span { display: inline-block; }
 .cl-grad {
   background-image: linear-gradient(100deg, #a78bfa, #22d3ee); -webkit-background-clip: text; background-clip: text;
-  color: transparent; -webkit-text-fill-color: transparent; padding-right: 0.06em;
+  color: transparent; -webkit-text-fill-color: transparent; padding: 0 0.06em 0.24em 0; margin-bottom: -0.24em;
 }
 .cl-lead { font-size: var(--fs-lead); color: #c9cce0; margin-top: 10px; }
 .cl-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
