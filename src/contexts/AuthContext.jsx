@@ -87,6 +87,15 @@ export const AuthProvider = ({ children }) => {
       console.error('Signup error:', signupError);
       throw signupError;
     }
+    // An address that already has a confirmed account gets no error and no
+    // email from Supabase (so sign-up cannot be used to test who has an
+    // account). It answers with a user that has no identities; say so instead
+    // of telling the person to wait for an email that will never come.
+    if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      const exists = new Error('User already registered');
+      exists.code = 'user_already_exists';
+      throw exists;
+    }
     return data;
   };
 

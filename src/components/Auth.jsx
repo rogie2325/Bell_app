@@ -117,7 +117,7 @@ const Auth = () => {
         return 'Please confirm your email before signing in';
       case 'user_already_exists':
       case 'email_exists':
-        return 'An account already exists with this email';
+        return 'This email already has a Bell Live account. Sign in instead, or use Forgot password.';
       case 'weak_password':
         return 'Please choose a stronger password';
       case 'over_email_send_rate_limit':
@@ -168,7 +168,7 @@ const Auth = () => {
                 <BellLogo size={76} />
               </div>
               <h1>{isLogin ? 'Welcome Back' : 'Create Account'}</h1>
-              <p>{isLogin ? 'Sign in to continue' : 'Join Bell today!'}</p>
+              <p>{isLogin ? 'Sign in to continue' : 'Join Bell Live today!'}</p>
             </>
           )}
         </div>
