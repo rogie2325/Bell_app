@@ -168,7 +168,7 @@ const Auth = () => {
                 <BellLogo size={76} />
               </div>
               <h1>{isLogin ? 'Welcome Back' : 'Create Account'}</h1>
-              <p>{isLogin ? 'Sign in to continue' : 'Join Bell Live today!'}</p>
+              <p>{isLogin ? 'Sign in to continue' : 'Free until February 23, 2027. No card needed.'}</p>
             </>
           )}
         </div>

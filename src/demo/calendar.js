@@ -1,4 +1,4 @@
-// The presenter's Google Calendar (server/calendar.mjs), from the browser.
+// The presenter's Google or Outlook calendar (server/calendar.mjs), from the browser.
 import { postJson } from './api';
 
 const ask = (action, body = {}) => postJson('/api/calendar', { action, ...body });
@@ -17,7 +17,7 @@ export const scheduleCall = (call) => ask('schedule', { ...call, timeZone: myZon
 export const cancelCall = (id) => ask('cancel', { id });
 export async function disconnectCalendar() { await ask('disconnect'); return calendarStatus(true); }
 
-// Opens Google's own sign-in in Nango's window. Resolves true once connected,
+// Opens Google's or Microsoft's own sign-in in Nango's window. Resolves true once connected,
 // false if the window was closed first.
 export async function connectCalendar() {
   const { token } = await ask('session');
@@ -28,7 +28,7 @@ export async function connectCalendar() {
       sessionToken: token,
       onEvent: (event) => {
         if (event.type === 'connect') { connected = true; calendarStatus(true).catch(() => {}); ui?.close?.(); resolve(true); }
-        if (event.type === 'error') reject(new Error(event.payload?.errorMessage || 'Google Calendar could not be connected. Try again.'));
+        if (event.type === 'error') reject(new Error(event.payload?.errorMessage || 'Your calendar could not be connected. Try again.'));
         if (event.type === 'close') resolve(connected);
       },
     });

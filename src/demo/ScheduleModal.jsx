@@ -4,12 +4,10 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CalendarCheck, CalendarPlus, Check, Copy, Loader2, Send, TriangleAlert, Unplug, X } from 'lucide-react';
-import { siGooglecalendar } from 'simple-icons';
 import { calendarStatus, checkBusy, connectCalendar, dayValue, disconnectCalendar, isEmail, nextSlot, scheduleCall, splitEmails, timeValue, whenText, zoneName } from './calendar';
 import './schedule.css';
 
 const LENGTHS = [15, 30, 45, 60];
-const GoogleMark = ({ size = 18 }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={siGooglecalendar.path} fill="#4285F4" /></svg>;
 
 export default function ScheduleModal({ deck, onClose, onScheduled }) {
   const [status, setStatus] = useState(null);
@@ -82,11 +80,11 @@ export default function ScheduleModal({ deck, onClose, onScheduled }) {
 
         {status?.configured && !status.connected && (
           <div className="sc-connect">
-            <GoogleMark size={40} />
-            <strong>Connect your Google Calendar</strong>
-            <p className="bd-muted">Bell adds the call to your calendar and Google emails your guests an invitation with their link. Move or delete it in Google Calendar any time.</p>
+            <CalendarCheck size={36} aria-hidden="true" />
+            <strong>Connect your calendar</strong>
+            <p className="bd-muted">Bell adds the call to your Google or Outlook calendar, and your guests are emailed an invitation with their link. Move or delete it there any time.</p>
             <button type="button" className="bd-pill primary" onClick={connect} disabled={Boolean(busy)}>
-              {busy === 'connect' ? <Loader2 className="bd-spin" size={15} /> : <CalendarCheck size={15} />} Connect Google Calendar
+              {busy === 'connect' ? <Loader2 className="bd-spin" size={15} /> : <CalendarCheck size={15} />} Connect calendar
             </button>
           </div>
         )}
@@ -109,7 +107,7 @@ export default function ScheduleModal({ deck, onClose, onScheduled }) {
             {clash && <p className="sc-clash" role="status"><TriangleAlert size={15} /> You already have {clash} at that time.</p>}
             {error && <p className="bd-error" role="alert">{error}</p>}
             <div className="sc-foot">
-              <button type="button" className="bd-pill small ghost" onClick={disconnect} disabled={Boolean(busy)}><Unplug size={14} /> Disconnect calendar</button>
+              <button type="button" className="bd-pill small ghost" onClick={disconnect} disabled={Boolean(busy)}><Unplug size={14} /> Disconnect {status.name || 'calendar'}</button>
               <button type="submit" className="bd-pill primary" disabled={Boolean(busy)}>
                 {busy === 'send' ? <Loader2 className="bd-spin" size={15} /> : emails.length ? <Send size={15} /> : <CalendarPlus size={15} />} {emails.length ? 'Schedule and invite' : 'Add to my calendar'}
               </button>
@@ -121,7 +119,7 @@ export default function ScheduleModal({ deck, onClose, onScheduled }) {
           <div className="sc-connect">
             <span className="sc-tick"><Check size={26} /></span>
             <strong>{whenText(done.call.start)}</strong>
-            <p className="bd-muted">{done.invited ? `Google is emailing ${done.invited === 1 ? done.call.guests[0]?.email || 'your guest' : `your ${done.invited} guests`} an invitation with the link.` : 'It is on your calendar. Copy the guest link to send it yourself.'} Start the call from Upcoming calls in your studio.</p>
+            <p className="bd-muted">{done.invited ? `${done.by || 'Google'} is emailing ${done.invited === 1 ? done.call.guests[0]?.email || 'your guest' : `your ${done.invited} guests`} an invitation with the link.` : 'It is on your calendar. Copy the guest link to send it yourself.'} Start the call from Upcoming calls in your studio.</p>
             <div className="sc-foot center">
               <button type="button" className="bd-pill" onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? 'Copied' : 'Copy guest link'}</button>
               <button type="button" className="bd-pill primary" onClick={onClose}>Done</button>

@@ -9,15 +9,19 @@
 //     remove {userId} | leave | delete {name}
 import { createClient } from '@supabase/supabase-js';
 import { bearer, memberFromJwt, siteUrl } from './bell-token-core.mjs';
-import { billingReady } from './billing.mjs';
-import { PLANS } from './plans.mjs';
+import { billingReady, clock } from './billing.mjs';
+import { PLANS, isFree } from './plans.mjs';
 
 const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const list = (v) => (v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-// Once Stripe is connected anyone can start a team and pay for it. Until then it
-// is for Bell's admins, whose teams are on the free preview either way.
+// While Bell Live is free anyone can start a team, on the preview plan. After that
+// they can once Stripe is connected; Bell's admins always can, on the preview.
 const isAdmin = (email) => list(process.env.BELL_ADMIN_EMAILS).includes(email);
-const mayCreate = (email) => billingReady() || isAdmin(email);
+const free = () => isFree(clock());
+const mayCreate = (email) => free() || billingReady() || isAdmin(email);
+// Teams need their tables (supabase/migrations) in place first. Until BELL_TEAMS=on
+// the studio behaves as if teams did not exist.
+const teamsOn = () => process.env.BELL_TEAMS === 'on';
 const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const text = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
@@ -47,7 +51,7 @@ async function view(db, me) {
   const who = new Map(profiles.map((p) => [p.id, p]));
   return {
     team: { id: team.id, name: team.name, plan: team.plan, planName: PLANS[team.plan]?.name || team.plan, seats: team.seats, brand: team.brand, role: mine.role,
-      billing: mine.role === 'owner' ? { ready: billingReady(), status: team.billing_status, until: team.paid_until } : null },
+      billing: mine.role === 'owner' ? { ready: billingReady() && !free(), free: free(), status: team.billing_status, until: team.paid_until } : null },
     members: members.map((m) => ({ id: m.user_id, role: m.role, me: m.user_id === me.id, name: who.get(m.user_id)?.display_name || 'Member', photo: who.get(m.user_id)?.photo_url || null })),
     invites: invites.map((i) => ({ id: i.id, email: i.email, role: i.role })),
   };
@@ -56,6 +60,7 @@ async function view(db, me) {
 export async function handleTeam(body, headers, cfg) {
   const member = await memberFromJwt(cfg, bearer(headers));
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
+  if (!teamsOn()) return body?.action === 'get' ? [200, { team: null, canCreate: false, invites: [] }] : [503, { error: "Teams aren't open yet." }];
   if (!serviceKey()) return [503, { error: "Teams aren't set up yet." }];
   const me = member.user;
   if (!me.email) return [400, { error: 'Add an email address to your account first' }];
@@ -71,7 +76,7 @@ export async function handleTeam(body, headers, cfg) {
       const name = text(body.name, 80);
       if (!name) throw stop('Give your team a name');
       if (need(await db.from('team_members').select('team_id').eq('user_id', me.id).maybeSingle())) throw stop('You are already in a team');
-      const team = need(await db.from('teams').insert({ name, owner_id: me.id, ...(isAdmin(me.email.toLowerCase()) ? { plan: 'preview', seats: PLANS.preview.seats } : { plan: 'unpaid', seats: PLANS.unpaid.seats }) }).select('id').single());
+      const team = need(await db.from('teams').insert({ name, owner_id: me.id, ...(free() || isAdmin(me.email.toLowerCase()) ? { plan: 'preview', seats: PLANS.preview.seats } : { plan: 'unpaid', seats: PLANS.unpaid.seats }) }).select('id').single());
       const joined = need(await db.rpc('team_join', { p_team: team.id, p_user: me.id, p_role: 'owner' }));
       if (joined !== 'ok') { await db.from('teams').delete().eq('id', team.id); throw stop('You are already in a team'); }
       return await done();

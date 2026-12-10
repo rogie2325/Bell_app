@@ -19,7 +19,7 @@ export function nangoFor(what, supported) {
       },
       body: body ? JSON.stringify(body) : undefined,
     });
-    if (res.ok) return res.status === 204 ? {} : res.json();
+    if (res.ok) return res.status === 204 || res.status === 202 ? {} : res.json();
     const text = await res.text().catch(() => '');
     const fail = (message, status) => Object.assign(new Error(message), { status, upstream: res.status });
     if (res.status === 401) throw fail(`Your ${what} connection has expired. Connect it again.`, 502);

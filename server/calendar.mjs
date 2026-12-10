@@ -1,14 +1,14 @@
-// Scheduled calls on the presenter's own Google Calendar, through Nango.
-// Google Calendar is the record: a scheduled call is an event that carries its
-// deck and room in private properties only this app reads, so moving or
-// deleting it in Google Calendar is all it takes to move or cancel the call.
-// Google sends the guests their invitations, updates and cancellations.
+// Scheduled calls on the presenter's own calendar (Google or Outlook), through
+// Nango. The calendar is the record: a scheduled call is an event that carries
+// its deck and room in private properties only this app reads, so moving or
+// deleting it there is all it takes to move or cancel the call. Google or
+// Microsoft sends the guests their invitations, updates and cancellations.
 import { createClient } from '@supabase/supabase-js';
 import { bearer, guestInvite, makeRoomName, memberFromJwt, ownsRoom, siteUrl } from './bell-token-core.mjs';
 import { nangoFor, nangoReady } from './nango.mjs';
 
-const google = nangoFor('calendar', ['google-calendar']);
-const EVENTS = '/calendar/v3/calendars/primary/events';
+const calendars = nangoFor('calendar', ['google-calendar', 'outlook']);
+const NAMES = { 'google-calendar': 'Google Calendar', outlook: 'Outlook' };
 const EMAIL_RE = /^[^\s@<>(),;:"]+@[^\s@<>(),;:"]+\.[^\s@<>(),;:"]{2,}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const MAX_GUESTS = 20;
@@ -34,18 +34,81 @@ function cleanTimes(body, now = Date.now()) {
   return { start, end: start + minutes * 60 * 1000, minutes };
 }
 
-// What the studio shows for one scheduled call.
-const toCall = (e) => ({
-  id: e.id,
-  title: e.summary || 'Bell Live call',
-  start: e.start?.dateTime,
-  end: e.end?.dateTime,
-  deckId: e.extendedProperties?.private?.bellDeck || null,
-  room: e.extendedProperties?.private?.bellRoom || null,
-  link: e.location || '',
-  calendarUrl: e.htmlLink || '',
-  guests: (e.attendees || []).filter((a) => !a.self && !a.resource).map((a) => ({ email: a.email, reply: a.responseStatus || 'needsAction' })),
-});
+// Both calendars answer in one shape: { id, title, start, end, deckId, room, link, calendarUrl, guests }.
+const query = (o) => new URLSearchParams(o);
+const G = '/calendar/v3/calendars/primary/events';
+const google = {
+  shape: (e) => ({
+    id: e.id, title: e.summary || 'Bell Live call', start: e.start?.dateTime, end: e.end?.dateTime,
+    deckId: e.extendedProperties?.private?.bellDeck || null, room: e.extendedProperties?.private?.bellRoom || null,
+    link: e.location || '', calendarUrl: e.htmlLink || '',
+    guests: (e.attendees || []).filter((a) => !a.self && !a.resource).map((a) => ({ email: a.email, reply: a.responseStatus || 'needsAction' })),
+  }),
+  async upcoming(c, from) {
+    const data = await calendars.proxy(c, `${G}?${query({ timeMin: from, singleEvents: 'true', orderBy: 'startTime', maxResults: '20', privateExtendedProperty: 'bell=1' })}`);
+    return (data.items || []).filter((e) => e.status !== 'cancelled' && e.start?.dateTime).map(google.shape);
+  },
+  async clash(c, from, to) {
+    const data = await calendars.proxy(c, `${G}?${query({ timeMin: from, timeMax: to, singleEvents: 'true', maxResults: '10' })}`);
+    const hit = (data.items || []).find((e) => e.status !== 'cancelled' && e.start?.dateTime && e.transparency !== 'transparent'
+      && !(e.attendees || []).some((a) => a.self && a.responseStatus === 'declined'));
+    return hit ? hit.summary || 'another event' : '';
+  },
+  create: async (c, { title, link, description, start, end, timeZone, guests, deckId, room }) => google.shape(await calendars.proxy(c, `${G}?${query({ sendUpdates: guests.length ? 'all' : 'none' })}`, {
+    method: 'POST',
+    body: {
+      summary: title, location: link, description, start: { dateTime: start, timeZone }, end: { dateTime: end, timeZone },
+      attendees: guests.map((email) => ({ email })), guestsCanModify: false, reminders: { useDefault: true },
+      extendedProperties: { private: { bell: '1', bellDeck: deckId, bellRoom: room } },
+    },
+  })),
+  async find(c, id) { const e = await calendars.proxy(c, `${G}/${id}`); return e.extendedProperties?.private?.bell === '1' ? google.shape(e) : null; },
+  remove: (c, call) => calendars.proxy(c, `${G}/${call.id}?sendUpdates=all`, { method: 'DELETE' }),
+};
+
+const PROP = 'String {6b1f1c52-6a0e-4c0e-9d52-2f4f0a3c7b11} Name BellLive';
+const EXPAND = { $expand: `singleValueExtendedProperties($filter=id eq '${PROP}')` };
+const utc = (t) => (t?.dateTime ? new Date(/Z$/.test(t.dateTime) ? t.dateTime : `${t.dateTime}Z`).toISOString() : '');
+const REPLY = { accepted: 'accepted', declined: 'declined', tentativelyAccepted: 'tentative' };
+const outlook = {
+  shape(e) {
+    let mine = {};
+    try { mine = JSON.parse(e.singleValueExtendedProperties?.find((p) => p.id.toLowerCase() === PROP.toLowerCase())?.value || '{}'); } catch { /* not ours */ }
+    return {
+      id: e.id, title: e.subject || 'Bell Live call', start: utc(e.start), end: utc(e.end), deckId: mine.deck || null, room: mine.room || null,
+      link: e.location?.displayName || '', calendarUrl: e.webLink || '',
+      guests: (e.attendees || []).map((a) => ({ email: a.emailAddress?.address || '', reply: REPLY[a.status?.response] || 'needsAction' })),
+    };
+  },
+  view: async (c, from, to, extra = {}) => (await calendars.proxy(c, `/v1.0/me/calendarView?${query({ startDateTime: from, endDateTime: to, $orderby: 'start/dateTime', $top: '100', ...extra })}`)).value || [],
+  async upcoming(c, from) {
+    const list = await outlook.view(c, from, new Date(Date.parse(from) + 120 * DAY).toISOString(), EXPAND);
+    return list.filter((e) => !e.isCancelled).map(outlook.shape).filter((x) => x.room).slice(0, 20);
+  },
+  async clash(c, from, to) {
+    const hit = (await outlook.view(c, from, to)).find((e) => !e.isCancelled && !e.isAllDay && e.showAs !== 'free' && e.responseStatus?.response !== 'declined');
+    return hit ? hit.subject || 'another event' : '';
+  },
+  // Graph takes UTC times; each person's Outlook shows them in their own zone
+  create: async (c, { title, link, description, start, end, guests, deckId, room }) => outlook.shape({
+    ...(await calendars.proxy(c, '/v1.0/me/events', {
+      method: 'POST',
+      body: {
+        subject: title, body: { contentType: 'text', content: description }, location: { displayName: link },
+        start: { dateTime: start.replace('Z', ''), timeZone: 'UTC' }, end: { dateTime: end.replace('Z', ''), timeZone: 'UTC' },
+        attendees: guests.map((address) => ({ emailAddress: { address }, type: 'required' })), allowNewTimeProposals: true,
+        singleValueExtendedProperties: [{ id: PROP, value: JSON.stringify({ deck: deckId, room }) }],
+      },
+    })),
+    singleValueExtendedProperties: [{ id: PROP, value: JSON.stringify({ deck: deckId, room }) }],
+  }),
+  async find(c, id) { const x = outlook.shape(await calendars.proxy(c, `/v1.0/me/events/${encodeURIComponent(id)}?${query(EXPAND)}`)); return x.room ? x : null; },
+  // a call with guests is cancelled, which tells them; one with nobody invited is just removed
+  remove: (c, call) => (call.guests.length
+    ? calendars.proxy(c, `/v1.0/me/events/${encodeURIComponent(call.id)}/cancel`, { method: 'POST', body: { comment: 'This call has been cancelled.' } })
+    : calendars.proxy(c, `/v1.0/me/events/${encodeURIComponent(call.id)}`, { method: 'DELETE' })),
+};
+const ADAPTERS = { 'google-calendar': google, outlook };
 
 export async function handleCalendar(body, headers, cfg) {
   const jwt = bearer(headers);
@@ -59,29 +122,24 @@ export async function handleCalendar(body, headers, cfg) {
 
   try {
     if (action === 'session') {
-      const allowed = await google.keys();
+      const allowed = await calendars.keys();
       if (!allowed.length) throw fail("Calendar scheduling isn't set up yet.", 409);
-      return [200, { token: await google.session(user, allowed) }];
+      return [200, { token: await calendars.session(user, allowed) }];
     }
-    const conn = (await google.connections(user.id))[0];
-    if (action === 'status') return [200, { configured: true, connected: Boolean(conn) }];
-    if (!conn) return [409, { error: 'Connect Google Calendar first', code: 'not_connected' }];
+    const conn = (await calendars.connections(user.id))[0];
+    if (action === 'status') return [200, { configured: true, connected: Boolean(conn), name: conn ? NAMES[conn.provider] : '' }];
+    if (!conn) return [409, { error: 'Connect your calendar first', code: 'not_connected' }];
+    const calendar = ADAPTERS[conn.provider];
 
     if (action === 'list') {
-      const q = new URLSearchParams({
-        timeMin: new Date(Date.now() - 2 * 3600 * 1000).toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '20', privateExtendedProperty: 'bell=1',
-      });
-      const data = await google.proxy(conn, `${EVENTS}?${q}`);
-      return [200, { calls: (data.items || []).filter((e) => e.status !== 'cancelled' && e.start?.dateTime).map(toCall).filter((c) => Date.parse(c.end) > Date.now() - 30 * 60 * 1000 && ownsRoom(cfg.inviteSecret, user.id, c.room || '')) }];
+      const calls = await calendar.upcoming(conn, new Date(Date.now() - 2 * 3600 * 1000).toISOString());
+      return [200, { calls: calls.filter((c) => Date.parse(c.end) > Date.now() - 30 * 60 * 1000 && ownsRoom(cfg.inviteSecret, user.id, c.room || '')) }];
     }
 
     if (action === 'busy') {
       const { start, end } = cleanTimes(body);
-      const q = new URLSearchParams({ timeMin: new Date(start).toISOString(), timeMax: new Date(end).toISOString(), singleEvents: 'true', maxResults: '10' });
-      const data = await google.proxy(conn, `${EVENTS}?${q}`);
-      const clash = (data.items || []).find((e) => e.status !== 'cancelled' && e.start?.dateTime && e.transparency !== 'transparent'
-        && !(e.attendees || []).some((a) => a.self && a.responseStatus === 'declined'));
-      return [200, { busy: Boolean(clash), title: clash ? text(clash.summary, 80) || 'another event' : '' }];
+      const title = await calendar.clash(conn, new Date(start).toISOString(), new Date(end).toISOString());
+      return [200, { busy: Boolean(title), title: text(title, 80) }];
     }
 
     if (action === 'schedule') {
@@ -102,36 +160,25 @@ export async function handleCalendar(body, headers, cfg) {
       // good for a month past the call, so it still opens if the event is moved
       const invite = guestInvite(cfg.inviteSecret, room, Math.floor((end + 30 * DAY) / 1000), { host, title });
       const link = `${siteUrl(headers)}/demo/room/${encodeURIComponent(room)}?invite=${encodeURIComponent(invite)}`;
-      const q = new URLSearchParams({ sendUpdates: guests.length ? 'all' : 'none' });
-      const event = await google.proxy(conn, `${EVENTS}?${q}`, {
-        method: 'POST',
-        body: {
-          summary: title,
-          location: link,
-          description: [note, `Join ${host} on Bell Live:\n${link}`, 'It opens in your browser. Type your name to join, no account needed.'].filter(Boolean).join('\n\n'),
-          start: { dateTime: new Date(start).toISOString(), timeZone },
-          end: { dateTime: new Date(end).toISOString(), timeZone },
-          attendees: guests.map((email) => ({ email })),
-          guestsCanModify: false,
-          reminders: { useDefault: true },
-          extendedProperties: { private: { bell: '1', bellDeck: deck.id, bellRoom: room } },
-        },
+      const call = await calendar.create(conn, {
+        title, link, guests, timeZone, deckId: deck.id, room, start: new Date(start).toISOString(), end: new Date(end).toISOString(),
+        description: [note, `Join ${host} on Bell Live:\n${link}`, 'It opens in your browser. Type your name to join, no account needed.'].filter(Boolean).join('\n\n'),
       });
-      return [200, { call: toCall(event), minutes, invited: guests.length }];
+      return [200, { call, minutes, invited: guests.length, by: conn.provider === 'outlook' ? 'Microsoft' : 'Google' }];
     }
 
     if (action === 'cancel') {
-      const id = text(body.id, 200);
-      if (!/^[a-z0-9_-]{5,200}$/i.test(id)) throw fail('That call was not found', 404);
-      const event = await google.proxy(conn, `${EVENTS}/${id}`);
+      const id = text(body.id, 400);
+      if (!/^[a-z0-9_=-]{5,400}$/i.test(id)) throw fail('That call was not found', 404);
       // only calls made by Bell can be cancelled from Bell
-      if (event.extendedProperties?.private?.bell !== '1') throw fail('That call was not found', 404);
-      await google.proxy(conn, `${EVENTS}/${id}?sendUpdates=all`, { method: 'DELETE' });
+      const call = await calendar.find(conn, id);
+      if (!call) throw fail('That call was not found', 404);
+      await calendar.remove(conn, call);
       return [200, { ok: true }];
     }
 
     if (action === 'disconnect') {
-      await google.disconnect(conn);
+      await calendars.disconnect(conn);
       return [200, { ok: true }];
     }
     return [400, { error: 'Something went wrong. Try again.' }];

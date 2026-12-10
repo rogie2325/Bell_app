@@ -11,7 +11,7 @@
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 import { bearer, memberFromJwt, siteUrl } from './bell-token-core.mjs';
-import { PLANS, seatsFor } from './plans.mjs';
+import { PLANS, isFree, seatsFor } from './plans.mjs';
 
 export const billingReady = () => Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET && process.env.SUPABASE_SERVICE_ROLE_KEY);
 const test = process.env.STRIPE_TEST_HOST ? { host: process.env.STRIPE_TEST_HOST, port: Number(process.env.STRIPE_TEST_PORT), protocol: 'http' } : {};
@@ -19,6 +19,8 @@ let client;
 const stripe = () => (client ??= new Stripe(process.env.STRIPE_SECRET_KEY, { ...test, maxNetworkRetries: 2, appInfo: { name: 'Bell Live' } }));
 const service = (cfg) => createClient(cfg.supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const stop = (message, status = 400) => Object.assign(new Error(message), { status, plain: true });
+// tests can stand on either side of the day plans start
+export const clock = () => (process.env.BELL_TEST_NOW ? Date.parse(process.env.BELL_TEST_NOW) : Date.now());
 const need = ({ data, error }) => { if (error) throw error; return data; };
 const LIVE = ['active', 'trialing', 'past_due']; // past_due: Stripe is retrying the card, so nobody is cut off mid-week
 const PAID = ['solo', 'team', 'business'];
@@ -85,6 +87,7 @@ export async function handleBilling(body, headers, cfg) {
   const member = await memberFromJwt(cfg, bearer(headers));
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
   if (!billingReady()) return [503, { error: "Payments aren't set up yet." }];
+  if (isFree(clock())) return [409, { error: 'Bell Live is free right now. Plans start on February 23, 2027.' }];
   const db = service(cfg);
   try {
     const mine = need(await db.from('team_members').select('team_id, role').eq('user_id', member.user.id).maybeSingle());

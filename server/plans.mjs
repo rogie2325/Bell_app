@@ -1,6 +1,10 @@
 // What Bell Live costs, in US dollars a month. People who present need a seat;
 // guests never do. `items` is how a plan is put together in Stripe, by the
 // lookup keys scripts/stripe-setup.mjs creates.
+// Bell Live is free for everyone until this day (midnight in New York); paid plans start then.
+export const PAID_FROM = '2027-02-23T05:00:00Z';
+export const isFree = (now = Date.now()) => now < Date.parse(PAID_FROM);
+
 export const PLANS = {
   unpaid: { name: 'No plan', seats: 1 },
   preview: { name: 'Preview', seats: 10 },

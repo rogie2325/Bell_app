@@ -33,6 +33,15 @@ export default function PlanPanel({ team, members, waiting, onChanged }) {
       setBusy('');
     } catch (e) { setError(e.message); setBusy(''); }
   };
+  if (billing.free) return (
+    <div className="tm-form">
+      <p><strong>Free for everyone until February 23, 2027.</strong> Your team has {team.seats} seats and everything in Bell Live, with no card needed. These are the plans after that:</p>
+      <div className="pl-list">
+        {LIST.map(([id, who, what]) => <div key={id} className="pl-plan"><div><span><strong>{PLANS[id].name}</strong><em>{who}</em><small>{what}</small></span><b>{money(PLANS[id].base)}<small>a month{id === 'team' ? ' for 2' : ''}</small></b></div></div>)}
+      </div>
+      <p className="bd-muted small">Team is $10 for each extra presenter. Nobody is charged automatically: you pick a plan when the time comes. Guests are always free.</p>
+    </div>
+  );
   if (!billing.ready) return <p className="bd-muted">You are on the free preview with {team.seats} seats. Paid plans are not open yet.</p>;
   if (waiting) return <div className="sc-connect" role="status"><Loader2 className="bd-spin" size={28} /><strong>Confirming your payment</strong><p className="bd-muted">This usually takes a few seconds.</p></div>;
   return (

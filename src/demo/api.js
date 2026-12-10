@@ -36,10 +36,11 @@ export const fileToBase64 = (file) => new Promise((resolve, reject) => {
 // ----- saved decks (Supabase, owner-only via RLS) -----
 
 export async function listDecks() {
-  const { data, error } = await supabase
-    .from('demo_decks')
-    .select('id, title, template, prospect, updated_at, deck, owner_id, team_id')
-    .order('updated_at', { ascending: false });
+  const ask = (columns) => supabase.from('demo_decks').select(columns).order('updated_at', { ascending: false });
+  const columns = 'id, title, template, prospect, updated_at, deck, owner_id';
+  let { data, error } = await ask(`${columns}, team_id`);
+  // 42703: the database has no teams yet, so there is nothing shared to mark
+  if (error?.code === '42703') ({ data, error } = await ask(columns));
   if (error) throw error;
   return data;
 }

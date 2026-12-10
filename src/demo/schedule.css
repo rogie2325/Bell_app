@@ -109,9 +109,10 @@
 .pl-list { display: grid; gap: 8px; }
 .pl-plan { border-radius: 26px; background: var(--d-field); transition: box-shadow 0.2s, background 0.2s; }
 .pl-plan.on { background: var(--d-violet-soft); box-shadow: 0 0 0 2px var(--d-violet); }
-.pl-plan > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 20px; border: 0; background: transparent; cursor: pointer; text-align: left; font: inherit; color: var(--d-ink); border-radius: inherit; }
+.pl-plan > div:first-child:not(.pl-seats), .pl-plan > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 20px; border: 0; background: transparent; cursor: pointer; text-align: left; font: inherit; color: var(--d-ink); border-radius: inherit; box-sizing: border-box; }
+.pl-plan > div:first-child { cursor: default !important; }
 .pl-plan > button:focus-visible { outline: 3px solid rgba(124, 58, 237, 0.5); }
-.pl-plan > button > span { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; align-items: baseline; }
+.pl-plan > div:first-child > span, .pl-plan > button > span { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; align-items: baseline; }
 .pl-plan strong { font-size: 16px; }
 .pl-plan em { font-style: normal; font-size: 13px; color: var(--d-ink-2); }
 .pl-plan span > small { grid-column: 1 / -1; font-size: 13px; color: var(--d-muted); }
