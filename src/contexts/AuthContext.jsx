@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabase';
 
 const AuthContext = createContext({});
@@ -46,13 +46,23 @@ const cleanWork = (w) => ({
   links: { website: link(w?.links?.website), linkedin: link(w?.links?.linkedin), booking: link(w?.links?.booking) },
 });
 
+// Accounts made before this date used Bell Live before setup and the guides were
+// remembered on the account, so they are never introduced to it again.
+const KNOWN_BEFORE = Date.parse('2026-12-10T00:00:00Z');
+const isKnown = (user) => Date.parse(user.created_at) < KNOWN_BEFORE;
+
+// The guides that open by themselves the first time, and where each is remembered.
+const GUIDES = { studio: 'bell_seen_studio_guide', room: 'bell_seen_room_tips' };
+
 // Components read the same user fields they always have (uid, displayName, photoURL, ...)
 const toAppUser = (user, profile) => ({
   ...(() => { const w = cleanWork(user.user_metadata?.bell_profile); return { company: w.company || null, title: w.title || null, links: w.links }; })(),
   // invited by email and not through the welcome step yet (name, password, 18+)
   needsWelcome: Boolean(user.invited_at) && !user.user_metadata?.invite_accepted,
   // the first-run setup (name, company, first deck) has been finished or skipped
-  onboarded: Boolean(user.user_metadata?.bell_onboarded),
+  onboarded: Boolean(user.user_metadata?.bell_onboarded) || isKnown(user),
+  // guides this account has already been shown, on any device
+  seen: Object.fromEntries(Object.entries(GUIDES).map(([id, key]) => [id, Boolean(user.user_metadata?.[key]) || isKnown(user)])),
   uid: user.id,
   email: user.email,
   displayName: profile?.display_name || user.user_metadata?.full_name || null,
@@ -213,17 +223,28 @@ export const AuthProvider = ({ children }) => {
 
   // The first-run setup: save what was filled in (null when it was skipped) and
   // remember on the account that setup is done, so it never shows again.
-  const completeOnboarding = async (fields) => {
+  // `guideDone` also settles the studio guide, for someone going straight to a deck.
+  const completeOnboarding = async (fields, { guideDone = false } = {}) => {
     if (!currentUser) return;
     let work = null;
     if (fields) {
       await updateUserProfile({ displayName: text(fields.displayName, 60) || null, photoURL: fields.photoURL || null });
       work = cleanWork({ company: fields.company, title: fields.title, links: { ...currentUser.links, website: fields.website } });
     }
-    const { error: metaError } = await supabase.auth.updateUser({ data: { ...(work ? { bell_profile: work } : {}), bell_onboarded: true } });
+    const { error: metaError } = await supabase.auth.updateUser({ data: { ...(work ? { bell_profile: work } : {}), bell_onboarded: true, ...(guideDone ? { [GUIDES.studio]: true } : {}) } });
     if (metaError) throw metaError;
-    setCurrentUser((prevUser) => ({ ...prevUser, ...(work ? { company: work.company || null, title: work.title || null, links: work.links } : {}), onboarded: true }));
+    setCurrentUser((prevUser) => ({ ...prevUser, ...(work ? { company: work.company || null, title: work.title || null, links: work.links } : {}), onboarded: true, ...(guideDone ? { seen: { ...prevUser.seen, studio: true } } : {}) }));
   };
+
+  // A guide was shown: remember it on the account, so no other browser or device
+  // shows it again. A failed save only means it may show once more.
+  const markSeen = useCallback((id) => {
+    if (!GUIDES[id]) return;
+    setCurrentUser((prevUser) => (prevUser && !prevUser.seen?.[id] ? { ...prevUser, seen: { ...prevUser.seen, [id]: true } } : prevUser));
+    supabase.auth.updateUser({ data: { [GUIDES[id]]: true } })
+      .then(({ error: seenError }) => { if (seenError) console.error('Guide state error:', seenError); })
+      .catch((seenError) => console.error('Guide state error:', seenError));
+  }, []);
 
   // Update user bio
   const updateUserBio = async (bio) => updateUserProfile({ bio });
@@ -294,6 +315,7 @@ export const AuthProvider = ({ children }) => {
     updateAccount,
     completeInvite,
     completeOnboarding,
+    markSeen,
     updateUserBio,
     signInWithGoogle,
     getAuthToken

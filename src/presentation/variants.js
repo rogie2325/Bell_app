@@ -2,6 +2,8 @@
 // besides the template's own ("default"), and the extra fields some of them
 // use. Plain data so the studio, the room (which sanitizes what guests get)
 // and the slides share one definition.
+import { SCENE_IDS } from '../slides/bell/scenes.js';
+
 export const VARIANTS = {
   title: [
     { id: 'default', label: 'Template' },
@@ -92,6 +94,8 @@ export function cleanExtra(x) {
     const s = x.slots.map((v) => str(v, 20)).filter((v) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)).slice(0, 3);
     if (s.length) out.slots = s;
   }
+  const scene = oneOf(x.scene, SCENE_IDS);
+  if (scene) out.scene = scene;
   const length = oneOf(Number(x.length), MEETING_LENGTHS);
   if (length) out.length = length;
   return Object.keys(out).length ? out : null;

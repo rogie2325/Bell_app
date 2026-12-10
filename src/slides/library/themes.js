@@ -27,7 +27,13 @@ const PRODUCT_DARK = { ...PRODUCT_LIGHT, ink: '#ffffff', muted: 'rgba(255, 255, 
 // The product review alternates dark section slides and white content slides.
 const productDark = (kind, index) => (kind === 'title' && index === 0) || kind === 'cta' || kind === 'orbit';
 
+const BELL = {
+  head: INTER, headWeight: 700, headTrack: '-0.035em', body: INTER, small: INTER, smallUpper: false,
+  ink: '#12142a', muted: '#4b5072', card: '#6d28d9', cardInk: '#ffffff', soft: '#ffffff', accent: '#7c3aed', line: '#12142a', radius: 34, pill: 999, dark: false,
+};
+
 export function themeFor(mode, kind, index) {
+  if (mode === 'bell') return BELL;
   if (mode === 'creativity') return CREATIVITY;
   if (mode === 'analytics') return ANALYTICS;
   if (mode === 'data') return DATA;

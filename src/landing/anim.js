@@ -1,5 +1,6 @@
 // Motion setup for the landing: one GSAP instance with the plugins it uses,
 // the media queries every section branches on, and the shared helpers.
+import { playChime } from '../slides/bell/ring';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
@@ -57,7 +58,6 @@ export function ringBell(el, moment) {
 // the swing). It does not count toward the three ring moments above. Browsers
 // only allow the sound once the visitor has clicked or pressed a key on the
 // page; until then the bell rings silently.
-let chime = null;
 let lastRing = 0;
 export function ringHover(el, { sound = true } = {}) {
   if (!el || reduced()) return;
@@ -72,11 +72,7 @@ export function ringHover(el, { sound = true } = {}) {
     .to(clap, { keyframes: { x: [0, -3.5, 3.5, -2.5, 2, -1, 0] }, duration: 1.15, ease: 'sine.inOut' }, 0.04)
     .fromTo(rings, { scale: 0.6, autoAlpha: 0.55 }, { scale: 2, autoAlpha: 0, duration: 1.1, stagger: 0.16, ease: 'power2.out' }, 0);
   if (!sound) return;
-  try {
-    if (!chime) { chime = new Audio('/landing/bell-ring.mp3'); chime.volume = 0.5; }
-    chime.currentTime = 0;
-    chime.play()?.catch(() => {});
-  } catch { /* no audio: the bell still rings */ }
+  playChime();
 }
 
 // Display type answers the pointer: the letters under it lift and take the

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  Bell,
   ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, CircleHelp, CloudCheck, CloudOff, CloudUpload, Contact, FileText, FileUp, Layers,
   LayoutTemplate, Loader2, Package, Play, Plus, Presentation, Rocket, Search, Sparkles, Trash2,
   UserRound, Wand2, X, Target, CircleAlert, Workflow, TrendingUp, Plug, Flag, ListOrdered, NotebookPen,
@@ -16,7 +17,7 @@ import {
   saveDeck, uploadMaterialFile,
 } from './api';
 import { SlidePlayer, SlideThumb } from '../slides/SlidePlayer';
-import { MODES, cleanMode, suggestMode } from '../presentation/modes';
+import { cleanMode, pickable, suggestMode } from '../presentation/modes';
 import { deriveTheme, themeVars } from '../presentation/theme';
 import OnboardingGuide from './OnboardingGuide';
 import { useFirstRun } from './firstRun';
@@ -61,7 +62,7 @@ const MATERIAL_ICONS = {
   'Demo deck': Presentation, Offer: Package, Pricing: Tag, Onboarding: ClipboardList, 'Case study': TrendingUp,
   'One-pager': FileText, Notes: StickyNote, Other: FileText,
 };
-const MODE_ICONS = { sales: Target, analytics: BarChart3, creativity: Palette, data: PieChart, innovation: Rocket };
+const MODE_ICONS = { sales: Target, analytics: BarChart3, creativity: Palette, data: PieChart, innovation: Rocket, bell: Bell };
 // Step 2 shows one group at a time so the card never scrolls.
 const PROSPECT_TABS = [
   { id: 'who', label: 'Company', Icon: Building2, keys: ['company', 'industry', 'contact', 'role', 'website'] },
@@ -133,7 +134,7 @@ function Library() {
   const navigate = useNavigate();
   const [decks, setDecks] = useState(null);
   const [error, setError] = useState('');
-  const firstRun = useFirstRun('bell-demo-guide-v1');
+  const firstRun = useFirstRun('studio', decks && decks.length === 0);
   const { currentUser } = useAuth();
   const [kit, setKit] = useState(cachedBrandKit);
   const [kitOpen, setKitOpen] = useState(false);
@@ -606,7 +607,7 @@ function Preview({ cues, selected, setSelected, template, busy, theme, mode, set
       <div className="bd-preview-bar">
         <div className="bd-modes" role="radiogroup" aria-label="What they value">
           <span className="bd-modes-label" title={why || 'What this buyer cares about most. It sets the deck style and story.'}>They value{why ? <Sparkles size={11} aria-label={why} /> : null}</span>
-          {MODES.map((m) => {
+          {pickable(mode).map((m) => {
             const Icon = MODE_ICONS[m.id];
             return (
               <button type="button" key={m.id} role="radio" aria-checked={mode === m.id} className={mode === m.id ? 'on' : ''} onClick={() => setMode(m.id)} aria-label={m.label} title={`${m.blurb}. ${m.style} style.${suggestedId === m.id ? ' Suggested for this prospect.' : ''}`}>
@@ -684,7 +685,8 @@ function people(row, user) {
   const firstName = presenterName.split(/\s+/)[0];
   const personalSite = siteName && firstName.length > 2 && siteName.toLowerCase().startsWith(firstName.toLowerCase());
   const sellerName = user?.company || (personalSite ? presenterName : siteName || firstName);
-  const prospectName = row.prospect.company?.trim() || '';
+  // Bell presenting itself has no buyer, so the call shows the deck's name instead of "you for them"
+  const prospectName = row.prospect.value === 'bell' ? '' : row.prospect.company?.trim() || '';
   const collab = prospectName ? {
     presenterName,
     presenterPhoto: user?.photoURL || null,
@@ -705,7 +707,7 @@ function deckFields(row, extraText, user) {
     template: row.template,
     brief: row.brief || '',
     prospect: { ...row.prospect, product: row.seller?.product || '', sellerWebsite: row.seller?.website || '', sellerColors: row.seller?.brandColors || [], sellerLogo: row.seller?.logo || '', materialIds: row.materialIds || [], extraText },
-    deck: { ...row.deck, mode, theme: theme.custom ? { primary: theme.primary, accent: theme.accent, secondary: theme.secondary } : null, collab: people(row, user).collab },
+    deck: { ...row.deck, mode, theme: theme.custom && mode !== 'bell' ? { primary: theme.primary, accent: theme.accent, secondary: theme.secondary } : null, collab: people(row, user).collab },
   };
 }
 
@@ -876,7 +878,7 @@ function Editor({ id: routeId, onCreated }) {
   const [reading, setReading] = useState({ status: 'idle', error: '', filled: [] });
   const [research, setResearch] = useState({ status: 'idle', error: '', sources: [], filled: [] });
   const { currentUser } = useAuth();
-  const firstRun = useFirstRun('bell-demo-guide-v1');
+  const firstRun = useFirstRun('studio', !id);
   // ?step=template|prospect|material|cues opens that step (the home screen tiles
   // link here). It wins over the step a saved draft remembers; the draft itself is kept.
   const askedStep = useRef(STEP_IDS.indexOf(new URLSearchParams(window.location.search).get('step')));
@@ -973,6 +975,19 @@ function Editor({ id: routeId, onCreated }) {
       if (!restore(d)) { setRow(loaded); setExtraText(d.prospect?.extraText || ''); }
     }).catch((e) => setError(e.message));
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ?deck=bell fills this deck with Bell Live's own presentation. Admins only.
+  const wantsBell = useRef(new URLSearchParams(window.location.search).get('deck') === 'bell');
+  useEffect(() => {
+    if (!hasRow || !wantsBell.current) return;
+    wantsBell.current = false;
+    Promise.all([postJson('/api/invites', { action: 'status' }), import('./bellDeck')]).then(([st, { BELL_DECK }]) => {
+      if (!st.admin) return;
+      setRow((r) => ({ ...r, title: BELL_DECK.title, brief: BELL_DECK.brief, materialIds: [], prospect: { ...EMPTY_PROSPECT, company: 'Bell', value: 'bell' }, deck: { ...r.deck, cues: BELL_DECK.cues } }));
+      setSelected(0);
+      setStepIdx(3);
+      auto.touch();
+    }).catch(() => setError('The Bell Live presentation could not be added. Reload to try again.'));
+  }, [hasRow]); // eslint-disable-line react-hooks/exhaustive-deps
   // drop ?step= once it has been used, so a reload returns to where you left off
   useEffect(() => {
     if (askedStep.current < 0) return;
@@ -1389,7 +1404,7 @@ function Editor({ id: routeId, onCreated }) {
             <div className="bd-valuefield">
               <span className="bd-valuefield-label" id="bd-valuefield-label">What do they value most?</span>
               <div className="bd-valuefield-opts" role="radiogroup" aria-labelledby="bd-valuefield-label">
-                {MODES.map((m) => {
+                {pickable(mode).map((m) => {
                   const Icon = MODE_ICONS[m.id];
                   return (
                     <button type="button" key={m.id} role="radio" aria-checked={mode === m.id} className={mode === m.id ? 'on' : ''} onClick={() => setValue(m.id)} title={`${m.blurb}. ${m.style} style.`}>

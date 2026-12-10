@@ -707,7 +707,7 @@ function Room({ roomName, hostRow, onLeave }) {
   const [autoAdvance, setAutoAdvance] = useState(false);
   const [listen, setListen] = useState(false);
   const [shareError, setShareError] = useState('');
-  const roomTips = useFirstRun('bell-demo-room-tips-v1');
+  const roomTips = useFirstRun('room', isHost || null);
 
   // ----- presentation sync -----
   const onData = useCallback((msg) => {
@@ -1027,7 +1027,7 @@ function Room({ roomName, hostRow, onLeave }) {
               };
             }}
           />
-          <LiveLayer isHost={isHost} cueIndex={state.index} cue={cue} deckId={hostRow?.id} roomName={roomName} onSlot={onLiveSlot} />
+          <LiveLayer isHost={isHost} cueIndex={state.index} cue={cue} deckId={hostRow?.id} roomName={roomName} onSlot={onLiveSlot} hasBell={stage.mode === 'bell'} />
         </div>
       )}
 

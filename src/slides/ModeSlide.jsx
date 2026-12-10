@@ -9,6 +9,7 @@ import * as Editorial from './templates/EditorialTemplate';
 import * as Voice from './templates/VoiceTemplate';
 import * as Infographic from './templates/InfographicTemplate';
 import * as Product from './templates/MobileTemplate';
+import * as Bell from './templates/BellTemplate';
 import { visualKind } from './registry';
 import { VariantContent } from './library/Library';
 import { Layers, PlacedStyles } from './library/Layers';
@@ -20,13 +21,14 @@ import { INTER } from './fonts';
 import { CALL_BOX, CANVAS } from './layout';
 
 // One Figma template per mode (see presentation/modes.js).
-const LAYOUTS = { sales: Decode, creativity: Editorial, analytics: Voice, data: Infographic, innovation: Product };
+const LAYOUTS = { sales: Decode, creativity: Editorial, analytics: Voice, data: Infographic, innovation: Product, bell: Bell };
 // Whether the call overlays sit on a dark slide (the product review alternates).
 const DARK = {
   sales: () => false,
   creativity: () => false,
   analytics: () => true,
   data: () => false,
+  bell: () => false,
   innovation: (kind, index) => (kind === 'title' && index === 0) || kind === 'cta' || kind === 'orbit',
 };
 const DEFAULT_THEME = { primary: '#c75d28', accent: '#1d4ed8', secondary: '#d77c32' };
@@ -43,7 +45,7 @@ const boxFrom = (safe) => {
   };
 };
 
-export function ModeSlide({ cue, mode = 'analytics', theme = null, collab = null, index = 0, total = 1, outline = [], layout = 'stage', safe = null, chrome = null }) {
+export function ModeSlide({ cue, mode = 'analytics', theme = null, collab = null, index = 0, total = 1, outline = [], layout = 'stage', safe = null, chrome = null, still = false }) {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const L = LAYOUTS[mode] || Decode;
@@ -74,7 +76,7 @@ export function ModeSlide({ cue, mode = 'analytics', theme = null, collab = null
         <div style={{ position: 'absolute', left, top, width: CANVAS.w, height: CANVAS.h, transformOrigin: '0 0', scale: String(k) }}>
           {variant !== 'default'
             ? <VariantContent variant={variant} cue={cue} T={T} L={lookKit(cue.look, T.accent, T.radius)} collab={collab} frame={frame} />
-            : <L.Content cue={cue} kind={kind} colors={colors} collab={collab} showCollab={showCollab} index={index} total={total} outline={outline} frame={frame} />}
+            : <L.Content cue={cue} kind={kind} colors={colors} collab={collab} showCollab={showCollab} index={index} total={total} outline={outline} frame={frame} still={still} />}
           <Layers layers={cue.look?.layers} T={T} accent={cue.look?.color || colors.primary} frame={frame} />
           <PlacedStyles scope={scope} look={cue.look} />
         </div>

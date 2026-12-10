@@ -1,0 +1,52 @@
+// Bell Live presented in Bell Live: what it is, why it exists, how it works and
+// what is coming. An admin adds it to their own studio with /demo/new?deck=bell.
+// Voice phrases: only the NEXT cue listens, so no slide's words or notes may
+// contain the phrase that opens the slide after it.
+export const BELL_DECK = {
+  title: 'Meet Bell Live',
+  brief: [
+    'This is an internal presentation of Bell Live to a coworker who will use it.',
+    'Bell Live is a video call with the presentation built in, made for live sales demos. One deck is built for one prospect and presented inside the call.',
+    'Slides play on every guest\'s own device instead of through a screen share, so there is no blur or lag.',
+    'Building a deck takes four steps: template, prospect, material, cues. AI writes the deck and only uses numbers found in the uploaded material.',
+    'Guests join from a link with just a name. A guest link lasts 7 days.',
+    'Presenter keys: right arrow next, left arrow back, T returns to the conversation, L laser pointer, S spotlight, Escape clears both, B rings the bell. Voice cues need Chrome or Edge.',
+    'Guests can send reactions, vote on cards and pick a booking time. Votes and bookings are saved under Results on the deck.',
+    'Coming next, planned and not live yet: an AI agent that presents a deck by itself, a public booking page, a person who can step in, and a written summary after each call.',
+    'Bell Live pricing and release dates have not been announced.',
+  ].join(' '),
+  cues: [
+    { id: 'b1', kind: 'title', icon: 'Bell', eyebrow: 'What it is', title: 'Meet Bell Live', body: 'A video call with the presentation built in. You talk, and the slides move with you.', extra: { scene: 'hero' },
+      keywords: ['meet bell live', 'let\'s get started'],
+      notes: 'Say hi and check they can hear you. Ask them to tap the bell: it rings for everyone. You can ring it with B. Bell Live is for live sales demos, one deck for one prospect.' },
+    { id: 'b2', kind: 'title', icon: 'TriangleAlert', eyebrow: 'Why it exists', title: 'Screen shares lose the room', body: 'They blur, they lag, and the other person can only watch. Bell Live gives them something to do.', extra: { scene: 'lost' },
+      keywords: ['why we built it', 'the purpose'],
+      notes: 'Ask when a screen share last went wrong for them. Ring the bell and the shaky picture snaps into place. The goal is to keep the prospect involved until they choose a next step.' },
+    { id: 'b3', kind: 'title', icon: 'Laptop', eyebrow: 'See it now', title: 'Nobody is sharing a screen', body: 'This slide is playing on your own device. Every guest gets the same sharp picture.', extra: { scene: 'devices' },
+      keywords: ['look at your screen', 'happening right now'],
+      notes: 'Pause here. Ask them to send a reaction, then ring the bell so every device rings together.' },
+    { id: 'b4', kind: 'flow', icon: 'Layers', eyebrow: 'Before the call', title: 'Build a deck in four steps', steps: ['Pick a template', 'Add your prospect', 'Upload your material', 'Review your cues'], stepIcons: ['Layers', 'User', 'FileText', 'ClipboardCheck'], extra: { scene: 'steps' },
+      keywords: ['how you build a deck', 'four steps'],
+      notes: 'Fill with AI looks the company up from its name or website. AI writes the deck and only uses numbers found in your material. Click any piece of a slide to edit it.' },
+    { id: 'b5', kind: 'flow', icon: 'Rocket', eyebrow: 'Going live', title: 'Start the call', steps: ['Press Start demo', 'Press Launch demo', 'Send the guest link', 'Press Present'], stepIcons: ['Laptop', 'Rocket', 'Link', 'Video'], extra: { scene: 'steps' },
+      keywords: ['how you go live', 'ready to go live'],
+      notes: 'Guests only type a name, no account. A guest link lasts 7 days. Until someone joins, your slides play in a waiting room only you can see.' },
+    { id: 'b6', kind: 'orbit', icon: 'Key', eyebrow: 'As the presenter', title: 'Your own controls', chips: ['Cue notes', 'Voice cues', 'AI assistant', 'Laser pointer', 'Spotlight'], chipIcons: ['FileText', 'Mic', 'Bot', 'Target', 'Eye'], extra: { scene: 'orbit' },
+      keywords: ['what the presenter gets', 'presenter side'],
+      notes: 'Right arrow is next, left is back, T returns to the conversation. L is the laser, S is the spotlight, Escape clears both. Your notes and the assistant stay private. Voice cues need Chrome or Edge.' },
+    { id: 'b7', kind: 'flow', icon: 'Users', eyebrow: 'As the guest', title: 'Guests take part', steps: ['Join from a link', 'Send reactions', 'Vote on a plan', 'Pick a time'], stepIcons: ['Link', 'Heart', 'ThumbsUp', 'CalendarCheck'], extra: { scene: 'crowd' },
+      keywords: ['what the guest gets', 'guest side'],
+      notes: 'Votes work on pricing slides and times work on booking slides. Both are saved under Results, the chart icon on each deck in your studio.' },
+    { id: 'b8', kind: 'flow', icon: 'Bot', eyebrow: 'Coming next', title: 'AI agents that run demos', steps: ['Guests book online', 'An agent presents', 'A person can step in', 'You get a summary'], stepIcons: ['Calendar', 'Bot', 'Handshake', 'FileText'], extra: { scene: 'agent' },
+      keywords: ['what is coming next', 'upcoming features'],
+      notes: 'This is planned, not live yet. Guests will choose a slot on a booking page. An AI agent will present the deck and answer from your material, and guests can ask for a person at any point.' },
+    { id: 'b9', kind: 'cta', icon: 'ThumbsUp', eyebrow: 'Your vote', title: 'What should come first?', body: 'Tap a card. Everyone sees the count.', stepIcons: ['Bot', 'CalendarCheck', 'FileText'], button: 'Vote now',
+      extra: { scene: 'hero', plans: [
+        { plan: 'AI agent', price: 0, features: ['Presents your deck when you are busy'] },
+        { plan: 'Booking page', price: 0, features: ['Guests choose their own time'] },
+        { plan: 'Call summary', price: 0, features: ['Notes and follow-ups, written for you'] },
+      ] },
+      keywords: ['your turn to vote', 'cast a vote'],
+      notes: 'Wait for their vote. You see who voted and the count shows for everyone. It is saved under Results. Then press T to go back to the conversation and take questions.' },
+  ],
+};

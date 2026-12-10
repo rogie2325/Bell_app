@@ -9,7 +9,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDataChannel, useRoomContext } from '@livekit/components-react';
 import { RoomEvent } from 'livekit-client';
-import { CalendarCheck, Check, CircleHelp, Focus, Heart, Laugh, PartyPopper, ThumbsUp, Wand2 } from 'lucide-react';
+import { Bell, CalendarCheck, Check, CircleHelp, Focus, Heart, Laugh, PartyPopper, ThumbsUp, Wand2 } from 'lucide-react';
+import { onRing, ringLocal, ringRemote } from '../slides/bell/ring';
 import { EASE, gsap, reduced, useGSAP } from './motion';
 import { recordResult } from './api';
 import './live-layer.css';
@@ -52,7 +53,7 @@ function unionRect(els, base) {
   return { x: l - base.left, y: t - base.top, w: r - l, h: b - t };
 }
 
-export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onSlot }) {
+export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onSlot, hasBell = false }) {
   const layerRef = useRef(null);
   const room = useRoomContext();
   const cueRef = useRef({ cueIndex, cue });
@@ -70,6 +71,7 @@ export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onS
   const votesRef = useRef({}); // presenter: cue -> { voterId: { choice, name } }
   const slotsRef = useRef({}); // presenter: cue -> slot
   const lastReact = useRef(new Map());
+  const lastRing = useRef(new Map());
   const pointerRef = useRef({ x: 0.5, y: 0.5 });
 
   const { send } = useDataChannel(TOPIC, (msg) => onMessage(msg));
@@ -111,6 +113,13 @@ export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onS
       if (Date.now() - last < 400) return;
       lastReact.current.set(from.identity, Date.now());
       addFloat(d.i, isHost ? firstName(from.name) : '');
+    } else if (d.t === 'G') {
+      // someone rang the bell: up to four rings a second from each person
+      const last = lastRing.current.get(from.identity) || 0;
+      if (Date.now() - last < 230) return;
+      lastRing.current.set(from.identity, Date.now());
+      ringRemote();
+      if (Date.now() - last > 3000) say(`${firstName(from.name)} rang the bell`, Bell);
     } else if (d.t === 'V' && isHost && !host && d.cue === now && Number.isInteger(d.choice)) {
       const n = stageEl()?.querySelectorAll('[data-vote]').length || 0;
       if (d.choice < 0 || d.choice >= n) return;
@@ -134,6 +143,9 @@ export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onS
         .catch(() => say('Booking shown but not saved. Check your connection.'));
     }
   }
+
+  // the 3D bell: a click here rings it for everyone else in the call too
+  useEffect(() => onRing(({ local }) => { if (local) publish({ t: 'G' }); }), [publish]);
 
   // new cue: the spotlight resets and guests get this cue's results
   useEffect(() => {
@@ -162,12 +174,13 @@ export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onS
       if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       const k = e.key.toLowerCase();
       if (k === 'l') setMode((m) => (m === 'laser' ? 'off' : 'laser'));
+      else if (k === 'b' && hasBell) ringLocal();
       else if (k === 's') setMode((m) => (m === 'spot' ? 'off' : 'spot'));
       else if (e.key === 'Escape') { setMode('off'); setSpot(null); publish({ t: 'S', d: null }); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isHost, publish]);
+  }, [isHost, publish, hasBell]);
 
   // laser: share the pointer about 20 times a second while it is over the slide
   useEffect(() => {
@@ -378,6 +391,8 @@ export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onS
           <button type="button" className={mode === 'laser' ? 'on' : ''} onClick={() => setMode((m) => (m === 'laser' ? 'off' : 'laser'))} title="Laser pointer (L)" aria-pressed={mode === 'laser'}><Wand2 size={17} /></button>
           <button type="button" className={mode === 'spot' || spot ? 'on' : ''} onClick={() => { if (spot) { setSpot(null); publish({ t: 'S', d: null }); setMode('off'); } else setMode((m) => (m === 'spot' ? 'off' : 'spot')); }}
             title={spot ? 'Clear the spotlight (Esc)' : 'Spotlight: click a piece (S)'} aria-pressed={mode === 'spot' || Boolean(spot)}><Focus size={17} /></button>
+          {/* the cue panel can sit over the bell, so the presenter can always ring it from here */}
+          {hasBell && <button type="button" onClick={ringLocal} title="Ring the bell (B)" aria-label="Ring the bell for everyone"><Bell size={17} /></button>}
         </div>
       ) : (
         <div className="lv-react" role="toolbar" aria-label="Send a reaction">

@@ -70,9 +70,8 @@ export default function Onboarding() {
     setState({ busy: 'save', error: '' });
     const choice = STARTS.find((s) => s.id === start) || STARTS[0];
     try {
-      await completeOnboarding(draft);
       // the building steps were just chosen here: the "How it works" guide need not open on top of them
-      if (choice.id !== 'look') { try { localStorage.setItem('bell-demo-guide-v1', '1'); } catch { /* private mode */ } }
+      await completeOnboarding(draft, { guideDone: choice.id !== 'look' });
       navigate(choice.to, { replace: true });
     } catch (err) { setState({ busy: '', error: err.message || 'That did not save. Try again.' }); }
   };

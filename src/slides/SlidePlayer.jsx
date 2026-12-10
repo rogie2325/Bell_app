@@ -72,7 +72,8 @@ export function SlideThumb({ inputProps, width = 150, component = ModeSlide }) {
   return (
     <Thumbnail
       component={component}
-      inputProps={inputProps}
+      // a thumbnail never needs a live 3D scene (browsers allow only a few at once)
+      inputProps={{ ...inputProps, still: true }}
       compositionWidth={1920}
       compositionHeight={1080}
       frameToDisplay={LAST_FRAME}
