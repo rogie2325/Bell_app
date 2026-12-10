@@ -2418,3 +2418,9 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 
 /* phones: the spotlight switch is just its mark, so the pills beside it keep their words */
 .dr-tools .dr-pill.dr-follow { flex: 0 0 44px; width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+
+/* after the call: a guest's next step */
+.dr-left-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.dr-left-actions .dr-pill { flex: 1 1 150px; height: 50px; justify-content: center; font-size: 15px; text-decoration: none; }
+.dr-left-more { justify-self: center; padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--d-violet); text-decoration: none; }
+.dr-left-more:hover, .dr-left-more:focus-visible { background: var(--d-violet-soft); outline: none; }

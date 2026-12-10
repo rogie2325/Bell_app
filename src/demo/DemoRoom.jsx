@@ -2,13 +2,15 @@
 // share, animated slides the host drives (same Remotion compositions as the
 // studio), and a private AI assistant.
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { INVITE_ONLY } from '../inviteOnly';
 import {
   LiveKitRoom, RoomAudioRenderer, VideoTrack, isTrackReference, useConnectionState, useDataChannel,
   useIsSpeaking, useLocalParticipant, useParticipants, useRoomContext, useTracks,
 } from '@livekit/components-react';
 import { ConnectionState, RoomEvent, Track } from 'livekit-client';
 import {
+  ArrowRight,
   Pin, UserRoundCheck,
   AudioLines, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Link2, Loader2, MessagesSquare, Mic, MicOff,
   MonitorUp, PanelBottomClose, PanelRightClose, PanelRightOpen, PhoneOff, Presentation, Send, Sparkles, User, Video, VideoOff,
@@ -1414,8 +1416,14 @@ export default function DemoRoom() {
         <div className="dr-lobby-card">
           <ThemeToggle />
           <div className="dr-lobby-brand"><BellLogo size={40} /><span>Bell Live</span></div>
-          <h1>Thanks for joining</h1>
-          <p>You have left the demo. You can close this tab.</p>
+          <h1>Thanks for joining{name.trim() ? `, ${name.trim().split(/\s+/)[0]}` : ''}</h1>
+          <p>That call ran right in your browser, presentation included. {INVITE_ONLY ? 'See how it works.' : 'Want to run your own like that?'}</p>
+          <div className="dr-left-actions">
+            <Link className="dr-pill primary" to={INVITE_ONLY ? '/' : '/demo?mode=signup'}>{INVITE_ONLY ? 'See Bell Live' : 'Try Bell Live'} <ArrowRight size={16} /></Link>
+            {/* leaving by accident, or a dropped connection, is one tap to undo */}
+            <button type="button" className="dr-pill" onClick={() => { setError(''); setStatus('idle'); setLeft(false); }}>Rejoin the call</button>
+          </div>
+          {!INVITE_ONLY && <Link className="dr-left-more" to="/">See how it works first</Link>}
         </div>
       </div>
     );
