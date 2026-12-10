@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  Copy, UsersRound,
   CalendarPlus,
   Bell,
   ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, CircleHelp, CloudCheck, CloudOff, CloudUpload, Contact, FileText, FileUp, Layers,
@@ -22,6 +23,7 @@ import { cleanMode, pickable, suggestMode } from '../presentation/modes';
 import { deriveTheme, themeVars } from '../presentation/theme';
 import OnboardingGuide from './OnboardingGuide';
 import ScheduleModal from './ScheduleModal';
+import TeamModal from './TeamModal';
 import UpcomingCalls from './UpcomingCalls';
 import UploadDeckModal from './UploadDeckModal';
 import { useFirstRun } from './firstRun';
@@ -43,7 +45,7 @@ import LivePreview from './LivePreview';
 import ResultsModal from './ResultsModal';
 import { pickAt } from './pick';
 import { DRAG_TYPE, addLayer } from './layerFactory';
-import { uploadSlidePhoto } from './api';
+import { copyDeck, shareDeck, uploadSlidePhoto } from './api';
 import { variantOf } from '../presentation/variants';
 import { KIND_ICONS } from './cueKinds';
 import { cachedBrandKit, loadBrandKit, saveBrandKit, warmLogo } from './brandKit';
@@ -155,6 +157,34 @@ function Library() {
   const [scheduleFor, setScheduleFor] = useState(null);
   const [calls, setCalls] = useState(0); // goes up when a call is scheduled, so the list reloads
   const [uploadOpen, setUploadOpen] = useState(false);
+  // the team, if there is one: whose presentations to show, and who runs it
+  const [team, setTeam] = useState(null);
+  const [teamOpen, setTeamOpen] = useState(false);
+  const [scope, setScope] = useState('mine');
+  useEffect(() => {
+    let alive = true;
+    postJson('/api/team', { action: 'get' }).then((t) => { if (alive) setTeam(t); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const teamId = team?.team?.id || null;
+  const onTeam = (t) => {
+    const changed = (t.team?.id || null) !== teamId;
+    setTeam(t);
+    if (changed) { setScope('mine'); listDecks().then(setDecks).catch((e) => setError(e.message)); }
+  };
+  const answerInvite = async (action, id) => {
+    try { onTeam(await postJson('/api/team', { action, id })); } catch (e) { setError(e.message); }
+  };
+  const share = async (d) => {
+    const to = d.team_id ? null : teamId;
+    try { await shareDeck(d.id, to); setDecks((list) => list.map((x) => (x.id === d.id ? { ...x, team_id: to } : x))); } catch (e) { setError(e.message); }
+  };
+  const copy = async (d) => {
+    try { const made = await copyDeck(d.id); navigate(`/demo/edit/${made.id}`); } catch (e) { setError(e.message); }
+  };
+  const ownerName = (d) => team?.members?.find((m) => m.id === d.owner_id)?.name || 'A teammate';
+  const mineOnly = useMemo(() => decks && decks.filter((d) => d.owner_id === currentUser?.uid || !d.owner_id), [decks, currentUser?.uid]);
+  const shownDecks = scope === 'team' ? (decks || []).filter((d) => d.team_id) : mineOnly || [];
   // the guide can open on a given slide (the "Present live" tile opens it on presenting)
   const [guideAt, setGuideAt] = useState('');
   const openGuide = (at = '') => { setGuideAt(at); firstRun.reopen(); };
@@ -197,7 +227,8 @@ function Library() {
           <ThemeToggle />
           <button type="button" className="bd-pill" onClick={() => openGuide()} aria-label="How it works" title="How it works"><CircleHelp size={17} /> <span className="bd-lbl">How it works</span></button>
           <button type="button" className="bd-pill bd-brandkit-pill" onClick={() => setKitOpen(true)} aria-label={kit.logo || kit.website ? 'Your brand' : 'Add your brand'} title={kit.logo || kit.website ? 'Your brand' : 'Add your brand'}><BrandMark kit={kit} /> <span className="bd-lbl">{kit.logo || kit.website ? 'Your brand' : 'Add your brand'}</span></button>
-          {inviteStatus && <button type="button" className="bd-pill" onClick={() => setInviteOpen(true)} aria-label="Invite people" title="Invite people"><MailPlus size={17} /> <span className="bd-lbl">Invite</span></button>}
+          {(team?.team || team?.canCreate) && <button type="button" className="bd-pill" onClick={() => setTeamOpen(true)} aria-label="Your team" title="Your team"><UsersRound size={17} /> <span className="bd-lbl">Team</span></button>}
+          {inviteStatus && <button type="button" className={`bd-pill ${team?.team || team?.canCreate ? 'bd-wide-only' : ''}`} onClick={() => setInviteOpen(true)} aria-label="Invite people" title="Invite people"><MailPlus size={17} /> <span className="bd-lbl">Invite</span></button>}
           <button type="button" className="bd-pill bd-me" onClick={() => setProfileOpen(true)} aria-label="Your profile" title="Your profile"><Avatar user={currentUser} size={30} /></button>
           <button type="button" ref={newRef} className="bd-pill primary bd-magnetic" onClick={() => navigate('/demo/new')} aria-label="New presentation"><Plus size={17} /> <span className="bd-long">New presentation</span><span className="bd-short">New</span></button>
         </div>
@@ -210,6 +241,15 @@ function Library() {
         </div>
         <button type="button" className="bd-pill" onClick={() => setUploadOpen(true)}><FileUp size={17} /> Upload a presentation</button>
       </section>
+
+      {team?.invites?.length > 0 && !team.team && team.invites.slice(0, 1).map((inv) => (
+        <div key={inv.id} className="tm-banner" role="status">
+          <UsersRound size={18} aria-hidden="true" />
+          <span>You're invited to join <strong>{inv.team}</strong>. Your presentations stay private until you share them.</span>
+          <button type="button" className="bd-pill small" onClick={() => answerInvite('decline', inv.id)}>No thanks</button>
+          <button type="button" className="bd-pill small primary" onClick={() => answerInvite('accept', inv.id)}>Join</button>
+        </div>
+      ))}
 
       {decks && <UpcomingCalls version={calls} decks={decks} onOpen={(c) => navigate(`/demo/room/${encodeURIComponent(c.room)}?deck=${c.deckId}`)} />}
 
@@ -237,7 +277,7 @@ function Library() {
       {error && <p className="bd-error">{error}</p>}
       {!decks && !error && <div className="bd-loading"><Loader2 className="bd-spin" size={22} /></div>}
 
-      {decks && decks.length === 0 && (
+      {scope === 'mine' && mineOnly && mineOnly.length === 0 && (
         <div className="bd-howto">
           {[
             { Icon: LayoutTemplate, t: 'Pick a template', d: 'Product demo, discovery, pilot, or agency pitch.', go: () => navigate('/demo/new?step=template') },
@@ -255,13 +295,22 @@ function Library() {
         </div>
       )}
 
-      {decks && decks.length > 0 && (
+      {teamId && decks && (
+        <div className="bd-modes tm-scope" role="tablist" aria-label="Whose presentations">
+          <button type="button" role="tab" aria-selected={scope === 'mine'} className={scope === 'mine' ? 'on' : ''} onClick={() => setScope('mine')}><UserRound size={15} /> Mine</button>
+          <button type="button" role="tab" aria-selected={scope === 'team'} className={scope === 'team' ? 'on' : ''} onClick={() => setScope('team')}><UsersRound size={15} /> {team.team.name}</button>
+        </div>
+      )}
+      {scope === 'team' && decks && !shownDecks.length && <p className="tm-empty">Nothing is shared yet. Open Mine and use the people button on a presentation to share it here.</p>}
+
+      {decks && shownDecks.length > 0 && (
         <ul className="bd-deck-grid">
-          {decks.map((d) => {
+          {shownDecks.map((d) => {
             const cues = d.deck?.cues || [];
+            const own = !d.owner_id || d.owner_id === currentUser?.uid;
             return (
               <li key={d.id} className="bd-list-row bd-deck-card bd-gsap-entry" onPointerEnter={lift} onPointerLeave={settleRow}>
-                <button type="button" className="bd-deck-thumb" onClick={() => navigate(`/demo/edit/${d.id}`)} aria-label={`Edit ${d.title}`}>
+                <button type="button" className="bd-deck-thumb" onClick={() => (own ? navigate(`/demo/edit/${d.id}`) : start(d))} aria-label={`${own ? 'Edit' : 'Start'} ${d.title}`}>
                   {cues[0]
                     ? <SlideThumb inputProps={{ cue: cues[0], mode: d.deck?.mode || 'analytics', theme: d.deck?.theme || null, collab: d.deck?.collab || null, index: 0, total: cues.length }} width={420} />
                     : <span className="bd-deck-empty"><Presentation size={26} /></span>}
@@ -269,14 +318,17 @@ function Library() {
                 </button>
                 <div className="bd-deck-body">
                   <strong title={d.title}>{d.title}</strong>
-                  <span>{[templateById(d.template).name, d.prospect?.company, timeAgo(d.updated_at)].filter(Boolean).join(' · ')}</span>
+                  <span>{[own ? templateById(d.template).name : `By ${ownerName(d)}`, d.prospect?.company, timeAgo(d.updated_at)].filter(Boolean).join(' · ')}</span>
                 </div>
                 <div className="bd-deck-actions">
                   <button type="button" className="bd-pill small primary" onClick={() => start(d)}><Play size={15} /> Start demo</button>
-                  <button type="button" className="bd-pill small" onClick={() => navigate(`/demo/edit/${d.id}`)}>Edit</button>
+                  {own
+                    ? <button type="button" className="bd-pill small" onClick={() => navigate(`/demo/edit/${d.id}`)}>Edit</button>
+                    : <button type="button" className="bd-pill small" onClick={() => copy(d)} title="Make your own copy to change"><Copy size={14} /> Copy</button>}
+                  {own && teamId && <button type="button" className={`bd-icon ${d.team_id ? 'is-shared' : ''}`} onClick={() => share(d)} aria-pressed={Boolean(d.team_id)} aria-label={`${d.team_id ? 'Stop sharing' : 'Share'} ${d.title} with ${team.team.name}`} title={d.team_id ? `Shared with ${team.team.name}. Click to make it private.` : `Share with ${team.team.name}`}><UsersRound size={16} /></button>}
                   <button type="button" className="bd-icon" aria-label={`Schedule a call with ${d.title}`} title="Schedule a call and invite guests" onClick={() => setScheduleFor(d)} disabled={!cues.length}><CalendarPlus size={16} /></button>
                   <button type="button" className="bd-icon" aria-label={`Results for ${d.title}`} title="Votes and bookings from your calls" onClick={() => setResultsFor(d)}><BarChart3 size={16} /></button>
-                  <button type="button" className="bd-icon" aria-label={`Delete ${d.title}`} onClick={() => remove(d)}><Trash2 size={16} /></button>
+                  {own && <button type="button" className="bd-icon" aria-label={`Delete ${d.title}`} onClick={() => remove(d)}><Trash2 size={16} /></button>}
                 </div>
               </li>
             );
@@ -287,6 +339,7 @@ function Library() {
       {kitOpen && <BrandKitModal kit={kit} onSaved={setKit} onClose={() => setKitOpen(false)} />}
       {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
       {scheduleFor && <ScheduleModal deck={scheduleFor} onClose={() => setScheduleFor(null)} onScheduled={() => setCalls((n) => n + 1)} />}
+      {teamOpen && team && <TeamModal key={teamId || 'new'} data={team} onChange={onTeam} onClose={() => setTeamOpen(false)} />}
       {uploadOpen && <UploadDeckModal onClose={() => setUploadOpen(false)} onDone={(row) => navigate(`/demo/edit/${row.id}`)} onRemake={() => navigate('/demo/new?step=material')} />}
       {inviteOpen && <InviteModal status={inviteStatus} onClose={() => setInviteOpen(false)} />}
       {resultsFor && <ResultsModal deckId={resultsFor.id} title={resultsFor.prospect?.company || resultsFor.title} onClose={() => setResultsFor(null)} />}
@@ -984,6 +1037,7 @@ function Editor({ id: routeId, onCreated }) {
     }
     getDeck(id).then((d) => {
       if (!d) throw new Error('That presentation was not found');
+      if (d.owner_id && currentUser?.uid && d.owner_id !== currentUser.uid) throw new Error('This is a teammate’s presentation. Go back and choose Copy to make your own.');
       const loaded = { ...d, materialIds: d.prospect?.materialIds || [], prospect: { ...EMPTY_PROSPECT, ...d.prospect }, seller: { product: d.prospect?.product || '', website: d.prospect?.sellerWebsite || '', brandColors: d.prospect?.sellerColors || [], logo: d.prospect?.sellerLogo || '' } };
       // what the server holds, so a change that puts it back needs no save
       auto.baseline(deckFields(loaded, d.prospect?.extraText || '', currentUser));

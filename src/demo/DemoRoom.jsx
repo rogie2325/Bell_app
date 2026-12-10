@@ -1318,7 +1318,15 @@ export default function DemoRoom() {
   useEffect(() => {
     if (!deckId || !currentUser) return;
     getDeck(deckId)
-      .then((row) => { setHostRow(row); setStatus('idle'); })
+      .then((row) => {
+        // a teammate's deck carries its owner's name and photo; the person presenting is you
+        const c = row?.deck?.collab;
+        if (c && row.owner_id && row.owner_id !== currentUser.uid) {
+          row.deck = { ...row.deck, collab: { ...c, presenterName: currentUser.displayName || 'Presenter', presenterPhoto: currentUser.photoURL || null } };
+        }
+        setHostRow(row);
+        setStatus('idle');
+      })
       .catch((e) => { setError(e.message); setStatus('idle'); });
   }, [deckId, currentUser]);
 

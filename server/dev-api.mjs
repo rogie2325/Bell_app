@@ -6,6 +6,7 @@ import { handleInvites } from './invites.mjs';
 import { handleAssist, handleExtract, handleGenerate, handlePages, handlePlans } from './demo-ai.mjs';
 import { handleCrm } from './crm.mjs';
 import { handleCalendar } from './calendar.mjs';
+import { handleTeam } from './team.mjs';
 import { handleResearch } from './demo-research.mjs';
 import { handleBrand } from './brand.mjs';
 
@@ -22,6 +23,7 @@ const routes = {
   '/api/demo/extract': { handle: handleExtract, limit: 30 * 1024 * 1024 },
   '/api/demo/assist': { handle: handleAssist, limit: 256 * 1024 },
   '/api/demo/plans': { handle: handlePlans, limit: 128 * 1024 },
+  '/api/team': { handle: handleTeam, limit: 16 * 1024 },
   '/api/calendar': { handle: handleCalendar, limit: 16 * 1024 },
   '/api/demo/pages': { handle: handlePages, limit: 16 * 1024 },
   '/api/crm': { handle: handleCrm, limit: 8 * 1024 },

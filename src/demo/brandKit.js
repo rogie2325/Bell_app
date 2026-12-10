@@ -64,6 +64,11 @@ export async function loadBrandKit({ email } = {}) {
     const remote = data?.user?.user_metadata?.bell_brand;
     if (remote) { kit = clean(remote); cache(kit); }
   } catch { /* offline: keep the local copy */ }
+  // no brand of their own yet: the team's, when it shares one
+  if (!kit.website && !kit.logo) {
+    const shared = await postJson('/api/team', { action: 'get' }).then((t) => t.team?.brand).catch(() => null);
+    if (shared) { kit = clean(shared); cache(kit); }
+  }
   if (!kit.website) {
     const guess = websiteFromEmail(email);
     if (guess) kit = { ...kit, website: guess };

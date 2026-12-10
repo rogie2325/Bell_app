@@ -59,3 +59,36 @@
 }
 
 .sc-connect .bd-pill { justify-self: center; }
+
+/* Teams */
+.tm-form, .tm-people { display: grid; gap: 14px; }
+.tm-form > .bd-pill.primary { justify-self: end; }
+.tm-form p { margin: 0; line-height: 1.5; }
+.tm-person { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 8px 8px 10px; border-radius: 999px; background: var(--d-field); }
+.tm-person > span:not(.bd-avatar), .tm-inline > span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.tm-person strong, .tm-person em, .tm-inline strong, .tm-inline em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: 14px; }
+.tm-person em, .tm-inline em { font-size: 12.5px; color: var(--d-muted); }
+.tm-person .bd-avatar { flex: none; }
+.tm-person .confirm { background: var(--d-danger-strong); color: #fff; }
+.tm-person .bd-pill { background: var(--d-surface); flex: none; }
+.tm-inline { display: flex; align-items: flex-end; gap: 10px; }
+.tm-inline > label { flex: 1; min-width: 0; }
+.tm-inline > span { align-self: center; }
+.tm-inline .bd-pill { flex: none; }
+.tm-inline .bd-pill.danger:not(:disabled) { background: var(--d-danger-strong); color: #fff; }
+.tm-results { display: grid; gap: 4px; font-size: 13.5px; font-weight: 600; color: var(--d-green-strong); }
+.tm-results span { display: flex; align-items: center; gap: 6px; }
+.tm-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 24px; padding: 12px 14px 12px 22px; border-radius: 28px; background: var(--d-violet-soft); color: var(--d-ink); font-size: 15px; }
+.tm-banner > span { flex: 1; min-width: 180px; }
+.tm-scope { display: inline-flex; margin: 0 0 18px; }
+.tm-empty { margin: 8px 0 40px; color: var(--d-muted); }
+.bd-icon.is-shared { background: var(--d-violet-soft); color: var(--d-violet); }
+@media (max-width: 560px) { .tm-person .bd-pill { font-size: 0; gap: 0; padding: 0; width: 40px; justify-content: center; } }
+@media (max-width: 700px) {
+  /* the top bar has room for five round buttons; inviting people to Bell (owner only) waits for a wider screen */
+  .bd-page:not(.editor) .bd-header-actions .bd-wide-only { display: none; }
+  .bd-deck-actions { flex-wrap: wrap; }
+  .bd-deck-actions .bd-pill.primary { flex: 1 0 100%; justify-content: center; }
+  .bd-deck-actions .bd-pill.primary svg { display: inline; }
+  .bd-deck-actions .bd-pill:not(.primary) { flex: 1; justify-content: center; }
+}

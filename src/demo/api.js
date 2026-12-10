@@ -38,7 +38,7 @@ export const fileToBase64 = (file) => new Promise((resolve, reject) => {
 export async function listDecks() {
   const { data, error } = await supabase
     .from('demo_decks')
-    .select('id, title, template, prospect, updated_at, deck')
+    .select('id, title, template, prospect, updated_at, deck, owner_id, team_id')
     .order('updated_at', { ascending: false });
   if (error) throw error;
   return data;
@@ -64,6 +64,19 @@ export async function saveDeck(row) {
   const { data, error } = await query;
   if (error) throw error;
   return data;
+}
+
+// Share a presentation with your team, or (null) take it back.
+export async function shareDeck(id, teamId) {
+  const { error } = await supabase.from('demo_decks').update({ team_id: teamId }).eq('id', id);
+  if (error) throw error;
+}
+
+// Your own private copy of a presentation (a teammate's, or yours).
+export async function copyDeck(id) {
+  const from = await getDeck(id);
+  if (!from) throw new Error('That presentation is no longer shared');
+  return saveDeck({ title: `${from.title} (copy)`.slice(0, 120), template: from.template, prospect: { ...from.prospect, materialIds: [] }, deck: from.deck, brief: from.brief });
 }
 
 export async function deleteDeck(id) {
