@@ -2,10 +2,11 @@
 // One tab on screen at a time, and long lists turn pages, so nothing scrolls.
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronLeft, ChevronRight, Loader2, LogOut, Palette, Send, Settings, Shield, Trash2, UserRound, UsersRound, X } from 'lucide-react';
+import { Check, CreditCard, ChevronLeft, ChevronRight, Loader2, LogOut, Palette, Send, Settings, Shield, Trash2, UserRound, UsersRound, X } from 'lucide-react';
 import { postJson } from './api';
 import { cachedBrandKit } from './brandKit';
 import { isEmail, splitEmails } from './calendar';
+import PlanPanel from './PlanPanel';
 import { Avatar } from './ProfileModal';
 import './schedule.css';
 
@@ -13,10 +14,10 @@ const PAGE = 4;
 const ROLE = { owner: 'Owner', admin: 'Admin', member: 'Member' };
 const SENT = { email: 'invitation emailed', account: 'already on Bell, they will see it in their studio', failed: 'added, but the email could not be sent' };
 
-export default function TeamModal({ data, onChange, onClose }) {
+export default function TeamModal({ data, onChange, onClose, start = 'people', waiting = false }) {
   const { team, members = [], invites = [] } = data;
   const manage = team && team.role !== 'member';
-  const [tab, setTab] = useState('people');
+  const [tab, setTab] = useState(team?.billing && (start === 'plan' || team.plan === 'unpaid') ? 'plan' : 'people');
   const [page, setPage] = useState(0);
   const [name, setName] = useState(team?.name || '');
   const [emails, setEmails] = useState('');
@@ -55,14 +56,14 @@ export default function TeamModal({ data, onChange, onClose }) {
   const pages = Math.max(1, Math.ceil(people.length / PAGE));
   const at = Math.min(page, pages - 1);
   const free = team ? team.seats - members.length - invites.length : 0;
-  const TABS = [['people', 'People', UsersRound], ...(manage ? [['invite', 'Invite', Send], ['settings', 'Settings', Settings]] : [])];
+  const TABS = [['people', 'People', UsersRound], ...(manage ? [['invite', 'Invite', Send], ['settings', 'Settings', Settings]] : []), ...(team?.billing ? [['plan', 'Plan', CreditCard]] : [])];
 
   return createPortal(
     <div className="bd-modal-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="bd-modal sc-modal tm-modal" role="dialog" aria-modal="true" aria-label="Your team">
         <header>
           <span className="bd-modal-icon"><UsersRound size={16} /></span>
-          <div><strong>{team ? team.name : 'Start a team'}</strong><span className="bd-muted small">{team ? `${team.planName}, ${members.length} of ${team.seats} seats used` : 'Share presentations and your brand with the people you work with'}</span></div>
+          <div><strong>{team ? team.name : 'Start a team'}</strong><span className="bd-muted small">{team ? (team.plan === 'unpaid' ? 'Pick a plan to get going' : `${team.planName}, ${members.length} of ${team.seats} ${team.seats === 1 ? 'seat' : 'seats'} used`) : 'Share presentations and your brand with the people you work with'}</span></div>
           <button type="button" className="bd-icon" onClick={onClose} aria-label="Close"><X size={16} /></button>
         </header>
 
@@ -112,6 +113,8 @@ export default function TeamModal({ data, onChange, onClose }) {
                 </div>
               </div>
             )}
+
+            {tab === 'plan' && team.billing && <PlanPanel key={`${team.plan}-${team.seats}-${team.billing.status}`} team={team} members={members.length} waiting={waiting} onChanged={() => act('get')} />}
 
             {tab === 'invite' && (
               <form className="tm-form" noValidate onSubmit={(e) => { e.preventDefault(); invite(); }}>

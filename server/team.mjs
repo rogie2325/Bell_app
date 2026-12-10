@@ -9,12 +9,15 @@
 //     remove {userId} | leave | delete {name}
 import { createClient } from '@supabase/supabase-js';
 import { bearer, memberFromJwt, siteUrl } from './bell-token-core.mjs';
+import { billingReady } from './billing.mjs';
 import { PLANS } from './plans.mjs';
 
 const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const list = (v) => (v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-// Starting a team is for Bell's admins until plans can be paid for; BELL_TEAMS_OPEN=true opens it to everyone.
-const mayCreate = (email) => process.env.BELL_TEAMS_OPEN === 'true' || list(process.env.BELL_ADMIN_EMAILS).includes(email);
+// Once Stripe is connected anyone can start a team and pay for it. Until then it
+// is for Bell's admins, whose teams are on the free preview either way.
+const isAdmin = (email) => list(process.env.BELL_ADMIN_EMAILS).includes(email);
+const mayCreate = (email) => billingReady() || isAdmin(email);
 const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const text = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
@@ -36,14 +39,15 @@ async function view(db, me) {
   }
   const manage = mine.role !== 'member';
   const [team, members, invites] = await Promise.all([
-    db.from('teams').select('id, name, plan, seats, brand').eq('id', mine.team_id).single().then(need),
+    db.from('teams').select('id, name, plan, seats, brand, billing_status, paid_until').eq('id', mine.team_id).single().then(need),
     db.from('team_members').select('user_id, role, joined_at').eq('team_id', mine.team_id).order('joined_at').then(need),
     manage ? db.from('team_invites').select('id, email, role, created_at').eq('team_id', mine.team_id).order('created_at', { ascending: false }).then(need) : [],
   ]);
   const profiles = need(await db.from('profiles').select('id, display_name, photo_url').in('id', members.map((m) => m.user_id)));
   const who = new Map(profiles.map((p) => [p.id, p]));
   return {
-    team: { id: team.id, name: team.name, plan: team.plan, planName: PLANS[team.plan]?.name || team.plan, seats: team.seats, brand: team.brand, role: mine.role },
+    team: { id: team.id, name: team.name, plan: team.plan, planName: PLANS[team.plan]?.name || team.plan, seats: team.seats, brand: team.brand, role: mine.role,
+      billing: mine.role === 'owner' ? { ready: billingReady(), status: team.billing_status, until: team.paid_until } : null },
     members: members.map((m) => ({ id: m.user_id, role: m.role, me: m.user_id === me.id, name: who.get(m.user_id)?.display_name || 'Member', photo: who.get(m.user_id)?.photo_url || null })),
     invites: invites.map((i) => ({ id: i.id, email: i.email, role: i.role })),
   };
@@ -67,7 +71,7 @@ export async function handleTeam(body, headers, cfg) {
       const name = text(body.name, 80);
       if (!name) throw stop('Give your team a name');
       if (need(await db.from('team_members').select('team_id').eq('user_id', me.id).maybeSingle())) throw stop('You are already in a team');
-      const team = need(await db.from('teams').insert({ name, owner_id: me.id, plan: 'preview', seats: PLANS.preview.seats }).select('id').single());
+      const team = need(await db.from('teams').insert({ name, owner_id: me.id, ...(isAdmin(me.email.toLowerCase()) ? { plan: 'preview', seats: PLANS.preview.seats } : { plan: 'unpaid', seats: PLANS.unpaid.seats }) }).select('id').single());
       const joined = need(await db.rpc('team_join', { p_team: team.id, p_user: me.id, p_role: 'owner' }));
       if (joined !== 'ok') { await db.from('teams').delete().eq('id', team.id); throw stop('You are already in a team'); }
       return await done();
@@ -147,7 +151,8 @@ export async function handleTeam(body, headers, cfg) {
     }
     if (action === 'delete') {
       if (mine.role !== 'owner') throw stop('Only the owner can delete the team', 403);
-      const t = need(await db.from('teams').select('name').eq('id', team).single());
+      const t = need(await db.from('teams').select('name, billing_status').eq('id', team).single());
+      if (['active', 'trialing', 'past_due'].includes(t.billing_status)) throw stop('Cancel the plan first, so you are not charged for a team that is gone.', 409);
       if (text(body.name, 80) !== t.name) throw stop('Type the team’s name to confirm');
       need(await db.from('teams').delete().eq('id', team));
       return await done();

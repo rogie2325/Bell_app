@@ -7,6 +7,8 @@ import { handleAssist, handleExtract, handleGenerate, handlePages, handlePlans }
 import { handleCrm } from './crm.mjs';
 import { handleCalendar } from './calendar.mjs';
 import { handleTeam } from './team.mjs';
+import { handleBilling, handleStripeWebhook } from './billing.mjs';
+import { handleNotes } from './notetakers.mjs';
 import { handleResearch } from './demo-research.mjs';
 import { handleBrand } from './brand.mjs';
 
@@ -23,6 +25,8 @@ const routes = {
   '/api/demo/extract': { handle: handleExtract, limit: 30 * 1024 * 1024 },
   '/api/demo/assist': { handle: handleAssist, limit: 256 * 1024 },
   '/api/demo/plans': { handle: handlePlans, limit: 128 * 1024 },
+  '/api/notes': { handle: handleNotes, limit: 8 * 1024 },
+  '/api/billing': { handle: handleBilling, limit: 8 * 1024 },
   '/api/team': { handle: handleTeam, limit: 16 * 1024 },
   '/api/calendar': { handle: handleCalendar, limit: 16 * 1024 },
   '/api/demo/pages': { handle: handlePages, limit: 16 * 1024 },
@@ -50,6 +54,14 @@ const readJson = (req, limit) => new Promise((resolve) => {
 });
 
 http.createServer(async (req, res) => {
+  if (req.method === 'POST' && req.url === '/api/stripe-webhook') {
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const [code, out] = await handleStripeWebhook(Buffer.concat(chunks), req.headers['stripe-signature'], cfg).catch((e) => { console.error(e); return [500, {}]; });
+    res.writeHead(code, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(out));
+    return;
+  }
   let status = 404;
   let body = { error: 'Not found' };
   const route = req.method === 'POST' && routes[req.url];

@@ -92,3 +92,42 @@
   .bd-deck-actions .bd-pill.primary svg { display: inline; }
   .bd-deck-actions .bd-pill:not(.primary) { flex: 1; justify-content: center; }
 }
+
+/* Note taker import */
+.nt-search { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px; border-radius: 999px; background: var(--d-field); color: var(--d-muted); }
+.nt-search:focus-within { box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.22); }
+.nt-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: var(--d-ink); }
+.nt-list { display: grid; align-content: start; gap: 8px; min-height: 120px; }
+.nt-meeting { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 18px 10px 20px; border: 0; border-radius: 999px; cursor: pointer; text-align: left; font: inherit; font-size: 14px; font-weight: 600; color: var(--d-violet); background: var(--d-field); }
+.nt-meeting:hover:not(:disabled), .nt-meeting:focus-visible { background: var(--d-violet-soft); outline: none; }
+.nt-meeting:disabled { cursor: default; opacity: 0.75; }
+.nt-meeting > span { flex: 1; min-width: 0; display: grid; gap: 1px; color: var(--d-ink); }
+.nt-meeting strong, .nt-meeting em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; }
+.nt-meeting em { font-size: 12.5px; font-weight: 500; color: var(--d-muted); }
+
+/* Plans */
+.pl-list { display: grid; gap: 8px; }
+.pl-plan { border-radius: 26px; background: var(--d-field); transition: box-shadow 0.2s, background 0.2s; }
+.pl-plan.on { background: var(--d-violet-soft); box-shadow: 0 0 0 2px var(--d-violet); }
+.pl-plan > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 20px; border: 0; background: transparent; cursor: pointer; text-align: left; font: inherit; color: var(--d-ink); border-radius: inherit; }
+.pl-plan > button:focus-visible { outline: 3px solid rgba(124, 58, 237, 0.5); }
+.pl-plan > button > span { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; align-items: baseline; }
+.pl-plan strong { font-size: 16px; }
+.pl-plan em { font-style: normal; font-size: 13px; color: var(--d-ink-2); }
+.pl-plan span > small { grid-column: 1 / -1; font-size: 13px; color: var(--d-muted); }
+.pl-plan b { display: grid; justify-items: end; font-size: 19px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pl-plan b small { font-size: 11.5px; font-weight: 500; letter-spacing: 0; color: var(--d-muted); }
+.pl-seats { display: flex; align-items: center; gap: 8px; padding: 0 14px 12px 20px; font-size: 14px; font-weight: 600; }
+.pl-seats > span { flex: 1; min-width: 0; }
+.pl-seats small { display: block; font-weight: 500; color: var(--d-muted); }
+.pl-seats output { min-width: 26px; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+.pl-seats .bd-icon { background: var(--d-surface); }
+.tm-form a { color: var(--d-violet); font-weight: 600; }
+@media (max-width: 560px) {
+  .tm-modal .bd-proftabs { display: flex; width: 100%; box-sizing: border-box; }
+  .tm-modal .bd-proftabs button { flex: 1 1 auto; justify-content: center; min-width: 0; padding: 0 6px; font-size: 14px; }
+  .tm-modal .bd-proftabs button svg { display: none; }
+}
+@media (max-width: 900px) {
+  .bd-prospect-actions > .bd-pill.bd-notes-btn { flex: 0 0 44px; width: 44px; min-width: 44px; padding: 0; }
+}

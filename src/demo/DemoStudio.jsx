@@ -21,6 +21,7 @@ import {
 import { SlidePlayer, SlideThumb } from '../slides/SlidePlayer';
 import { cleanMode, pickable, suggestMode } from '../presentation/modes';
 import { deriveTheme, themeVars } from '../presentation/theme';
+import NotesPicker from './NotesPicker';
 import OnboardingGuide from './OnboardingGuide';
 import ScheduleModal from './ScheduleModal';
 import TeamModal from './TeamModal';
@@ -159,7 +160,28 @@ function Library() {
   const [uploadOpen, setUploadOpen] = useState(false);
   // the team, if there is one: whose presentations to show, and who runs it
   const [team, setTeam] = useState(null);
-  const [teamOpen, setTeamOpen] = useState(false);
+  // back from Stripe's page (?team=plan): open on the plan, and wait for the
+  // payment to be confirmed rather than trusting the address
+  const [fromStripe] = useState(() => { const q = new URLSearchParams(window.location.search); return q.get('team') === 'plan' ? { paid: q.get('paid') === '1' } : null; });
+  const [teamOpen, setTeamOpen] = useState(Boolean(fromStripe));
+  const [waiting, setWaiting] = useState(Boolean(fromStripe?.paid));
+  useEffect(() => {
+    if (!fromStripe) return undefined;
+    navigate('/demo', { replace: true });
+    if (!fromStripe.paid) return undefined;
+    let live = true;
+    let tries = 0;
+    const look = async () => {
+      const t = await postJson('/api/team', { action: 'get' }).catch(() => null);
+      if (!live) return;
+      const on = ['active', 'trialing'].includes(t?.team?.billing?.status);
+      if (t && on) setTeam(t);
+      tries += 1;
+      if (on || tries > 20) setWaiting(false); else setTimeout(look, 1500);
+    };
+    look();
+    return () => { live = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [scope, setScope] = useState('mine');
   useEffect(() => {
     let alive = true;
@@ -339,7 +361,7 @@ function Library() {
       {kitOpen && <BrandKitModal kit={kit} onSaved={setKit} onClose={() => setKitOpen(false)} />}
       {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
       {scheduleFor && <ScheduleModal deck={scheduleFor} onClose={() => setScheduleFor(null)} onScheduled={() => setCalls((n) => n + 1)} />}
-      {teamOpen && team && <TeamModal key={teamId || 'new'} data={team} onChange={onTeam} onClose={() => setTeamOpen(false)} />}
+      {teamOpen && team && <TeamModal key={teamId || 'new'} data={team} start={fromStripe ? 'plan' : 'people'} waiting={waiting} onChange={onTeam} onClose={() => setTeamOpen(false)} />}
       {uploadOpen && <UploadDeckModal onClose={() => setUploadOpen(false)} onDone={(row) => navigate(`/demo/edit/${row.id}`)} onRemake={() => navigate('/demo/new?step=material')} />}
       {inviteOpen && <InviteModal status={inviteStatus} onClose={() => setInviteOpen(false)} />}
       {resultsFor && <ResultsModal deckId={resultsFor.id} title={resultsFor.prospect?.company || resultsFor.title} onClose={() => setResultsFor(null)} />}
@@ -937,6 +959,7 @@ function Editor({ id: routeId, onCreated }) {
   }, [auto]);
   useEffect(() => { setPiece(null); setLastPiece(null); setPicks([]); }, [selected]);
   const [crmOpen, setCrmOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
   const [researchHint, setResearchHint] = useState(false);
   const [prospectTab, setProspectTab] = useState('who');
@@ -1285,6 +1308,18 @@ function Editor({ id: routeId, onCreated }) {
     touch();
     if (merged.company || merged.website) runResearch(merged);
   };
+  // notes of an earlier call: only empty fields are filled, and what was said is added under Notes
+  const applyNotes = (p, label) => {
+    const now = rowRef.current?.prospect || {};
+    const has = (k) => Boolean(String(now[k] || '').trim());
+    const fill = Object.fromEntries(Object.entries(p).filter(([k, v]) => v && !has(k)));
+    if (p.notes && has('notes')) fill.notes = `${now.notes.trim()}\n${p.notes}`.slice(0, 4000);
+    setRow((r) => ({ ...r, prospect: { ...r.prospect, ...fill } }));
+    setResearch({ status: 'idle', error: '', sources: [], filled: Object.keys(fill) });
+    setImportedFrom(label);
+    setNotesOpen(false);
+    touch();
+  };
   const fetchSellerBrand = async (website) => {
     if (!website?.trim()) return;
     setSellerBrand({ status: 'busy', error: '' });
@@ -1409,6 +1444,7 @@ function Editor({ id: routeId, onCreated }) {
                 {stepIdx === 1 && (
               <div className="bd-crm-anchor bd-prospect-actions">
                 <button type="button" className="bd-pill small bd-crm-btn" onClick={() => setCrmOpen((o) => !o)} aria-label="Import from CRM"><CrmLogoStack size={24} /> <span className="bd-lbl-long">Import from CRM</span><span className="bd-lbl-short">Import</span></button>
+                <button type="button" className="bd-pill small bd-notes-btn" onClick={() => setNotesOpen(true)} aria-label="Import meeting notes" title="Bring in an earlier call from Fireflies, Fathom or Granola"><NotebookPen size={15} /> <span className="bd-lbl-long">Import notes</span></button>
                 {/* one tap: AI researches the company or website and fills the rest */}
                 <button type="button" className="bd-pill small primary bd-fill-ai" disabled={research.status === 'busy'}
                   title="Type a company or website, then let AI fill in the rest"
@@ -1416,6 +1452,7 @@ function Editor({ id: routeId, onCreated }) {
                   {research.status === 'busy' ? <Loader2 size={15} className="bd-spin" /> : <Sparkles size={15} />}
                   {research.status === 'busy' ? 'Filling' : research.status === 'done' ? 'Fill again' : 'Fill with AI'}
                 </button>
+                {notesOpen && <NotesPicker onClose={() => setNotesOpen(false)} onPick={applyNotes} />}
                 {crmOpen && (
                   <CrmPicker onClose={() => { setCrmOpen(false); refreshCrm(); }} onPick={applyCrm} />
                 )}
