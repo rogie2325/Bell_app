@@ -47,13 +47,30 @@ function verifyInvite(secret, room, invite) {
 // ---------- rooms: "<slug>-<5 random>-h<12 char tag>" ----------
 const HOST_TAG = /^(.{1,48})-h([A-Za-z0-9_-]{12})$/;
 const hostTag = (secret, userId, base) => createHmac('sha256', secret).update(`host.${userId}.${base}`).digest('base64url').slice(0, 12);
-const ownsRoom = (secret, userId, roomName) => {
+export const ownsRoom = (secret, userId, roomName) => {
   const m = HOST_TAG.exec(roomName);
   if (!m || !secret || !userId) return false;
   const a = Buffer.from(m[2]);
   const b = Buffer.from(hostTag(secret, userId, m[1]));
   return a.length === b.length && timingSafeEqual(a, b);
 };
+
+// A readable room name with a tag only its host can use.
+export function makeRoomName(secret, userId, title) {
+  const slug = String(title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'demo';
+  const base = `${slug}-${crypto.randomUUID().replace(/-/g, '').slice(0, 5)}`;
+  return `${base}-h${hostTag(secret, userId, base)}`;
+}
+// The signed part of a guest link, good until `exp` (seconds).
+export const guestInvite = (secret, roomName, exp) => `${exp}.${sign(secret, roomName, exp)}`;
+
+// Where links in messages point: the fixed address, or the site the member is on.
+export function siteUrl(headers) {
+  const fixed = (process.env.BELL_SITE_URL || '').replace(/\/$/, '');
+  if (/^https?:\/\//.test(fixed)) return fixed;
+  const origin = headers?.origin || '';
+  return /^https?:\/\/[^\s/]+$/.test(origin) ? origin : 'https://bell-live.app';
+}
 
 export async function memberFromJwt(cfg, jwt) {
   if (!jwt || !cfg.supabaseUrl || !cfg.supabaseKey) return null;
@@ -136,7 +153,7 @@ export async function handleInvite(body, headers, cfg) {
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
   if (!ownsRoom(cfg.inviteSecret, member.user.id, roomName)) return [403, { error: 'Only the person who started this call can share its guest link.' }];
   const exp = Math.floor(Date.now() / 1000) + INVITE_TTL_S;
-  return [200, { invite: `${exp}.${sign(cfg.inviteSecret, roomName, exp)}`, expiresAt: exp }];
+  return [200, { invite: guestInvite(cfg.inviteSecret, roomName, exp), expiresAt: exp }];
 }
 
 // A new call for the signed-in member: a readable name with a tag only they can use.
@@ -145,7 +162,5 @@ export async function handleRoom(body, headers, cfg) {
   const member = await memberFromJwt(cfg, bearer(headers));
   if (!member) return [401, { error: 'Sign in required' }];
   if (!member.profile?.age_confirmed_at) return [403, { error: 'Bell is for people 18 and over' }];
-  const slug = String(body?.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'demo';
-  const base = `${slug}-${crypto.randomUUID().replace(/-/g, '').slice(0, 5)}`;
-  return [200, { roomName: `${base}-h${hostTag(cfg.inviteSecret, member.user.id, base)}` }];
+  return [200, { roomName: makeRoomName(cfg.inviteSecret, member.user.id, body?.title) }];
 }

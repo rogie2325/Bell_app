@@ -429,7 +429,7 @@ function Booking({ T, cue, L, extra, frame }) {
       <div {...P.attrs} style={{ position: 'absolute', left: 960, top: 20, width: 740, height: H - 40, borderRadius: Math.max(P.rad, 12), background: bg, color: ink, opacity: t, translate: `0px ${(1 - t) * 40}px`, boxShadow: T.dark ? `inset 0 0 0 1.5px ${rgba(T.ink, 0.15)}` : '0 30px 80px rgba(0, 0, 0, 0.1)' }}>
         <div style={{ position: 'absolute', left: 48, top: 40, display: 'flex', alignItems: 'center', gap: 14, fontFamily: T.body, fontSize: 28, fontWeight: 600 }}>
           <Icon id="CalendarCheck" size={30} color={ink} /> Pick a time
-          <span style={{ padding: '6px 16px', borderRadius: T.pill, background: rgba(ac, 0.18), fontSize: 20, fontWeight: 600 }}>{extra?.length || 30} min</span>
+          <span style={{ padding: '6px 16px', borderRadius: T.pill, background: rgba(ac, 0.18), fontSize: 20, fontWeight: 600 }}>{extra?.length || 30} min{extra?.zone ? `, ${extra.zone}` : ''}</span>
         </div>
         {shown.map((s, i) => {
           // in a call the slot the guest picked lights up; elsewhere the first slot plays a demo pick

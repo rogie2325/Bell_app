@@ -3,7 +3,7 @@
 // drawn on the fixed CANVAS (see layout.js), which is fitted into the safe
 // area. In a call the safe area stops above the camera tile, guests and dock.
 import React, { useId } from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Img, useCurrentFrame, useVideoConfig } from 'remotion';
 import * as Decode from './templates/DecodeTemplate';
 import * as Editorial from './templates/EditorialTemplate';
 import * as Voice from './templates/VoiceTemplate';
@@ -18,6 +18,7 @@ import { lookKit } from './templates/helpers';
 import { variantOf } from '../presentation/variants';
 import { CallChrome } from './CallChrome';
 import { INTER } from './fonts';
+import { ease } from './motion';
 import { CALL_BOX, CANVAS } from './layout';
 
 // One Figma template per mode (see presentation/modes.js).
@@ -68,6 +69,21 @@ export function ModeSlide({ cue, mode = 'analytics', theme = null, collab = null
   const T = themeFor(mode, kind, index);
   // scopes this slide's hand edits (moved, resized, hidden pieces) to this slide only
   const scope = useId().replace(/[^a-zA-Z0-9]/g, '');
+  if (variant === 'page' && cue.extra?.page) {
+    // an uploaded slide, exactly as designed: as large as the free area allows
+    const ratio = cue.extra.ratio || 16 / 9;
+    const free = layout === 'call' ? box : { x: 0, y: 0, w: width, h: height };
+    const w = Math.min(free.w, free.h * ratio);
+    const h = w / ratio;
+    return (
+      <AbsoluteFill data-scope={scope} style={{ background: layout === 'call' ? '#eceef6' : '#ffffff', overflow: 'hidden', fontFamily: INTER }}>
+        <div data-variant="page" style={{ position: 'absolute', left: free.x + (free.w - w) / 2, top: free.y + (free.h - h) / 2, width: w, height: h, opacity: ease(frame, 0, 12), borderRadius: layout === 'call' ? 22 : 0, overflow: 'hidden', background: '#ffffff', boxShadow: layout === 'call' ? '0 24px 70px rgba(18, 20, 42, 0.16)' : 'none' }}>
+          <Img src={cue.extra.page} alt={cue.title || 'Slide'} style={{ width: '100%', height: '100%', display: 'block' }} />
+        </div>
+        {chrome && <CallChrome tk={{ dark: false }} theme={colors} chrome={chrome} width={width} height={height} frame={frame} />}
+      </AbsoluteFill>
+    );
+  }
   return (
     <AbsoluteFill data-scope={scope} style={{ fontFamily: INTER, fontWeight: 400, fontSize: 16, fontStyle: 'normal', lineHeight: 'normal', letterSpacing: 'normal', textAlign: 'left', textTransform: 'none', whiteSpace: 'normal', overflow: 'hidden' }}>
       <L.Background colors={colors} width={width} height={height} frame={frame} kind={cue ? visualKind(cue) : 'title'} index={index} total={total} />

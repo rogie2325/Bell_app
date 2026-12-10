@@ -10,6 +10,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { useDataChannel, useRoomContext } from '@livekit/components-react';
 import { RoomEvent } from 'livekit-client';
 import { Bell, CalendarCheck, Check, CircleHelp, Focus, Heart, Laugh, PartyPopper, ThumbsUp, Wand2 } from 'lucide-react';
+import { isEmail } from './calendar';
+import './schedule.css';
 import { onRing, ringLocal, ringRemote } from '../slides/bell/ring';
 import { EASE, gsap, reduced, useGSAP } from './motion';
 import { recordResult } from './api';
@@ -53,7 +55,7 @@ function unionRect(els, base) {
   return { x: l - base.left, y: t - base.top, w: r - l, h: b - t };
 }
 
-export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onSlot, hasBell = false }) {
+export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onSlot, hasBell = false, canInvite = false, onInvite }) {
   const layerRef = useRef(null);
   const room = useRoomContext();
   const cueRef = useRef({ cueIndex, cue });
@@ -68,6 +70,8 @@ export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onS
   const [targets, setTargets] = useState([]); // vote and slot boxes on screen
   const [floats, setFloats] = useState([]);
   const [toast, setToast] = useState(null);
+  const [mail, setMail] = useState(null); // guest: where the invitation for a picked time goes
+  const asked = useRef(new Set()); // presenter: one invitation per person and slide
   const votesRef = useRef({}); // presenter: cue -> { voterId: { choice, name } }
   const slotsRef = useRef({}); // presenter: cue -> slot
   const lastReact = useRef(new Map());
@@ -113,6 +117,18 @@ export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onS
       if (Date.now() - last < 400) return;
       lastReact.current.set(from.identity, Date.now());
       addFloat(d.i, isHost ? firstName(from.name) : '');
+    } else if (d.t === 'M' && isHost && !host && onInvite && Number.isInteger(d.cue) && d.cue === now && Number.isInteger(d.slot)) {
+      // a guest picked a time and says where to send the invitation
+      const key = `${from.identity}:${d.cue}`;
+      const email = typeof d.email === 'string' ? d.email.trim().slice(0, 200) : '';
+      const back = (ok, error = '') => send(enc({ t: 'C', ok, error }), { reliable: true, topic: TOPIC, destinationIdentities: [from.identity] }).catch(() => {});
+      if (asked.current.has(key) || asked.current.size >= 20) { back(false, 'An invitation was already sent for this call.'); return; }
+      asked.current.add(key);
+      onInvite({ cue: cueRef.current.cue, slot: d.slot, email })
+        .then(() => { back(true); say(`Invitation sent to ${email}`, CalendarCheck); })
+        .catch((e) => { asked.current.delete(key); back(false, e.message); say(`Invitation not sent: ${e.message}`); });
+    } else if (d.t === 'C' && !isHost && host) {
+      setMail((m) => (m ? { ...m, status: d.ok ? 'sent' : 'typing', error: d.ok ? '' : String(d.error || 'That did not go through. Try again.').slice(0, 160) } : m));
     } else if (d.t === 'G') {
       // someone rang the bell: up to four rings a second from each person
       const last = lastRing.current.get(from.identity) || 0;
@@ -328,6 +344,7 @@ export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onS
   const book = (i) => {
     setPending((p) => ({ ...p, [cueIndex]: i }));
     publish({ t: 'K', cue: cueIndex, slot: i });
+    if (canInvite) setMail((m) => ({ cue: cueIndex, slot: i, label: labelOf('slot', i), email: m?.email || '', status: 'typing', error: '' }));
   };
   const react = (id) => {
     const last = lastReact.current.get('me') || 0;
@@ -398,6 +415,33 @@ export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onS
         <div className="lv-react" role="toolbar" aria-label="Send a reaction">
           {REACTIONS.map((r) => <button type="button" key={r.id} onClick={() => react(r.id)} title={r.label} aria-label={r.label} style={{ '--c': r.color }}><r.Icon size={17} /></button>)}
         </div>
+      )}
+
+      {!isHost && mail && mail.cue === cueIndex && (
+        <form className="lv-mail" aria-label="Calendar invitation" onSubmit={(e) => {
+          e.preventDefault();
+          if (!isEmail(mail.email.trim())) { setMail({ ...mail, error: "That doesn't look like an email address." }); return; }
+          const hosts = [...room.remoteParticipants.values()].filter(isMember).map((p) => p.identity);
+          // only the presenter gets the address, never the other guests
+          if (!hosts.length) { setMail({ ...mail, error: 'The presenter is not connected right now.' }); return; }
+          setMail({ ...mail, status: 'sending', error: '' });
+          send(enc({ t: 'M', cue: mail.cue, slot: mail.slot, email: mail.email.trim() }), { reliable: true, topic: TOPIC, destinationIdentities: hosts })
+            .catch(() => setMail((m) => ({ ...m, status: 'typing', error: 'That did not go through. Try again.' })));
+        }}>
+          {mail.status === 'sent' ? (
+            <><strong>Invitation on its way</strong><span>Check {mail.email} for {mail.label}.</span><button type="button" onClick={() => setMail(null)}>Done</button></>
+          ) : (
+            <>
+              <strong>{mail.label ? `${mail.label} it is. ` : ''}Where should the invite go?</strong>
+              <span>
+                <input type="email" value={mail.email} onChange={(e) => setMail({ ...mail, email: e.target.value, error: '' })} placeholder="you@company.com" aria-label="Your email" autoComplete="email" maxLength={200} autoFocus />
+                <button type="submit" disabled={mail.status === 'sending'}>{mail.status === 'sending' ? 'Sending' : 'Send invite'}</button>
+              </span>
+              {mail.error && <span className="no" role="alert">{mail.error}</span>}
+              <button type="button" className="quiet" onClick={() => setMail(null)}>No thanks</button>
+            </>
+          )}
+        </form>
       )}
 
       {toast && <div className="lv-toast" key={toast.key}>{toast.Icon && <toast.Icon size={15} />}{toast.text}</div>}

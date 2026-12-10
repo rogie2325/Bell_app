@@ -27,6 +27,7 @@
     "livekit-client": "^2.15.8",
     "livekit-server-sdk": "^2.13.3",
     "lucide-react": "^0.544.0",
+    "pdfjs-dist": "^6.1.200",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-router-dom": "^7.9.5",

@@ -14,7 +14,7 @@
 // list of who may invite), BELL_SITE_URL (where invite links land; defaults to
 // the request's origin), BELL_INVITES_PER_DAY (default 60).
 import { createClient } from '@supabase/supabase-js';
-import { bearer, memberFromJwt } from './bell-token-core.mjs';
+import { bearer, memberFromJwt, siteUrl } from './bell-token-core.mjs';
 
 const MAX_PER_SEND = 20;
 const perDay = () => Math.max(1, Number(process.env.BELL_INVITES_PER_DAY) || 60);
@@ -23,13 +23,6 @@ const adminEmails = () => (process.env.BELL_ADMIN_EMAILS || '').split(',').map((
 const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/;
 
 const fail = (status, error) => [status, { error }];
-
-function siteUrl(headers) {
-  const fixed = (process.env.BELL_SITE_URL || '').replace(/\/$/, '');
-  if (/^https?:\/\//.test(fixed)) return fixed;
-  const origin = headers?.origin || '';
-  return /^https?:\/\/[^\s/]+$/.test(origin) ? origin : 'https://bell-live.app';
-}
 
 function adminClient(cfg) {
   return createClient(cfg.supabaseUrl, serviceKey(), { auth: { persistSession: false, autoRefreshToken: false } });

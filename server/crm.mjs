@@ -2,51 +2,11 @@
 // Each Bell member connects their own CRM in Nango's Connect UI. The connect
 // session is tagged with the member's id on the server, so a member can only
 // ever list and read their own connections.
-//
-// Env: NANGO_SECRET_KEY (required), NANGO_HOST (optional, default https://api.nango.dev)
 import { bearer, memberFromJwt } from './bell-token-core.mjs';
+import { nangoFor, nangoReady } from './nango.mjs';
 
-const HOST = () => (process.env.NANGO_HOST || 'https://api.nango.dev').replace(/\/$/, '');
-const SECRET = () => process.env.NANGO_SECRET_KEY || '';
-const SUPPORTED = ['hubspot', 'salesforce'];
-
-async function nango(path, { method = 'GET', body, connection } = {}) {
-  const res = await fetch(`${HOST()}${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${SECRET()}`,
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-      ...(connection ? { 'Connection-Id': connection.connectionId, 'Provider-Config-Key': connection.providerConfigKey } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (res.status === 401) throw Object.assign(new Error('Your CRM connection has expired. Connect it again.'), { status: 502 });
-  if (res.status === 429) throw Object.assign(new Error('Your CRM is busy right now. Try again in a minute.'), { status: 429 });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    console.error(`Nango ${method} ${path} -> ${res.status}: ${text.slice(0, 300)}`);
-    throw Object.assign(new Error('Your CRM did not answer. Try again in a minute.'), { status: 502 });
-  }
-  return res.status === 204 ? {} : res.json();
-}
-
-const proxy = (connection, path, opts = {}) => nango(`/proxy${path}`, { ...opts, connection });
-
-// ---------- connections ----------
-
-async function listConnections(userId) {
-  const data = await nango(`/connections?tags[end_user_id]=${encodeURIComponent(userId)}`);
-  return (data.connections || [])
-    .filter((c) => SUPPORTED.includes(c.provider) && c.tags?.end_user_id === userId)
-    .map((c) => ({ provider: c.provider, providerConfigKey: c.provider_config_key, connectionId: c.connection_id }));
-}
-
-async function supportedIntegrationKeys() {
-  // Only offer CRMs that are set up in this Nango environment.
-  const data = await nango('/integrations');
-  const list = data.data || data.integrations || data.configs || [];
-  return list.filter((i) => SUPPORTED.includes(i.provider)).map((i) => i.unique_key || i.uniqueKey || i.id).filter(Boolean);
-}
+const crm = nangoFor('CRM', ['hubspot', 'salesforce']);
+const { proxy } = crm;
 
 // ---------- provider adapters ----------
 
@@ -151,30 +111,23 @@ export async function handleCrm(body, headers, cfg) {
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
   const userId = member.user.id;
 
-  if (!SECRET()) {
+  if (!nangoReady()) {
     return body?.action === 'status'
       ? [200, { configured: false, connections: [] }]
       : [503, { error: "CRM import isn't set up yet. Type your prospect's details for now." }];
   }
 
   try {
-    if (body?.action === 'status') return [200, { configured: true, connections: await listConnections(userId) }];
+    if (body?.action === 'status') return [200, { configured: true, connections: await crm.connections(userId) }];
 
     if (body?.action === 'session') {
-      const allowed = await supportedIntegrationKeys();
+      const allowed = await crm.keys();
       if (!allowed.length) return [409, { error: "CRM import isn't set up yet. Type your prospect's details for now." }];
-      const data = await nango('/connect/sessions', {
-        method: 'POST',
-        body: {
-          tags: { end_user_id: userId, ...(member.user.email ? { end_user_email: member.user.email } : {}) },
-          allowed_integrations: allowed,
-        },
-      });
-      return [200, { token: data.data?.token }];
+      return [200, { token: await crm.session(member.user, allowed) }];
     }
 
     // everything below acts on this member's own connections
-    const conns = await listConnections(userId);
+    const conns = await crm.connections(userId);
 
     if (body?.action === 'lookup') {
       const query = typeof body.query === 'string' ? body.query.trim().slice(0, 100) : '';
@@ -205,7 +158,7 @@ export async function handleCrm(body, headers, cfg) {
       return [200, { provider: conn.provider, prospect }];
     }
     if (body?.action === 'disconnect') {
-      await nango(`/connections/${encodeURIComponent(conn.connectionId)}?provider_config_key=${encodeURIComponent(conn.providerConfigKey)}`, { method: 'DELETE' });
+      await crm.disconnect(conn);
       return [200, { ok: true }];
     }
     return [400, { error: 'Something went wrong. Try again.' }];

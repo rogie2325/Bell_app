@@ -9,6 +9,8 @@ export const VARIANTS = {
     { id: 'default', label: 'Template' },
     { id: 'statement', label: 'Statement' },
     { id: 'quote', label: 'Quote' },
+    // a page of an uploaded presentation; it comes with the upload, so it is never offered as a style
+    { id: 'page', label: 'Uploaded slide', own: true },
   ],
   stat: [
     { id: 'default', label: 'Template' },
@@ -94,6 +96,10 @@ export function cleanExtra(x) {
     const s = x.slots.map((v) => str(v, 20)).filter((v) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)).slice(0, 3);
     if (s.length) out.slots = s;
   }
+  if (/^https:\/\/[^\s"'<>]{1,490}$/.test(x.page || '')) out.page = x.page;
+  const ratio = num(x.ratio, 0.4, 3);
+  if (ratio !== null && out.page) out.ratio = ratio;
+  if (/^[A-Z][A-Za-z0-9+:-]{1,7}$/.test(x.zone || '')) out.zone = x.zone;
   const scene = oneOf(x.scene, SCENE_IDS);
   if (scene) out.scene = scene;
   const length = oneOf(Number(x.length), MEETING_LENGTHS);

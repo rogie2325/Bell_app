@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  CalendarPlus,
   Bell,
   ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, CircleHelp, CloudCheck, CloudOff, CloudUpload, Contact, FileText, FileUp, Layers,
   LayoutTemplate, Loader2, Package, Play, Plus, Presentation, Rocket, Search, Sparkles, Trash2,
@@ -20,6 +21,9 @@ import { SlidePlayer, SlideThumb } from '../slides/SlidePlayer';
 import { cleanMode, pickable, suggestMode } from '../presentation/modes';
 import { deriveTheme, themeVars } from '../presentation/theme';
 import OnboardingGuide from './OnboardingGuide';
+import ScheduleModal from './ScheduleModal';
+import UpcomingCalls from './UpcomingCalls';
+import UploadDeckModal from './UploadDeckModal';
 import { useFirstRun } from './firstRun';
 import BellLogo from './BellLogo';
 import ThemeToggle from './ThemeToggle';
@@ -148,6 +152,9 @@ function Library() {
     return () => { alive = false; };
   }, []);
   const [resultsFor, setResultsFor] = useState(null);
+  const [scheduleFor, setScheduleFor] = useState(null);
+  const [calls, setCalls] = useState(0); // goes up when a call is scheduled, so the list reloads
+  const [uploadOpen, setUploadOpen] = useState(false);
   // the guide can open on a given slide (the "Present live" tile opens it on presenting)
   const [guideAt, setGuideAt] = useState('');
   const openGuide = (at = '') => { setGuideAt(at); firstRun.reopen(); };
@@ -196,10 +203,15 @@ function Library() {
         </div>
       </header>
 
-      <section className="bd-hero">
-        <h1>Your demo presentations</h1>
-        <p>One deck per prospect. Present it live with animated slides while you talk.</p>
+      <section className="bd-hero has-actions">
+        <div>
+          <h1>Your demo presentations</h1>
+          <p>One deck per prospect. Present it live with animated slides while you talk.</p>
+        </div>
+        <button type="button" className="bd-pill" onClick={() => setUploadOpen(true)}><FileUp size={17} /> Upload a presentation</button>
       </section>
+
+      {decks && <UpcomingCalls version={calls} decks={decks} onOpen={(c) => navigate(`/demo/room/${encodeURIComponent(c.room)}?deck=${c.deckId}`)} />}
 
       {/* what is still left to set up; gone once all three are done */}
       {decks && (() => {
@@ -262,6 +274,7 @@ function Library() {
                 <div className="bd-deck-actions">
                   <button type="button" className="bd-pill small primary" onClick={() => start(d)}><Play size={15} /> Start demo</button>
                   <button type="button" className="bd-pill small" onClick={() => navigate(`/demo/edit/${d.id}`)}>Edit</button>
+                  <button type="button" className="bd-icon" aria-label={`Schedule a call with ${d.title}`} title="Schedule a call and invite guests" onClick={() => setScheduleFor(d)} disabled={!cues.length}><CalendarPlus size={16} /></button>
                   <button type="button" className="bd-icon" aria-label={`Results for ${d.title}`} title="Votes and bookings from your calls" onClick={() => setResultsFor(d)}><BarChart3 size={16} /></button>
                   <button type="button" className="bd-icon" aria-label={`Delete ${d.title}`} onClick={() => remove(d)}><Trash2 size={16} /></button>
                 </div>
@@ -273,6 +286,8 @@ function Library() {
 
       {kitOpen && <BrandKitModal kit={kit} onSaved={setKit} onClose={() => setKitOpen(false)} />}
       {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
+      {scheduleFor && <ScheduleModal deck={scheduleFor} onClose={() => setScheduleFor(null)} onScheduled={() => setCalls((n) => n + 1)} />}
+      {uploadOpen && <UploadDeckModal onClose={() => setUploadOpen(false)} onDone={(row) => navigate(`/demo/edit/${row.id}`)} onRemake={() => navigate('/demo/new?step=material')} />}
       {inviteOpen && <InviteModal status={inviteStatus} onClose={() => setInviteOpen(false)} />}
       {resultsFor && <ResultsModal deckId={resultsFor.id} title={resultsFor.prospect?.company || resultsFor.title} onClose={() => setResultsFor(null)} />}
       {firstRun.open && <OnboardingGuide key={guideAt} start={guideAt} onClose={firstRun.close} onStart={() => { firstRun.close(); navigate('/demo/new?sample=1'); }} />}

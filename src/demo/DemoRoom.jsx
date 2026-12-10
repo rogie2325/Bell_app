@@ -16,6 +16,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSpeechCues } from '../presentation/useSpeechCues';
 import { getDeck, postJson } from './api';
 import { SlidePlayer } from '../slides/SlidePlayer';
+import { calendarStatus, isEmail, scheduleCall, zoneName } from './calendar';
 import { compHeightFor } from '../slides/layout';
 import { cleanMode } from '../presentation/modes';
 import { cleanLook } from '../presentation/look';
@@ -43,12 +44,13 @@ const KINDS = ['title', 'stat', 'flow', 'bars', 'orbit', 'cta'];
 const isMember = (p) => p?.attributes?.role === 'member';
 
 // ---------- deck sync helpers ----------
+const MAX_PAGES = 40;
 
 const s = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 
 // What guests receive: no presenter notes or voice phrases.
 function sanitizeDeck(raw) {
-  const cues = (Array.isArray(raw?.cues) ? raw.cues : []).slice(0, 12).map((c, i) => {
+  const cues = (Array.isArray(raw?.cues) ? raw.cues : []).slice(0, MAX_PAGES).map((c, i) => {
     const cue = { id: s(c.id, 24) || `c${i}`, kind: KINDS.includes(c.kind) ? c.kind : 'title', eyebrow: s(c.eyebrow, 40), title: s(c.title, 90), body: s(c.body, 240), icon: cleanIcon(c.icon) };
     if (c.stat && Number.isFinite(c.stat.value)) cue.stat = { value: c.stat.value, prefix: s(c.stat.prefix, 4), suffix: s(c.stat.suffix, 6), label: s(c.stat.label, 80) };
     if (Array.isArray(c.steps)) cue.steps = c.steps.slice(0, 6).map((x) => s(x, 28));
@@ -72,7 +74,27 @@ function sanitizeDeck(raw) {
   const collab = c && s(c.presenterName, 60) && s(c.prospectName, 80)
     ? { presenterName: s(c.presenterName, 60), prospectName: s(c.prospectName, 80), presenterPhoto: https(c.presenterPhoto), prospectLogo: https(c.prospectLogo), sellerName: s(c.sellerName, 40), sellerLogo: https(c.sellerLogo) }
     : null;
-  return { title: s(raw?.title, 120), cues, theme, collab, mode: cleanMode(raw?.mode) || 'analytics' };
+  return { title: s(raw?.title, 120), cal: raw?.cal === true, cues, theme, collab, mode: cleanMode(raw?.mode) || 'analytics' };
+}
+
+// A long deck is too big for one message (about 15 KB is the safe limit), so it
+// goes in numbered parts and the guest puts it back together.
+const PART = 9000;
+function toParts(obj) {
+  const json = JSON.stringify(obj);
+  if (json.length < PART) return [obj];
+  const id = Math.random().toString(36).slice(2, 9);
+  const n = Math.ceil(json.length / PART);
+  return Array.from({ length: n }, (_, i) => ({ type: 'PART', id, i, n, s: json.slice(i * PART, (i + 1) * PART) }));
+}
+function joinPart(store, p) {
+  if (typeof p.id !== 'string' || !Number.isInteger(p.i) || !Number.isInteger(p.n) || p.n < 1 || p.n > 60 || p.i < 0 || p.i >= p.n || typeof p.s !== 'string') return null;
+  if (store.id !== p.id) { store.id = p.id; store.parts = []; }
+  store.parts[p.i] = p.s;
+  if (Array.from({ length: p.n }, (_, i) => store.parts[i]).some((x) => x === undefined)) return null;
+  const whole = store.parts.join('');
+  store.id = null;
+  return JSON.parse(whole);
 }
 
 const encode = (obj) => new TextEncoder().encode(JSON.stringify(obj));
@@ -710,16 +732,19 @@ function Room({ roomName, hostRow, onLeave }) {
   const roomTips = useFirstRun('room', isHost || null);
 
   // ----- presentation sync -----
+  const parts = useRef({ id: null, parts: [] });
   const synced = useRef(false); // guest: has the deck and the place in it
   const answerAsk = useRef(null); // host: sends both to one guest
   const onData = useCallback((msg) => {
     try {
-      const data = JSON.parse(new TextDecoder().decode(msg.payload));
+      let data = JSON.parse(new TextDecoder().decode(msg.payload));
       if (isHost) {
         if (data.type === 'ASK' && msg.from) answerAsk.current?.(msg.from.identity);
         return;
       }
       if (!isMember(msg.from)) return;
+      if (data.type === 'PART') data = joinPart(parts.current, data);
+      if (!data) return;
       if (data.type === 'DECK') {
         const next = sanitizeDeck(data.deck);
         // Guests fetch the brand images now, before the slide that shows them.
@@ -735,9 +760,27 @@ function Room({ roomName, hostRow, onLeave }) {
   }, [isHost]);
   const { send } = useDataChannel(TOPIC, onData);
   const publish = useCallback((obj, to) => {
-    send(encode(obj), { reliable: true, topic: TOPIC, ...(to ? { destinationIdentities: to } : {}) }).catch(() => {});
+    toParts(obj).reduce((sent, part) => sent.then(() => send(encode(part), { reliable: true, topic: TOPIC, ...(to ? { destinationIdentities: to } : {}) })), Promise.resolve()).catch(() => {});
   }, [send]);
-  const publicDeck = useMemo(() => (isHost && deck ? sanitizeDeck(deck) : null), [isHost, deck]);
+  // with a calendar connected, a guest who picks a time is invited on the spot
+  const [cal, setCal] = useState(false);
+  useEffect(() => {
+    if (!isHost) return;
+    calendarStatus().then((st) => setCal(Boolean(st.connected))).catch(() => {});
+  }, [isHost]);
+  const publicDeck = useMemo(() => {
+    if (!isHost || !deck) return null;
+    const out = sanitizeDeck({ ...deck, cal });
+    // the times on a booking slide are the presenter's, so the slide says so
+    out.cues = out.cues.map((c) => (c.variant === 'booking' && c.extra?.slots ? { ...c, extra: { ...c.extra, zone: zoneName(new Date(`${c.extra.slots[0]}:00`)).replace(/\s/g, '') } } : c));
+    return out;
+  }, [isHost, deck, cal]);
+  const inviteGuest = useCallback(async ({ cue: c, slot, email }) => {
+    const at = c?.extra?.slots?.[slot];
+    if (!at) throw new Error('this slide has no real times set');
+    if (!isEmail(email)) throw new Error("that address doesn't look right");
+    await scheduleCall({ deckId: hostRow.id, title: hostRow.title, start: new Date(`${at}:00`).toISOString(), minutes: c.extra.length || 30, guests: [email] });
+  }, [hostRow]);
   // The host presents exactly what guests receive (same text limits and cue
   // count), with the private notes and voice phrases added back for the panel.
   const stage = useMemo(() => {
@@ -1053,7 +1096,8 @@ function Room({ roomName, hostRow, onLeave }) {
               };
             }}
           />
-          <LiveLayer isHost={isHost} cueIndex={state.index} cue={cue} deckId={hostRow?.id} roomName={roomName} onSlot={onLiveSlot} hasBell={stage.mode === 'bell'} />
+          <LiveLayer isHost={isHost} cueIndex={state.index} cue={cue} deckId={hostRow?.id} roomName={roomName} onSlot={onLiveSlot} hasBell={stage.mode === 'bell'}
+            canInvite={!isHost && Boolean(stage.cal && cue.extra?.slots)} onInvite={cal ? inviteGuest : null} />
         </div>
       )}
 

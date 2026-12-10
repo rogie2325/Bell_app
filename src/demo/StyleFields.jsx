@@ -16,7 +16,7 @@ const tick = (el, from = 0.82) => el && gsap.fromTo(el, { scale: from }, { scale
 const PLANS = ['Starter', 'Basic', 'Growth', 'Pro', 'Scale', 'Premium', 'Enterprise'];
 
 export function StylePicker({ cue, index, thumbFor, onPick }) {
-  const list = VARIANTS[cue.kind] || [];
+  const list = (VARIANTS[cue.kind] || []).filter((v) => !v.own || v.id === cue.variant);
   const current = variantOf(cue);
   // the hovered style plays its animation; the rest show their settled frame
   const [hover, setHover] = useState(null);

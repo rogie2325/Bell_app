@@ -189,8 +189,10 @@ const needText = (text, what) => {
 
 // Returns content blocks describing the upload, or throws a user-facing error.
 export async function materialBlocks(material) {
+  if (material?.base64 === '') throw Object.assign(new Error('That file is empty. Upload it again.'), { status: 400 });
   if (!material?.base64) return [];
   const buf = Buffer.from(material.base64, 'base64');
+  if (!buf.length) throw Object.assign(new Error('That file is empty. Upload it again.'), { status: 400 });
   if (buf.length > MAX_UPLOAD_BYTES) throw Object.assign(new Error('File is larger than 20 MB'), { status: 413 });
   const name = String(material.name || 'upload').slice(0, 120).replace(/"/g, '');
   const ext = (name.toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
@@ -299,6 +301,70 @@ export async function buildDeck(body, closerName) {
   }
 }
 
+// ---------- an uploaded presentation ----------
+// The slides stay exactly as designed. This writes what the presenter needs
+// beside each one: a name for it, private notes and the phrases that open it.
+export const MAX_PAGES = 40;
+const PagesOut = z.object({
+  title: z.string(),
+  brief: z.string(),
+  pages: z.array(z.object({ page: z.number(), title: z.string(), notes: z.string(), keywords: z.array(z.string()) })),
+});
+const PAGES_SYSTEM = `You prepare a presenter to give a finished slide deck on a video call. The deck is shown exactly as designed; you write what goes beside it.
+
+For every page, in order:
+- title: what the page is, at most 8 words. Use the page's own headline when it has one.
+- notes: 1 to 3 plain sentences only the presenter sees: what to say, and a question to ask when it fits.
+- keywords: 2 to 4 short phrases, lowercase, that the presenter would naturally say when moving on to this page. They must differ from every other page's phrases, and must not be words that appear on, or in the notes for, the page just before it, because saying them turns the page.
+
+title (top level): a short name for the whole presentation.
+brief: 6 to 12 plain sentences for an assistant who helps the presenter during the call: what is being presented, to whom if it says, and the facts and figures worth having at hand.
+
+Use only what the pages say. Copy figures exactly and never invent any. If a page has no readable words, describe what it shows. Write plainly, with no em dashes and no emojis.`;
+
+export function normalizePages(out, count) {
+  const byPage = new Map((out.pages || []).map((p) => [Number(p.page), p]));
+  // Voice cues listen for the next slide's phrases, so a phrase that is also in
+  // what the presenter says on the slide before would turn the page early.
+  const heard = (t) => ` ${String(t || '').toLowerCase().replace(/[^a-z0-9%\s]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  return {
+    title: clip(out.title, 120), brief: clip(out.brief, 20000),
+    pages: Array.from({ length: count }, (_, i) => {
+      const p = byPage.get(i + 1) || {};
+      const before = byPage.get(i);
+      const said = before ? heard(`${before.title} ${before.notes}`) : '';
+      return { title: clip(p.title, 90).trim() || `Slide ${i + 1}`, notes: clip(p.notes, 600), keywords: (p.keywords || []).slice(0, 4).map((k) => clip(k, 40).toLowerCase().trim()).filter((k) => k && !said.includes(heard(k).trim())) };
+    }),
+  };
+}
+
+export async function handlePages(body, headers, cfg) {
+  const member = await memberFromJwt(cfg, bearer(headers));
+  if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
+  const count = Math.min(MAX_PAGES, Math.max(1, Math.floor(Number(body?.count) || 0)));
+  const path = body?.material?.path;
+  if (!path || !/\.pdf$/i.test(path)) return [400, { error: 'Upload the presentation as a PDF' }];
+  try {
+    const [material] = await fromStorage(cfg, bearer(headers), member.user.id, [{ name: clip(body.material.name, 120) || 'presentation.pdf', path }]);
+    const blocks = await materialBlocks({ ...material, name: 'presentation.pdf' });
+    const response = await anthropic().beta.messages.parse({
+      model: MODEL,
+      max_tokens: 16000,
+      betas: [FALLBACK_BETA],
+      fallbacks: 'default',
+      output_config: { effort: 'medium', format: betaZodOutputFormat(PagesOut) },
+      system: PAGES_SYSTEM,
+      messages: [{ role: 'user', content: [...blocks, { type: 'text', text: `Write this for pages 1 to ${count}.` }] }],
+    });
+    if (response.stop_reason === 'refusal') return [422, { error: 'The assistant could not write notes for this one. Your slides are still ready.' }];
+    if (response.stop_reason === 'max_tokens' || !response.parsed_output) return [502, { error: 'The notes came back incomplete. Try again.' }];
+    return [200, normalizePages(response.parsed_output, count)];
+  } catch (error) {
+    if (error.status && !error.type && error.status < 500 && !error.headers) return [error.status, { error: error.message }];
+    return aiError(error);
+  }
+}
+
 // ---------- live assistant ----------
 
 const ASSIST_SYSTEM = `You are the closer's private assistant during a live sales demo on a video call. Only the closer sees your replies, usually while still talking, so they must be fast to read.
@@ -312,7 +378,7 @@ export async function handleAssist(body, headers, cfg) {
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
 
   const deck = body?.deck || {};
-  const cues = Array.isArray(deck.cues) ? deck.cues.slice(0, 12) : [];
+  const cues = Array.isArray(deck.cues) ? deck.cues.slice(0, MAX_PAGES) : [];
   const history = (Array.isArray(body?.messages) ? body.messages : [])
     .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
     .slice(-12)

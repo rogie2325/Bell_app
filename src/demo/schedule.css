@@ -1,0 +1,61 @@
+/* Scheduling, upcoming calls and presentation upload */
+.sc-modal { width: min(520px, 100%); display: grid; gap: 16px; }
+.sc-modal header > div { min-width: 0; }
+.sc-modal header > div > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sc-row .bd-input { width: 100%; min-width: 0; color-scheme: light; }
+:root[data-theme="dark"] .sc-row .bd-input { color-scheme: dark; }
+.sc-lengths { display: flex; }
+.sc-lengths button { flex: 1; justify-content: center; }
+.sc-clash { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600; background: rgba(245, 158, 11, 0.16); color: #92400e; }
+:root[data-theme="dark"] .sc-clash { color: #fcd34d; }
+.sc-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sc-foot.center { justify-content: center; }
+.sc-connect { display: grid; justify-items: center; gap: 12px; padding: 14px 10px 8px; text-align: center; }
+.sc-connect strong { font-size: 18px; letter-spacing: -0.01em; }
+.sc-connect p { margin: 0; max-width: 40ch; line-height: 1.5; }
+.sc-tick { width: 56px; height: 56px; border-radius: 999px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #7c3aed, #06b6d4); }
+.sc-bar { width: min(320px, 100%); height: 8px; border-radius: 999px; overflow: hidden; background: var(--d-field); }
+.sc-bar i { display: block; height: 100%; border-radius: inherit; background: var(--d-grad); transform-origin: left; transition: transform 0.4s ease; }
+.sc-drop { display: grid; justify-items: center; gap: 8px; padding: 40px 20px; border: 0; border-radius: 28px; cursor: pointer; font: inherit; color: var(--d-ink); background: var(--d-field); transition: background 0.2s, box-shadow 0.2s; }
+.sc-drop svg { color: var(--d-violet); }
+.sc-drop:hover, .sc-drop.over { background: var(--d-violet-soft); box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.45); }
+.sc-drop:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.6); }
+.sc-other { display: grid; gap: 10px; justify-items: start; padding: 16px 18px; border-radius: 22px; background: var(--d-field); font-size: 14px; line-height: 1.5; }
+.sc-other p { margin: 0; }
+
+.sc-upcoming { margin: 0 0 28px; }
+.sc-upcoming h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 16px; font-weight: 700; color: var(--d-ink); }
+.sc-upcoming h2 svg { color: var(--d-violet); }
+.sc-upcoming h2 span { font-size: 13px; font-weight: 500; color: var(--d-muted); }
+.sc-upcoming ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 14px; }
+.sc-upcoming li { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 560px; padding: 14px 14px 14px 20px; border-radius: 28px; background: var(--d-surface); box-shadow: var(--d-shadow); }
+.sc-upcoming li > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sc-upcoming li > div > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-upcoming li > div > span { font-size: 13.5px; color: var(--d-ink-2); }
+.sc-upcoming li .confirm { background: var(--d-danger-strong); color: #fff; }
+.bd-hero.has-actions { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+/* in the call: a guest who picked a time says where the invitation goes */
+/* on the left, under the headline, so it never covers the times */
+.lv-mail { position: absolute; left: 5.5%; top: 42%; width: min(440px, calc(100% - 24px)); display: grid; gap: 10px; padding: 18px 20px; border-radius: 28px; pointer-events: auto; color: #12142a; background: rgba(255, 255, 255, 0.94); box-shadow: 0 24px 70px rgba(18, 20, 42, 0.26); font-size: 14px; z-index: 4; }
+.lv-mail strong { font-size: 15px; }
+.lv-mail > span { display: flex; gap: 8px; }
+.lv-mail input { flex: 1; min-width: 0; height: 44px; padding: 0 18px; border: 0; border-radius: 999px; font: inherit; font-size: 16px; color: #12142a; background: #eef0f7; }
+.lv-mail input:focus-visible { outline: 2px solid #7c3aed; }
+.lv-mail button { height: 44px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 600; color: #fff; background: linear-gradient(120deg, #7c3aed, #0891b2); white-space: nowrap; }
+.lv-mail button.quiet { padding: 0 8px; height: 28px; justify-self: start; color: #5b5f7a; background: transparent; font-weight: 500; }
+.lv-mail button:disabled { opacity: 0.55; cursor: default; }
+.lv-mail .no { color: #be123c; }
+@media (max-width: 700px) {
+  .lv-mail { left: 12px; top: 140px; }
+  .sc-upcoming li { padding: 12px 12px 12px 18px; }
+  .sc-upcoming li > div > strong { white-space: normal; }
+  .sc-upcoming .sc-long { display: none; }
+  .sc-row .bd-input { padding-left: 14px; padding-right: 10px; font-size: 15px; }
+  .sc-foot { flex-direction: column-reverse; align-items: stretch; }
+  .sc-foot .bd-pill { justify-content: center; }
+  .bd-deck-actions .bd-pill.primary svg { display: none; }
+}
+
+.sc-connect .bd-pill { justify-self: center; }
