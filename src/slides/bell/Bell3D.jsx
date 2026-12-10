@@ -28,15 +28,18 @@ function Bell3D({ kind, count, x, y, w, h, still = false, hint = true }) {
     return () => { live = false; off(); api.current?.dispose(); api.current = null; };
   }, [kind, count, still]);
 
+  // the bell leans toward the pointer wherever it is on the page
+  useEffect(() => {
+    if (still) return undefined;
+    const point = (e) => api.current?.aim((e.clientX / window.innerWidth) * 2 - 1, (e.clientY / window.innerHeight) * 2 - 1);
+    window.addEventListener('pointermove', point, { passive: true });
+    return () => window.removeEventListener('pointermove', point);
+  }, [still]);
+
   const flat = Math.min(w, h) * 0.6;
   if (still) return <div style={{ position: 'absolute', left: x, top: y, width: w, height: h, display: 'grid', placeItems: 'center' }}><Flat size={flat} /></div>;
-  const point = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    api.current?.aim(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
-  };
   return (
     <button type="button" data-bell="" aria-label="Ring the bell" onClick={(e) => { e.stopPropagation(); ringLocal(); }}
-      onPointerMove={point} onPointerLeave={() => api.current?.aim(0, 0)}
       style={{ position: 'absolute', left: x, top: y, width: w, height: h, padding: 0, margin: 0, border: 0, background: 'transparent', cursor: 'pointer', borderRadius: 60, touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', pointerEvents: 'auto' }}>
       {state === 'flat'
         ? <span style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><Flat size={flat} /></span>

@@ -710,15 +710,22 @@ function Room({ roomName, hostRow, onLeave }) {
   const roomTips = useFirstRun('room', isHost || null);
 
   // ----- presentation sync -----
+  const synced = useRef(false); // guest: has the deck and the place in it
+  const answerAsk = useRef(null); // host: sends both to one guest
   const onData = useCallback((msg) => {
-    if (isHost || !isMember(msg.from)) return;
     try {
       const data = JSON.parse(new TextDecoder().decode(msg.payload));
+      if (isHost) {
+        if (data.type === 'ASK' && msg.from) answerAsk.current?.(msg.from.identity);
+        return;
+      }
+      if (!isMember(msg.from)) return;
       if (data.type === 'DECK') {
         const next = sanitizeDeck(data.deck);
         // Guests fetch the brand images now, before the slide that shows them.
         [next?.collab?.sellerLogo, next?.collab?.prospectLogo, next?.collab?.presenterPhoto].forEach(warmLogo);
         setDeck(next);
+        synced.current = true;
       }
       if (data.type === 'CUE' && Number.isInteger(data.index)) {
         setRemotePresenterId(msg.from.identity);
@@ -749,13 +756,32 @@ function Room({ roomName, hostRow, onLeave }) {
   }, [isHost, connection, state, publish]);
   useEffect(() => {
     if (!isHost) return undefined;
-    const onJoin = (p) => setTimeout(() => {
-      publish({ type: 'DECK', deck: publicDeck }, [p.identity]);
-      publish({ type: 'CUE', index: stateRef.current.index, mode: stateRef.current.mode }, [p.identity]);
-    }, 800);
+    const tell = (identity) => {
+      publish({ type: 'DECK', deck: publicDeck }, [identity]);
+      publish({ type: 'CUE', index: stateRef.current.index, mode: stateRef.current.mode }, [identity]);
+    };
+    answerAsk.current = tell;
+    const onJoin = (p) => setTimeout(() => tell(p.identity), 800);
     room.on(RoomEvent.ParticipantConnected, onJoin);
     return () => { room.off(RoomEvent.ParticipantConnected, onJoin); };
   }, [room, isHost, publicDeck, publish]);
+  // What the host sends on arrival can land before a guest's connection is ready
+  // to hear it, and anything sent during a dropped connection is lost. So a guest
+  // asks for the deck and the current slide on every connect, until they arrive.
+  useEffect(() => {
+    if (isHost || connection !== ConnectionState.Connected) return undefined;
+    synced.current = false;
+    let tries = 0;
+    let timer = 0;
+    const ask = () => {
+      if (synced.current) return;
+      publish({ type: 'ASK' });
+      tries += 1;
+      timer = setTimeout(ask, tries < 12 ? 1000 : 4000); // the host may not be in yet
+    };
+    timer = setTimeout(ask, 300);
+    return () => clearTimeout(timer);
+  }, [isHost, connection, publish]);
   useEffect(() => {
     const onLeft = (p) => { if (p.identity === presenterId) setState((st) => ({ ...st, mode: 'talk' })); };
     room.on(RoomEvent.ParticipantDisconnected, onLeft);

@@ -29,7 +29,7 @@ function tint(geo) {
 }
 
 // A bell whose origin is its crown. Returns the group with its own pendulum.
-function makeBell(size = 1) {
+function makeBell(size = 1, { tip = 0.34, sway = 1, phase = 0 } = {}) {
   const outer = [[0, 0], [0.2, -0.01], [0.4, -0.07], [0.56, -0.2], [0.65, -0.4], [0.69, -0.66], [0.73, -0.94], [0.81, -1.2], [0.95, -1.42], [1.1, -1.56], [1.13, -1.63], [1.09, -1.69]];
   const inner = [[1.0, -1.66], [0.86, -1.46], [0.72, -1.2], [0.64, -0.9], [0.58, -0.5], [0.42, -0.2], [0, -0.1]];
   const curve = (pts) => new THREE.SplineCurve(pts.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(56).map((v) => new THREE.Vector2(Math.max(0, v.x), v.y));
@@ -48,34 +48,38 @@ function makeBell(size = 1) {
   clap.add(rod, ball);
   g.add(shell, band, loop, clap);
   g.scale.setScalar(size);
-  let a = 0; let v = 0; let ca = 0; let cv = 0;
-  g.userData.hit = (power = 1) => { v += (v >= 0 ? 1 : -1) * 5.2 * power; cv -= 6 * power; };
+  let a = 0.5; let v = 0; let ca = -0.3; let cv = 0; let heat = 0;
+  g.rotation.order = 'YXZ';
+  g.userData.shell = shell;
+  g.userData.hit = (power = 1) => { v += (v >= 0 ? 1 : -1) * 6.4 * power; cv -= 9 * power; heat = power; };
   g.userData.step = (dt, t) => {
-    // a damped pendulum, and a clapper that swings late against it
-    v += (-46 * a - 2.1 * v) * dt; a += v * dt;
-    cv += (-70 * (ca + a * 0.9) - 2.6 * cv) * dt; ca += cv * dt;
-    ca = Math.max(-0.42, Math.min(0.42, ca));
-    g.rotation.z = a + Math.sin(t * 0.9) * 0.03;
+    const s = t + phase;
+    // a pendulum that never quite comes to rest: a light push in time with its
+    // own swing keeps it swaying, and a ring throws it much further
+    v += (-40 * a - 1.25 * v + Math.sin(s * 2.5) * 7.5 * sway) * dt; a += v * dt;
+    cv += (-62 * (ca + a * 1.1) - 2 * cv) * dt; ca += cv * dt;
+    ca = Math.max(-0.46, Math.min(0.46, ca));
+    heat = Math.max(0, heat - dt * 1.1);
+    // the metal shivers while it sounds
+    const buzz = heat * heat * 0.05;
+    g.rotation.z = a + Math.sin(t * 61) * buzz;
+    // its mouth tips toward you and rolls round, so you see inside to the clapper
+    g.rotation.x = -tip - Math.sin(s * 1.15) * 0.2 * sway + Math.cos(t * 53) * buzz;
+    g.rotation.y = Math.sin(s * 0.8) * 0.55 * sway;
     clap.rotation.z = ca;
+    clap.rotation.x = Math.sin(s * 2.1) * 0.12 * sway + tip * 0.45;
   };
   return g;
 }
 
-const screenMat = () => gloss({ color: '#ffffff', roughness: 0.28 });
-// A device: white body, tinted glass, and a little bell of its own.
-function makeDevice(w, h, bellSize) {
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.12, 5, 0.06), screenMat());
-  const face = new THREE.Mesh(tint(new THREE.PlaneGeometry(w - 0.16, h - 0.16)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, transparent: true, opacity: 0.32 }));
-  face.position.z = 0.066;
-  g.add(body, face);
-  if (bellSize) {
-    const b = makeBell(bellSize);
-    b.position.set(0, bellSize * 0.85, 0.3);
-    g.add(b);
-    g.userData.bell = b;
-  }
-  return g;
+// See-through copies of a bell that follow it a moment late.
+function makeEchoes(bell, count) {
+  return Array.from({ length: count }, (_, i) => {
+    const m = new THREE.Mesh(bell.userData.shell.geometry, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.2 - i * 0.045, depthWrite: false }));
+    m.scale.copy(bell.scale);
+    m.rotation.order = 'YXZ';
+    return m;
+  });
 }
 
 function disposeTree(root) {
@@ -88,52 +92,44 @@ function disposeTree(root) {
 // Scene kinds. Each adds to `root`, and returns { bells, update(dt, t, wake), ring() }.
 const KINDS = {
   hero(root) {
-    const bell = makeBell(1.5);
-    bell.position.y = 1.3;
+    const bell = makeBell(1.55);
     root.add(bell);
-    return { bells: [bell] };
+    return { bells: [bell], update: (dt, t) => { bell.position.y = 1.3 + Math.sin(t * 1.4) * 0.1; } };
   },
-  // a shared screen falling out of step with itself; a ring pulls it together
+  // a bell lagging behind itself, the way a shared screen does; a ring pulls the copies together
   lost(root) {
-    const ghosts = [0, 1, 2].map((i) => {
-      const d = makeDevice(3.5, 2.2, 0);
-      d.traverse((o) => { if (o.material) { o.material.transparent = true; o.material.opacity = (o.material.opacity ?? 1) * [1, 0.42, 0.2][i]; o.material.depthWrite = i === 0; } });
-      root.add(d);
-      return d;
-    });
-    const bell = makeBell(0.72);
-    bell.position.set(0, 0.62, 0.9);
-    root.add(bell);
+    const bell = makeBell(1.45, { sway: 1.25 });
+    const echoes = makeEchoes(bell, 4);
+    root.add(...echoes.slice().reverse(), bell);
+    const past = [];
     let calm = 0;
     return {
       bells: [bell],
       ring: () => { calm = 1; },
       update: (dt, t) => {
-        calm = Math.max(0, calm - dt * 0.32);
-        const mess = 1 - Math.min(1, calm * 2);
-        ghosts.forEach((d, i) => {
-          // the copies lag in steps, the way a bad connection does
-          const late = Math.floor((t - i * 0.22) * 3) / 3;
-          d.position.x = Math.sin(late * 1.7) * 0.28 * mess * (i + 0.4) * 0.8;
-          d.position.y = -0.1 + Math.cos(late * 2.3) * 0.16 * mess * i;
-          d.position.z = -i * 0.35;
-          d.rotation.y = Math.sin(late * 0.9) * 0.18 * mess;
+        calm = Math.max(0, calm - dt * 0.3);
+        bell.position.set(Math.sin(t * 0.9) * 0.75, 1.2 + Math.sin(t * 1.7) * 0.12, 0);
+        past.push({ t, p: bell.position.clone(), r: bell.rotation.clone() });
+        while (past.length > 2 && past[0].t < t - 1.6) past.shift();
+        const late = 0.3 * (1 - Math.min(1, calm * 2));
+        echoes.forEach((m, i) => {
+          // the copies move in jumps, a few frames a second
+          const want = late < 0.01 ? t : Math.floor((t - late * (i + 1)) * 7) / 7;
+          const was = past.findLast?.((x) => x.t <= want) || past[0];
+          m.position.copy(was.p); m.position.z -= 0.12 * (i + 1);
+          m.rotation.copy(was.r);
         });
       },
     };
   },
-  // the same bell on every screen, ringing together
+  // three bells, one ring: what one person does, everyone gets
   devices(root) {
-    const laptop = makeDevice(2.9, 1.9, 0.52); laptop.position.set(0, 0.35, 0);
-    const base = new THREE.Mesh(new RoundedBoxGeometry(3.3, 0.1, 1.2, 4, 0.05), screenMat()); base.position.set(0, -0.68, 0.5);
-    const phone = makeDevice(0.85, 1.65, 0.27); phone.position.set(-2.05, -0.35, 0.7); phone.rotation.y = 0.35;
-    const tablet = makeDevice(1.35, 1.8, 0.36); tablet.position.set(2.1, -0.3, 0.4); tablet.rotation.y = -0.35;
-    root.add(laptop, base, phone, tablet);
-    const all = [laptop, phone, tablet];
-    const y0 = all.map((d) => d.position.y);
+    const all = [makeBell(1.02), makeBell(0.58, { phase: 1.7 }), makeBell(0.58, { phase: 3.4 })];
+    const at = [[0, 1.5, 0.3], [-2.05, 0.15, 0], [2.05, 0.15, 0]];
+    root.add(...all);
     return {
-      bells: all.map((d) => d.userData.bell),
-      update: (dt, t) => all.forEach((d, i) => { d.position.y = y0[i] + Math.sin(t * 1.1 + i * 1.6) * 0.05; }),
+      bells: all,
+      update: (dt, t) => all.forEach((b, i) => b.position.set(at[i][0], at[i][1] + Math.sin(t * 1.3 + i * 1.9) * 0.14, at[i][2])),
     };
   },
   // a stair of discs; the bell hops up one step at a time
@@ -146,7 +142,7 @@ const KINDS = {
       root.add(m);
       return m;
     });
-    const bell = makeBell(0.56);
+    const bell = makeBell(0.62, { tip: 0.2, sway: 0.8 });
     root.add(bell);
     let at = 0; let from = 0; let k = 1; let rest = 0;
     const hop = () => { from = at; at = (at + 1) % n; k = 0; rest = 0; };
@@ -170,8 +166,8 @@ const KINDS = {
   },
   // the presenter's tools circling the bell
   orbit(root, { count = 5 }) {
-    const bell = makeBell(1.12);
-    bell.position.y = 0.95;
+    const bell = makeBell(1.15);
+    bell.position.y = 1.0;
     root.add(bell);
     const paths = [[2.35, 0.42], [2.75, -0.35]].map(([r, tilt]) => {
       const g = new THREE.Group();
@@ -202,8 +198,8 @@ const KINDS = {
   },
   // guests gathered round; they jump when it rings
   crowd(root) {
-    const bell = makeBell(0.95);
-    bell.position.y = 1.5;
+    const bell = makeBell(1, { tip: 0.22 });
+    bell.position.y = 1.75;
     root.add(bell);
     const people = Array.from({ length: 5 }, (_, i) => {
       const g = new THREE.Group();
@@ -247,7 +243,7 @@ const KINDS = {
     });
     const mast = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.045, 12, 40, Math.PI), gloss({ color: VIOLET }));
     mast.position.y = 0.92; mast.scale.y = 2.75;
-    const bell = makeBell(0.46);
+    const bell = makeBell(0.46, { tip: 0.1, sway: 0.7 });
     bell.position.set(0, 1.95, 0);
     head.add(skull, visor, ...eyes, ...ears, mast, bell);
     root.add(head);
@@ -307,15 +303,19 @@ export function createBellScene(canvas, { kind = 'hero', count, still = false, o
 
   const aim = { x: 0, y: 0 };
   const clock = new THREE.Clock();
-  let raf = 0; let t = 0; let gone = false; let w = 0; let h = 0;
+  let raf = 0; let t = 0; let gone = false; let w = 0; let h = 0; let ratio = 0;
+  let quiet = 0;
   const draw = (dt) => {
     t += dt;
+    // left alone, it swings itself (without the chime) so it never looks parked
+    quiet += dt;
+    if (quiet > 4.5) { quiet = 0; world.bells.forEach((b) => b.userData.hit(0.5)); }
     // small steps keep the pendulum steady when frames are slow
     const n = Math.max(1, Math.ceil(dt / 0.008));
     for (let i = 0; i < n; i += 1) world.bells.forEach((b) => b.userData.step(dt / n, t));
     world.update?.(dt, t);
-    root.rotation.y += (aim.x * 0.32 - root.rotation.y) * Math.min(1, dt * 5);
-    root.rotation.x += (aim.y * 0.16 + 0.06 - root.rotation.x) * Math.min(1, dt * 5);
+    root.rotation.y += (aim.x * 0.5 - root.rotation.y) * Math.min(1, dt * 5);
+    root.rotation.x += (aim.y * 0.25 - root.rotation.x) * Math.min(1, dt * 5);
     waves.forEach((m) => {
       m.userData.k += dt * 0.95;
       const k = m.userData.k;
@@ -329,11 +329,14 @@ export function createBellScene(canvas, { kind = 'hero', count, still = false, o
   };
   const size = () => {
     const nw = canvas.clientWidth; const nh = canvas.clientHeight;
-    if (!nw || !nh || (nw === w && nh === h)) return;
-    w = nw; h = nh;
+    if (!nw || !nh) return;
     // the slide is scaled to fit the window, so draw for the pixels really on screen
+    // (checked every frame: the slide can grow after it appears)
     const onScreen = canvas.getBoundingClientRect().width / nw || 1;
-    renderer.setPixelRatio(Math.max(0.5, Math.min(2, onScreen * (window.devicePixelRatio || 1))));
+    const nr = Math.round(Math.max(0.5, Math.min(2, onScreen * (window.devicePixelRatio || 1) * 1.25)) * 20) / 20;
+    if (nw === w && nh === h && nr === ratio) return;
+    w = nw; h = nh; ratio = nr;
+    renderer.setPixelRatio(nr);
     renderer.setSize(nw, nh, false);
     camera.aspect = nw / nh;
     // fit 6.4 x 4.6 units whatever the shape
@@ -353,6 +356,7 @@ export function createBellScene(canvas, { kind = 'hero', count, still = false, o
   return {
     ring() {
       if (still) return; // reduced motion: the chime plays, nothing moves
+      quiet = 0;
       world.bells.forEach((b, i) => b.userData.hit(i ? 0.8 : 1));
       world.ring?.();
       sendWaves();
