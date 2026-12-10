@@ -604,7 +604,7 @@ export function HostPanel({ tab, setTab, deck, state, setState, next, prev, onCl
             {/* copy the guest link, or send it straight to an app from the chevron */}
             <ShareLink roomName={roomName} who={shareWho} title={deck.title} />
             {/* phones: the call bar has no room for this switch, so it lives here */}
-            {toggleFollow && <button type="button" className={`dr-pill ${follow ? 'on' : ''}`} onClick={toggleFollow} aria-pressed={follow}>{follow ? <UserRoundCheck size={15} /> : <Pin size={15} />} <span>Auto spotlight {follow ? 'on' : 'off'}</span></button>}
+            {toggleFollow && <button type="button" className={`dr-pill dr-follow ${follow ? 'on' : ''}`} onClick={toggleFollow} aria-pressed={follow} aria-label={`Auto spotlight ${follow ? 'on' : 'off'}`}>{follow ? <UserRoundCheck size={15} /> : <Pin size={15} />}</button>}
           </div>
           <div className="dr-cue-strip" role="list" aria-label="Jump to a cue">
             {deck.cues.map((c, i) => (

@@ -2415,3 +2415,6 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 .bd-setup-step svg { color: var(--d-violet); }
 .bd-setup-step.is-done { background: transparent; color: var(--d-muted); }
 .bd-setup-step.is-done svg { color: var(--d-green); }
+
+/* phones: the spotlight switch is just its mark, so the pills beside it keep their words */
+.dr-tools .dr-pill.dr-follow { flex: 0 0 44px; width: 44px; min-width: 44px; padding: 0; justify-content: center; }
