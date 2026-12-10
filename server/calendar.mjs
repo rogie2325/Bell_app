@@ -100,7 +100,7 @@ export async function handleCalendar(body, headers, cfg) {
       const note = text(body.note, 600);
       const room = makeRoomName(cfg.inviteSecret, user.id, title);
       // good for a month past the call, so it still opens if the event is moved
-      const invite = guestInvite(cfg.inviteSecret, room, Math.floor((end + 30 * DAY) / 1000));
+      const invite = guestInvite(cfg.inviteSecret, room, Math.floor((end + 30 * DAY) / 1000), { host, title });
       const link = `${siteUrl(headers)}/demo/room/${encodeURIComponent(room)}?invite=${encodeURIComponent(invite)}`;
       const q = new URLSearchParams({ sendUpdates: guests.length ? 'all' : 'none' });
       const event = await google.proxy(conn, `${EVENTS}?${q}`, {

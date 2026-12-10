@@ -34,14 +34,29 @@ const cleanRoom = (v) => (typeof v === 'string' ? v.trim() : '');
 const cleanName = (v) => (typeof v === 'string' ? v.trim().slice(0, MAX_NAME) : '');
 
 const sign = (secret, room, exp) => createHmac('sha256', secret).update(`${room}.${exp}`).digest('base64url');
+// Newer links also carry who is inviting whom to what, for the message preview:
+// "<exp>.<mac>.<card>". The card is covered by the mac; 24 characters keep it short (144 bits).
+const signCard = (secret, room, exp, card) => createHmac('sha256', secret).update(`card.${room}.${exp}.${card}`).digest('base64url').slice(0, 24);
+const same = (x, y) => { const a = Buffer.from(String(x)); const b = Buffer.from(String(y)); return a.length === b.length && timingSafeEqual(a, b); };
+const signedBy = (secret, room, invite) => {
+  const [exp, mac, card] = String(invite || '').split('.');
+  if (!secret || !Number(exp) || !mac) return false;
+  return same(mac, card === undefined ? sign(secret, room, Number(exp)) : signCard(secret, room, Number(exp), card));
+};
+const packCard = ({ host, title, guest } = {}) => {
+  const t = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+  return Buffer.from(JSON.stringify([t(host, 40), t(title, 80), t(guest, 30)])).toString('base64url');
+};
+// The card of a genuine link (even an expired one), or null.
+export function readInviteCard(secret, room, invite) {
+  const card = String(invite || '').split('.')[2];
+  if (!card || !signedBy(secret, room, invite)) return null;
+  try { const [host, title, guest] = JSON.parse(Buffer.from(card, 'base64url').toString()); return { host, title, guest }; } catch { return null; }
+}
 
 function verifyInvite(secret, room, invite) {
-  const [expStr, mac] = String(invite || '').split('.');
-  const exp = Number(expStr);
-  if (!exp || !mac || exp < Date.now() / 1000) return false;
-  const a = Buffer.from(mac);
-  const b = Buffer.from(sign(secret, room, exp));
-  return a.length === b.length && timingSafeEqual(a, b);
+  const exp = Number(String(invite || '').split('.')[0]);
+  return exp > Date.now() / 1000 && signedBy(secret, room, invite);
 }
 
 // ---------- rooms: "<slug>-<5 random>-h<12 char tag>" ----------
@@ -62,7 +77,10 @@ export function makeRoomName(secret, userId, title) {
   return `${base}-h${hostTag(secret, userId, base)}`;
 }
 // The signed part of a guest link, good until `exp` (seconds).
-export const guestInvite = (secret, roomName, exp) => `${exp}.${sign(secret, roomName, exp)}`;
+export const guestInvite = (secret, roomName, exp, card) => {
+  const packed = packCard(card);
+  return `${exp}.${signCard(secret, roomName, exp, packed)}.${packed}`;
+};
 
 // Where links in messages point: the fixed address, or the site the member is on.
 export function siteUrl(headers) {
@@ -153,7 +171,7 @@ export async function handleInvite(body, headers, cfg) {
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
   if (!ownsRoom(cfg.inviteSecret, member.user.id, roomName)) return [403, { error: 'Only the person who started this call can share its guest link.' }];
   const exp = Math.floor(Date.now() / 1000) + INVITE_TTL_S;
-  return [200, { invite: guestInvite(cfg.inviteSecret, roomName, exp), expiresAt: exp }];
+  return [200, { invite: guestInvite(cfg.inviteSecret, roomName, exp, { host: member.profile.display_name || '', title: body?.title, guest: body?.guest }), expiresAt: exp }];
 }
 
 // A new call for the signed-in member: a readable name with a tag only they can use.

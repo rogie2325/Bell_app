@@ -6,7 +6,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Copy, Link2, Loader2, Mail, MessageSquare, Share2, Users } from 'lucide-react';
 import { siGmail, siTelegram, siWhatsapp } from 'simple-icons';
-import { SUBJECT, canShare, inviteUrl, isIOS, lead, opener, readyInvite, shareMessage } from './guestLink';
+import { canShare, inviteUrl, isIOS, lead, opener, readyInvite, shareMessage, subjectFor } from './guestLink';
 import { EASE, gsap, reduced, useGSAP } from './motion';
 import './share-link.css';
 
@@ -25,9 +25,9 @@ function platforms() {
     { id: 'whatsapp', name: 'WhatsApp', short: 'WhatsApp', icon: <Brand icon={siWhatsapp} />, kind: 'web',
       href: (url, who) => `https://wa.me/?text=${enc(shareMessage(who, url))}` },
     { id: 'email', name: 'Email', short: 'Email', icon: <Mail size={17} />, kind: 'app',
-      href: (url, who) => `mailto:?subject=${enc(SUBJECT)}&body=${enc(shareMessage(who, url))}` },
+      href: (url, who) => `mailto:?subject=${enc(subjectFor(who))}&body=${enc(shareMessage(who, url))}` },
     { id: 'gmail', name: 'Gmail', short: 'Gmail', icon: <Brand icon={siGmail} />, kind: 'web',
-      href: (url, who) => `https://mail.google.com/mail/?view=cm&fs=1&su=${enc(SUBJECT)}&body=${enc(shareMessage(who, url))}` },
+      href: (url, who) => `https://mail.google.com/mail/?view=cm&fs=1&su=${enc(subjectFor(who))}&body=${enc(shareMessage(who, url))}` },
     { id: 'telegram', name: 'Telegram', short: 'Telegram', icon: <Brand icon={siTelegram} />, kind: 'web',
       href: (url, who) => `https://t.me/share/url?url=${enc(url)}&text=${enc(lead(who))}` },
     { id: 'teams', name: 'Microsoft Teams', short: 'Teams', icon: <Users size={17} />, tone: 'teams', kind: 'web',
@@ -49,7 +49,7 @@ const clamp = (min, max, v) => (max < min ? min : Math.min(max, Math.max(min, v)
 
 // ---------- the pill ----------
 
-export default function ShareLink({ roomName, who = '', title = '', variant = 'panel' }) {
+export default function ShareLink({ roomName, who = null, title = '', variant = 'panel' }) {
   const wait = variant === 'wait';
   const rootRef = useRef(null);
   const mainRef = useRef(null);
@@ -90,7 +90,7 @@ export default function ShareLink({ roomName, who = '', title = '', variant = 'p
   const copyLink = async () => {
     setLink('busy');
     try {
-      const url = await inviteUrl(roomName);
+      const url = await inviteUrl(roomName, who);
       await navigator.clipboard.writeText(url);
       if (alive.current) flash('copied');
     } catch (e) {
@@ -113,7 +113,7 @@ export default function ShareLink({ roomName, who = '', title = '', variant = 'p
 
   const openMenu = (at = 0) => {
     if (link && !['busy', 'copied', 'text'].includes(link)) setLink('');
-    inviteUrl(roomName).catch(() => {}); // warm the link so a pick opens at once
+    inviteUrl(roomName, who).catch(() => {}); // warm the link so a pick opens at once
     setLast(loadLast()); // the other pill on the page may have been used since this one mounted
     setActive(at < 0 ? items.length - 1 : at);
     setCompact(false);
@@ -193,7 +193,7 @@ export default function ShareLink({ roomName, who = '', title = '', variant = 'p
       return;
     }
     if (p.kind === 'share') {
-      await navigator.share({ title: title || SUBJECT, text: lead(who), url });
+      await navigator.share({ title: title || subjectFor(who), text: lead(who), url });
       return;
     }
     const href = p.href(url, who);
@@ -218,7 +218,7 @@ export default function ShareLink({ roomName, who = '', title = '', variant = 'p
     const tab = p.kind === 'web' ? window.open('', '_blank') : null;
     if (tab) tab.opener = null;
     try {
-      const ready = await inviteUrl(roomName);
+      const ready = await inviteUrl(roomName, who);
       if (!alive.current) { tab?.close(); return; }
       if (tab) { tab.location.href = p.href(ready, who); announce(`Opening ${p.name}`); close(true); return; }
       if (p.kind === 'share') {

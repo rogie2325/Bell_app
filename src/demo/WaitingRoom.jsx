@@ -65,7 +65,7 @@ function useBox(ref) {
 
 export default function WaitingRoom({
   cues = [], mode, theme, collab, guestName, title,
-  roomName, shareWho = '', onStart, onHide, joinedName = null, onExited, style,
+  roomName, shareWho = null, onStart, onHide, joinedName = null, onExited, style,
 }) {
   const rootRef = useRef(null);
   const lineRef = useRef(null);

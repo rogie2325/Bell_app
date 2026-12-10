@@ -9,6 +9,7 @@ import {
 } from '@livekit/components-react';
 import { ConnectionState, RoomEvent, Track } from 'livekit-client';
 import {
+  Pin, UserRoundCheck,
   AudioLines, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Link2, Loader2, MessagesSquare, Mic, MicOff,
   MonitorUp, PanelBottomClose, PanelRightClose, PanelRightOpen, PhoneOff, Presentation, Send, Sparkles, User, Video, VideoOff,
 } from 'lucide-react';
@@ -287,6 +288,11 @@ function useWidth(ref, fallback) {
   return width || fallback;
 }
 
+// The automatic spotlight switch, remembered on this device.
+const FOLLOW_KEY = 'bell-auto-spotlight';
+const readFollow = () => { try { const v = localStorage.getItem(FOLLOW_KEY); return v === 'on' ? true : v === 'off' ? false : null; } catch { return null; } };
+const firstSeenRemote = (ids, me) => ids.find((id) => id !== me) || null;
+
 // Every tile gets an absolute rect; CSS transitions make speaker changes glide.
 // In stage mode the spotlight tile sits bottom left and everyone else in the
 // bottom-right corner (filling right to left, stacking upward), with the dock
@@ -471,7 +477,7 @@ const PANEL_ROWS = '.dr-panel-body > :not(.dr-cue-head, .dr-tools, .dr-listen-ro
 // phones and short landscape phones get the compact sheet (matches demo.css)
 const SHEET_QUERY = '(max-width: 900px), (max-height: 500px) and (max-width: 1024px) and (orientation: landscape)';
 
-export function HostPanel({ tab, setTab, deck, state, setState, next, prev, onClose, autoAdvance, setAutoAdvance, listen, setListen, speech, roomName, shareWho, assistant }) {
+export function HostPanel({ tab, setTab, deck, state, setState, next, prev, onClose, autoAdvance, setAutoAdvance, listen, setListen, speech, roomName, shareWho, assistant, follow, toggleFollow }) {
   const cue = deck.cues[state.index];
   const panelRef = useRef(null);
   const presentRef = useRef(null);
@@ -597,6 +603,8 @@ export function HostPanel({ tab, setTab, deck, state, setState, next, prev, onCl
             {autoAdvance && <SpeechStatus speech={speech} hint={state.mode === 'talk' ? cue?.keywords : deck.cues[state.index + 1]?.keywords} />}
             {/* copy the guest link, or send it straight to an app from the chevron */}
             <ShareLink roomName={roomName} who={shareWho} title={deck.title} />
+            {/* phones: the call bar has no room for this switch, so it lives here */}
+            {toggleFollow && <button type="button" className={`dr-pill ${follow ? 'on' : ''}`} onClick={toggleFollow} aria-pressed={follow}>{follow ? <UserRoundCheck size={15} /> : <Pin size={15} />} <span>Auto spotlight {follow ? 'on' : 'off'}</span></button>}
           </div>
           <div className="dr-cue-strip" role="list" aria-label="Jump to a cue">
             {deck.cues.map((c, i) => (
@@ -731,6 +739,12 @@ function Room({ roomName, hostRow, onLeave }) {
   const [shareError, setShareError] = useState('');
   const roomTips = useFirstRun('room', isHost || null);
 
+  // automatic spotlight: on, off, or not chosen yet (then the presenter decides)
+  const [ownFollow, setOwnFollow] = useState(readFollow);
+  const [hostFollow, setHostFollow] = useState(() => (isHost ? readFollow() ?? true : true));
+  const followRef = useRef(hostFollow);
+  followRef.current = hostFollow;
+
   // ----- presentation sync -----
   const parts = useRef({ id: null, parts: [] });
   const synced = useRef(false); // guest: has the deck and the place in it
@@ -755,6 +769,7 @@ function Room({ roomName, hostRow, onLeave }) {
       if (data.type === 'CUE' && Number.isInteger(data.index)) {
         setRemotePresenterId(msg.from.identity);
         setState({ index: data.index, mode: data.mode === 'present' ? 'present' : 'talk' });
+        setHostFollow(data.follow !== false);
       }
     } catch { /* ignore malformed */ }
   }, [isHost]);
@@ -795,13 +810,13 @@ function Room({ roomName, hostRow, onLeave }) {
   }, [isHost, connection, publicDeck, publish]);
   useEffect(() => {
     if (!isHost || connection !== ConnectionState.Connected) return;
-    publish({ type: 'CUE', index: state.index, mode: state.mode });
-  }, [isHost, connection, state, publish]);
+    publish({ type: 'CUE', index: state.index, mode: state.mode, follow: hostFollow });
+  }, [isHost, connection, state, publish, hostFollow]);
   useEffect(() => {
     if (!isHost) return undefined;
     const tell = (identity) => {
       publish({ type: 'DECK', deck: publicDeck }, [identity]);
-      publish({ type: 'CUE', index: stateRef.current.index, mode: stateRef.current.mode }, [identity]);
+      publish({ type: 'CUE', index: stateRef.current.index, mode: stateRef.current.mode, follow: followRef.current }, [identity]);
     };
     answerAsk.current = tell;
     const onJoin = (p) => setTimeout(() => tell(p.identity), 800);
@@ -914,9 +929,23 @@ function Room({ roomName, hostRow, onLeave }) {
   // last other person who spoke. While presenting, the spotlight follows
   // whoever is talking, the presenter included, so everyone sees the same thing.
   const lastRemote = order.find((id) => id !== localParticipant.identity && ids.includes(id)) || null;
-  const featuredId = presenting ? (lastSpeaker || presenterId)
+  const following = presenting ? (lastSpeaker || presenterId)
     : share ? share.participant.identity
       : (lastRemote || firstRemote || localParticipant.identity);
+  // With the switch off, the big tile stays on one person (whoever had it) until
+  // they leave. The presenter's choice is everyone's, unless someone sets their own.
+  const follow = ownFollow ?? hostFollow;
+  const [held, setHeld] = useState(null);
+  const steady = presenting ? presenterId : (isHost ? firstSeenRemote(ids, localParticipant.identity) : presenterId) || following;
+  if (follow && held) setHeld(null);
+  if (!follow && (!held || !ids.includes(held))) setHeld(following && order.length ? following : steady);
+  const canHold = held && ids.includes(held) && (presenting || held !== localParticipant.identity);
+  const featuredId = follow || share ? following : canHold ? held : steady;
+  const toggleFollow = () => {
+    setOwnFollow(!follow);
+    try { localStorage.setItem(FOLLOW_KEY, follow ? 'off' : 'on'); } catch { /* remembered for this call only */ }
+    if (isHost) setHostFollow(!follow);
+  };
   const sideIds = ranked.filter((id) => id !== featuredId);
 
   // ----- waiting room (host only, until the first guest arrives) -----
@@ -934,8 +963,10 @@ function Room({ roomName, hostRow, onLeave }) {
     else if (waiting) setJoinedName(null);
   }
   const guestName = (hostRow?.prospect?.contact || stage?.collab?.prospectName || hostRow?.prospect?.company || '').trim().slice(0, 40);
-  // the guest link message: "Join my Bell demo with <prospect company, else the presenter>"
-  const shareWho = (hostRow?.prospect?.company || stage?.collab?.prospectName || stage?.collab?.presenterName || '').trim().slice(0, 60);
+  // the guest link's message and preview greet the guest by name and say who and what it is
+  const shareWho = useMemo(() => ({
+    host: localParticipant.name || '', title: hostRow?.title || stage?.title || '', guest: hostRow?.prospect?.contact || '',
+  }), [localParticipant.name, hostRow, stage?.title]);
 
   const frameRef = useRef(null);
   const { w, h } = useSize(frameRef);
@@ -1162,7 +1193,7 @@ function Room({ roomName, hostRow, onLeave }) {
       {isHost && panelOpen && count > 0 && (
         <HostPanel tab={tab} setTab={setTab} deck={stage} state={state} setState={setState} next={next} prev={prev}
           onClose={() => setPanelOpen(false)} autoAdvance={autoAdvance} setAutoAdvance={setAutoAdvance}
-          listen={listen} setListen={setListen} speech={speechView} roomName={roomName} shareWho={shareWho}
+          listen={listen} setListen={setListen} speech={speechView} roomName={roomName} shareWho={shareWho} follow={follow} toggleFollow={compactDock ? toggleFollow : null}
           assistant={{ messages, send: sendAsk, busy: askBusy, error: askError }} />
       )}
 
@@ -1195,6 +1226,12 @@ function Room({ roomName, hostRow, onLeave }) {
         <button type="button" className={`dr-dock-btn ${isScreenShareEnabled ? 'on' : ''}`} aria-label="Share screen" onClick={toggleShare}>
           <MonitorUp size={18} />
         </button>
+        {!(isHost && compactDock) && (
+          <button type="button" className={`dr-dock-btn ${follow ? 'on' : ''}`} onClick={toggleFollow} aria-pressed={follow} aria-label="Automatic spotlight"
+            title={follow ? 'Automatic spotlight is on: the big picture follows whoever talks. Click to hold it still.' : 'Automatic spotlight is off: the big picture stays put. Click to follow whoever talks.'}>
+            {follow ? <UserRoundCheck size={18} /> : <Pin size={18} />}
+          </button>
+        )}
         {isHost && count > 0 && (
           <>
             <span className="dr-dock-sep" />

@@ -17,11 +17,11 @@ function cached(roomName) {
 }
 
 // The signed guest URL for a room. Fetched once and reused; a failed fetch is forgotten so the next try asks again.
-export function inviteUrl(roomName) {
+export function inviteUrl(roomName, who) {
   const hit = cached(roomName);
   if (hit) return hit.promise;
   const entry = { url: null, exp: 0, promise: null };
-  entry.promise = postJson('/api/invite', { roomName }).then(({ invite, expiresAt }) => {
+  entry.promise = postJson('/api/invite', { roomName, title: who?.title || '', guest: who?.guest || '' }).then(({ invite, expiresAt }) => {
     entry.url = roomUrl(roomName, invite);
     entry.exp = Number(expiresAt) || 0;
     return entry.url;
@@ -38,9 +38,17 @@ export const readyInvite = (roomName) => cached(roomName)?.url || null;
 
 // ---------- the message and the places it can go ----------
 
-export const SUBJECT = 'Your Bell demo link';
-export const lead = (who) => (who ? `Join my Bell demo with ${who}` : 'Join my Bell demo');
-export const shareMessage = (who, url) => `${lead(who)}: ${url}`;
+// `who` is { host, title, guest }: first names, and the deck the call is about.
+const first = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+export const subjectFor = (who) => (who?.title ? `Your link to join: ${who.title}` : 'Your link to join our call');
+// "Hi Dana, it's Elijah. I'd love to walk you through Growth plan for Northpeak. Join me live here"
+export const lead = (who) => {
+  const hi = first(who?.guest) ? `Hi ${first(who.guest)}` : 'Hi';
+  const me = first(who?.host) ? `, it's ${first(who.host)}.` : ',';
+  const what = who?.title ? `I'd love to walk you through "${who.title}".` : "I'm ready when you are.";
+  return `${hi}${me} ${what} Join me live here, no account needed`;
+};
+export const shareMessage = (who, url) => `${lead(who)}:\n${url}`;
 
 export const isIOS = () => typeof navigator !== 'undefined'
   && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
