@@ -9,7 +9,6 @@ import InviteWelcome from './demo/InviteWelcome';
 import Onboarding from './demo/Onboarding';
 import DemoStudio from './demo/DemoStudio';
 import DemoRoom from './demo/DemoRoom';
-import BellLogo from './demo/BellLogo';
 
 // Bell Live: members build decks and host live demos; prospects join a
 // room from a guest link without an account.
@@ -18,7 +17,7 @@ const Gate = ({ room }) => {
     if (loading) {
         return (
             <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', background: 'var(--d-bg, #f6f7fb)' }}>
-                <BellLogo size={64} />
+                <img src="/brand/bell-mark.svg" alt="Loading Bell Live" width={56} height={56} />
             </div>
         );
     }

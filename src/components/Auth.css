@@ -592,8 +592,10 @@
   .auth-card { padding: 20px 18px 16px; }
   .auth-header h1 { font-size: 22px; }
 }
-/* the ringing bell: the animation's bell sits low and small in its frame, so lift and enlarge it */
+/* the 3D bell from the slides: click it and it rings */
 .auth-icon { margin-bottom: 8px; }
+.auth-icon.auth-bell { position: relative; width: 124px; height: 92px; }
+.auth-bell [data-bell]:focus-visible { outline: 3px solid rgba(139, 92, 246, 0.6); outline-offset: 2px; }
 
 /* dark theme (toggle on the card, theme.js): deep ink page, dark glass card */
 :root[data-theme="dark"] .auth-container { background: radial-gradient(60% 45% at 8% 0%, rgba(124, 58, 237, 0.16), transparent 70%), radial-gradient(60% 50% at 100% 100%, rgba(6, 182, 212, 0.12), transparent 70%), #0b0c14; }
@@ -638,8 +640,7 @@
   /* side room so the title never runs under the back arrow or the theme toggle */
   .auth-header { margin-bottom: 10px; padding: 0 40px; }
   .auth-icon { margin: 0 auto 2px; }
-  .auth-icon .bell-logo { width: 46px !important; height: 46px !important; }
-  .auth-icon .bell-logo-still { width: 28px; height: 28px; }
+  .auth-icon.auth-bell { width: 78px; height: 56px; }
   .auth-header h1 { font-size: 21px; line-height: 1.2; }
   .auth-header p { font-size: 13.5px; line-height: 1.35; margin-top: 2px; }
   .auth-alert { margin-bottom: 8px; padding: 8px 14px; }

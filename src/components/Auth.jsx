@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Mail, Lock, User, Eye, EyeOff, ArrowLeft } from 'lucide-react';
-import BellLogo from '../demo/BellLogo';
+import Bell3D from '../slides/bell/Bell3D';
 import ThemeToggle from '../demo/ThemeToggle';
 import { useAuth } from '../contexts/AuthContext';
 import { INVITE_ONLY } from '../inviteOnly';
@@ -164,8 +164,8 @@ const Auth = () => {
             </>
           ) : (
             <>
-              <div className="auth-icon">
-                <BellLogo size={76} />
+              <div className="auth-icon auth-bell">
+                <Bell3D kind="hero" w="100%" h="100%" hint={false} bleed={0.2} />
               </div>
               <h1>{isLogin ? 'Welcome Back' : 'Create Account'}</h1>
               <p>{isLogin ? 'Sign in to continue' : 'Free until February 23, 2027. No card needed.'}</p>
