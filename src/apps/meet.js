@@ -3,7 +3,7 @@
 // and stage talk through frame messages; everyone else in the activity gets
 // the deck and state through Meet's co-doing broadcast. Every stage passes
 // what it receives through readMessage, so only the public deck is shown.
-export const MEET_PROJECT = import.meta.env.VITE_MEET_CLOUD_PROJECT_NUMBER || '';
+export const MEET_PROJECT = import.meta.env.VITE_MEET_CLOUD_PROJECT_NUMBER || '695206497863';
 
 // Meet adds meet_sdk to the add-on's URL; without it we are in a normal browser.
 export const inMeet = () => new URLSearchParams(window.location.search).has('meet_sdk');
