@@ -50,7 +50,7 @@
   -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 0.05em 0.16em rgba(124, 58, 237, 0.32));
 }
-.ls-bell { position: relative; flex: none; display: block; width: 1.3em; height: 1.3em; margin: -0.12em -0.1em -0.12em -0.06em; }
+.ls-bell { position: relative; flex: none; display: block; width: 1.05em; height: 1.05em; margin: 0 0 0 0.12em; }
 
 /* accent sweep and the optional deck title in a glass pill */
 .ls-rule { display: block; width: min(52vw, 620px); height: clamp(4px, 0.55vw, 8px); margin-top: clamp(12px, 2.6vh, 28px); border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #4f46e5 50%, #06b6d4); transform-origin: left center; box-shadow: 0 6px 22px rgba(79, 70, 229, 0.28); }
