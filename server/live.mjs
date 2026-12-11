@@ -1,7 +1,8 @@
 // Bell Live: public lives, kept apart from Bell's private calls.
 //
 //   POST /api/live  { action, ... }  every action needs a signed-in member who is 18 or over
-//     start  { title, visibility }          -> { roomName }   the member's own live, 'friends' (default) or 'public'
+//     start  { title, visibility, interest } -> { roomName }  the member's own live, 'friends' (default) or 'public';
+//            its country comes from Vercel's x-vercel-ip-country header, for the feed's country rows
 //     list   {}                             -> { lives }      public lives on now, and your own, for the feed
 //     token  { roomName, invite? }          -> { token, role } host, or viewer (a friends live needs the host's invite)
 //     invite { roomName }                   host only: -> { invite } for the friends link
@@ -39,6 +40,10 @@ export function liveHost(env = process.env) {
   return raw.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:');
 }
 
+const INTERESTS = ['Talk', 'Music', 'Gaming', 'Trivia', 'Art', 'Sports', 'Comedy', 'Learning'];
+const cleanInterest = (v) => (INTERESTS.includes(v) ? v : '');
+const cleanCountry = (v) => (typeof v === 'string' && /^[A-Z]{2}$/.test(v.toUpperCase()) && v.toUpperCase() !== 'XX' ? v.toUpperCase() : '');
+const headerOf = (headers, name) => { const v = headers?.[name] ?? headers?.get?.(name); return Array.isArray(v) ? v[0] : v; };
 const readMeta = (room) => { try { const m = JSON.parse(room?.metadata || '{}'); return m && m.kind === 'live' ? m : null; } catch { return null; } };
 
 export async function handleLive(body, headers, cfg, deps = {}) {
@@ -61,7 +66,7 @@ export async function handleLive(body, headers, cfg, deps = {}) {
       name: roomName,
       emptyTimeout: 120,
       departureTimeout: 60,
-      metadata: JSON.stringify({ kind: 'live', title, host: member.profile.display_name || 'Someone', hostId: uid, startedAt: Date.now(), visibility: cleanVisibility(body?.visibility) }),
+      metadata: JSON.stringify({ kind: 'live', title, host: member.profile.display_name || 'Someone', hostId: uid, startedAt: Date.now(), visibility: cleanVisibility(body?.visibility), interest: cleanInterest(body?.interest), country: cleanCountry(headerOf(headers, 'x-vercel-ip-country')) }),
     });
     return [200, { roomName }];
   }
@@ -71,7 +76,7 @@ export async function handleLive(body, headers, cfg, deps = {}) {
     const lives = all
       .map((r) => ({ r, m: readMeta(r) }))
       .filter(({ r, m }) => m && LIVE.test(r.name) && (m.visibility === 'public' || m.hostId === uid))
-      .map(({ r, m }) => ({ roomName: r.name, title: m.title, host: m.host, viewers: Math.max(0, Number(r.numParticipants || 0) - 1), startedAt: m.startedAt, mine: m.hostId === uid, visibility: cleanVisibility(m.visibility) }))
+      .map(({ r, m }) => ({ roomName: r.name, title: m.title, host: m.host, viewers: Math.max(0, Number(r.numParticipants || 0) - 1), startedAt: m.startedAt, mine: m.hostId === uid, visibility: cleanVisibility(m.visibility), interest: cleanInterest(m.interest), country: cleanCountry(m.country) }))
       .sort((a, b) => b.viewers - a.viewers)
       .slice(0, 60);
     return [200, { lives }];

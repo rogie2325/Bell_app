@@ -10,6 +10,8 @@ import { loadChime, playChime } from '../slides/bell/ring';
 import LiveBell from './LiveBell';
 import FeatureBadges from './FeatureBadges';
 import Studio, { VisibilityPill } from './Studio';
+import LiveFeed from './LiveFeed';
+import { useLiveChrome } from './chrome';
 import { REACTION, REACTIONS } from './reactions';
 import './live.css';
 
@@ -17,12 +19,16 @@ const ME = 'Elijah (demo)';
 const PEOPLE = ['Maya', 'Jordan', 'Dee', 'Kai', 'Nia', 'Lee', 'Sam', 'Ava'];
 const FRIENDS = ['Tasha', 'Marcus', 'Jay', 'Bri', 'Dre'];
 const LINES = ['hi from Philly', 'first time here', 'this is fire', 'ring the bell!', 'how long you been live?', 'lol', 'can I come up?', 'love this', 'Saturn for sure', 'whats the game tonight?'];
+// pretend public lives across a few countries, for the country rows and filters
 const FEED = [
-  { id: 'trivia', title: 'Trivia night', host: 'Maya', viewers: 1240 },
-  { id: 'draw', title: 'Draw with me', host: 'Jordan', viewers: 384 },
-  { id: 'talk', title: 'Late night talk', host: 'Dee', viewers: 2910 },
-  { id: 'song', title: 'Guess the song', host: 'Kai', viewers: 611 },
-];
+  ['Trivia night', 'Maya', 1240, 'US', 'Trivia'], ['Late night talk', 'Dee', 2910, 'US', 'Talk'], ['Guess the song', 'Kai', 611, 'US', 'Music'],
+  ['Draw with me', 'Jordan', 384, 'US', 'Art'], ['Fantasy football picks', 'Marcus', 455, 'US', 'Sports'],
+  ['Afrobeats only', 'Tobi', 1880, 'NG', 'Music'], ['Lagos after dark', 'Ada', 940, 'NG', 'Talk'], ['Naija trivia', 'Chidi', 312, 'NG', 'Trivia'],
+  ['Grime and chill', 'Leon', 702, 'GB', 'Music'], ['Premier League talk', 'Harry', 1530, 'GB', 'Sports'], ['Stand up practice', 'Priya', 268, 'GB', 'Comedy'],
+  ['Learn Portuguese', 'Lu', 520, 'BR', 'Learning'], ['Samba and games', 'Rafa', 1210, 'BR', 'Gaming'],
+  ['Mobile game night', 'Jin', 2200, 'KR', 'Gaming'], ['Sketch club', 'Mina', 430, 'KR', 'Art'],
+  ['Dancehall vibes', 'Shan', 860, 'JM', 'Music'], ['Toronto study hall', 'Ravi', 190, 'CA', 'Learning'],
+].map(([title, host, viewers, country, interest], i) => ({ id: `f${i}`, title, host, viewers, country, interest }));
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 // never on the real site, whatever the build
 const onRealSite = () => typeof window !== 'undefined' && /(^|\.)bell-live\.app$/.test(window.location.hostname);
@@ -30,6 +36,7 @@ const onRealSite = () => typeof window !== 'undefined' && /(^|\.)bell-live\.app$
 export default function LiveDemo() {
   const [view, setView] = useState({ screen: 'home' }); // home | host | watch
   const [studio, setStudio] = useState(false);
+  useLiveChrome();
   useEffect(() => { document.title = 'Bell Live demo'; loadChime(); }, []);
   if (onRealSite()) return <main className="lx" style={{ display: 'grid', placeItems: 'center' }}><p>Not available here.</p></main>;
 
@@ -41,7 +48,10 @@ export default function LiveDemo() {
           <FeatureBadges />
           <DemoBanner />
           <header className="lx-top">
-            <div className="lx-brand"><LiveBell size={52} /> Bell</div>
+            <div className="lx-brandbox">
+              <div className="lx-brand"><LiveBell size={52} /> Bell <span className="lx-livetag"><span className="lx-dot" aria-hidden="true" />Live</span></div>
+              <p className="lx-tagline">Your Virtual Lifestyle At Ease</p>
+            </div>
             <nav className="lx-switch" aria-label="Community or Live">
               <a href="/" title="Community needs a real account">Community</a>
               <span aria-current="page"><span className="lx-dot" aria-hidden="true" />Live</span>
@@ -52,17 +62,7 @@ export default function LiveDemo() {
             <button type="button" className="lx-btn primary lx-big" onClick={() => setStudio(true)}><Radio size={20} aria-hidden="true" />Go live</button>
           </div>
           <h2 className="lx-h"><Globe size={16} color="#22d3ee" aria-hidden="true" />Public lives</h2>
-          <div className="lx-grid">
-            {FEED.map((l) => (
-              <button key={l.id} type="button" className="lx-card" style={{ border: 0, textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => setView({ screen: 'watch', title: l.title, host: l.host })}>
-                <span style={{ display: 'flex', gap: 6 }}>
-                  <span className="lx-badge"><span className="lx-dot" aria-hidden="true" />LIVE</span>
-                  <span className="lx-chip"><Users size={12} aria-hidden="true" />{l.viewers}</span>
-                </span>
-                <span><b>{l.title}</b><small>{l.host}</small></span>
-              </button>
-            ))}
-          </div>
+          <LiveFeed lives={FEED.map((l) => ({ ...l, onOpen: () => setView({ screen: 'watch', title: l.title, host: l.host }) }))} />
           <p className="lx-credit">Created By Elijah Rose</p>
         </div>
         {studio && <DemoStudio onClose={() => setStudio(false)} onStart={({ title, visibility, invited }) => { setStudio(false); setView({ screen: 'host', title, visibility, invited }); }} />}
@@ -96,7 +96,7 @@ function DemoStudio({ onClose, onStart }) {
 }
 
 function DemoBanner() {
-  return <p style={{ margin: 0, padding: '8px 14px', borderRadius: 999, background: 'rgba(245, 158, 11, 0.16)', color: '#fcd34d', fontSize: 13, fontWeight: 600, justifySelf: 'start', position: 'relative', zIndex: 6 }}>Demo: pretend viewers, nothing is sent</p>;
+  return <p className="lx-demo-tag">Demo: pretend viewers, nothing is sent</p>;
 }
 
 // your camera, or a dusk screen if the camera is off or blocked

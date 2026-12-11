@@ -15,6 +15,7 @@ import { postJson } from '../demo/api';
 import { loadChime, playChime } from '../slides/bell/ring';
 import { REACTION, REACTIONS } from './reactions';
 import { VisibilityPill } from './Studio';
+import { useLiveChrome } from './chrome';
 import './live.css';
 
 const TOPIC = 'live';
@@ -31,6 +32,7 @@ function Avatar({ p }) {
 }
 
 export default function LiveRoom() {
+  useLiveChrome();
   const { room: roomName } = useParams();
   const navigate = useNavigate();
   const [session, setSession] = useState(null);

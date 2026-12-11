@@ -4,11 +4,13 @@
 // A live starts with friends; only public lives show in the feed.
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Globe, Radio, Users } from 'lucide-react';
+import { Globe, Radio } from 'lucide-react';
 import { postJson } from '../demo/api';
 import LiveBell from './LiveBell';
 import FeatureBadges from './FeatureBadges';
-import Studio, { VisibilityPill } from './Studio';
+import Studio from './Studio';
+import LiveFeed from './LiveFeed';
+import { useLiveChrome } from './chrome';
 import './live.css';
 
 const POLL_MS = 15000;
@@ -19,6 +21,7 @@ export default function LiveHome() {
   const [studio, setStudio] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useLiveChrome();
 
   useEffect(() => {
     document.title = 'Bell Live';
@@ -31,11 +34,11 @@ export default function LiveHome() {
     return () => { on = false; clearInterval(t); };
   }, []);
 
-  const start = async ({ title, visibility }) => {
+  const start = async ({ title, visibility, interest }) => {
     setBusy(true);
     setError('');
     try {
-      const { roomName } = await postJson('/api/live', { action: 'start', title, visibility });
+      const { roomName } = await postJson('/api/live', { action: 'start', title, visibility, interest });
       navigate(`/demo/live/${encodeURIComponent(roomName)}`);
     } catch (err) {
       setError(err.message);
@@ -49,7 +52,10 @@ export default function LiveHome() {
       <div className="lx-home">
         <FeatureBadges />
         <header className="lx-top">
-          <div className="lx-brand"><LiveBell size={52} /> Bell</div>
+          <div className="lx-brandbox">
+              <div className="lx-brand"><LiveBell size={52} /> Bell <span className="lx-livetag"><span className="lx-dot" aria-hidden="true" />Live</span></div>
+              <p className="lx-tagline">Your Virtual Lifestyle At Ease</p>
+            </div>
           <nav className="lx-switch" aria-label="Community or Live">
             <Link to="/demo">Community</Link>
             <span aria-current="page"><span className="lx-dot" aria-hidden="true" />Live</span>
@@ -63,24 +69,8 @@ export default function LiveHome() {
         {error && !studio && <p className="lx-err" role="alert">{error}</p>}
 
         <h2 className="lx-h"><Globe size={16} color="#22d3ee" aria-hidden="true" />Public lives</h2>
-        {lives === null ? null : lives.length === 0 ? (
-          <div className="lx-empty">Nobody is live in public right now.</div>
-        ) : (
-          <div className="lx-grid">
-            {lives.map((l) => (
-              <Link key={l.roomName} className="lx-card" to={`/demo/live/${encodeURIComponent(l.roomName)}`}>
-                <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <span className="lx-badge"><span className="lx-dot" aria-hidden="true" />LIVE</span>
-                  <span className="lx-chip"><Users size={12} aria-hidden="true" />{l.viewers}</span>
-                  {l.mine && <VisibilityPill visibility={l.visibility} />}
-                </span>
-                <span>
-                  <b>{l.title}</b>
-                  <small>{l.mine ? 'You' : l.host}</small>
-                </span>
-              </Link>
-            ))}
-          </div>
+        {lives !== null && (
+          <LiveFeed lives={lives.map((l) => ({ ...l, id: l.roomName, to: `/demo/live/${encodeURIComponent(l.roomName)}` }))} />
         )}
       </div>
       {studio && <Studio onStart={start} onClose={() => { setStudio(false); setError(''); }} busy={busy} error={error} />}
