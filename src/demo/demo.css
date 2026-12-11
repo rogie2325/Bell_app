@@ -2292,14 +2292,22 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 /* floating camera tiles (phones): small, draggable, with compact badges */
 .dr-tile.pip { border-radius: 20px; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .dr-frame.pip-held .dr-tile.pip { transition: opacity 0.4s, box-shadow 0.3s; cursor: grabbing; }
-.dr-tile.pip .dr-presenting { top: 6px; left: 6px; gap: 5px; padding: 4px 7px; }
-.dr-tile.pip .dr-presenting-label { display: none; }
+.dr-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* presenting: a tiny live meter in the top right corner, clear of the face */
+.dr-tile.pip .dr-presenting { top: 5px; left: auto; right: 5px; gap: 0; padding: 3px 5px; box-shadow: 0 3px 10px rgba(124, 58, 237, 0.4); }
+.dr-tile.pip .dr-presenting-dot, .dr-tile.pip .dr-presenting-label { display: none; }
+.dr-tile.pip .dr-live-spectrum { height: 10px; gap: 2px; }
+.dr-tile.pip .dr-live-spectrum span { width: 2px; height: 10px; }
+.dr-tile.pip .dr-live-spectrum span:nth-child(n+4) { display: none; }
 .dr-tile.pip .dr-muted { display: none; }
-.dr-tile.pip .dr-name { left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 2px 8px; font-size: 10.5px; display: block; }
-/* block, not flex, so a long name ends in a real ellipsis; the photo and the live mic step aside */
+/* name pill: one line, centered under the face, muted mic inside it */
+.dr-tile.pip .dr-name {
+  left: 50%; bottom: 5px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 3px;
+  max-width: calc(100% - 10px); padding: 2px 7px; font-size: 10.5px; line-height: 14px;
+}
 .dr-tile.pip .dr-name img, .dr-tile.pip .dr-name-mic:not(.off) { display: none; }
-.dr-tile.pip .dr-name-mic.off { color: #fda4af; vertical-align: -1px; margin-right: 3px; }
-.dr-tile.pip .dr-off { padding: 8px 8px 26px; }
+.dr-tile.pip .dr-name-mic.off { color: #fda4af; flex: none; }
+.dr-tile.pip .dr-off { padding: 14px 6px 24px; gap: 0; }
 
 @media (max-width: 900px), (max-height: 500px) and (max-width: 1024px) and (orientation: landscape) {
   /* the room title uses the free width up to your avatar and the theme toggle */

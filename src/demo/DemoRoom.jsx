@@ -253,7 +253,7 @@ function Tile({ trackRef, rect, compact, presenting, hidden, spotlight }) {
         {!hasVideo && photoOf(p) && <img src={photoOf(p)} alt="" />}
         {/* small floating tiles show muted inside the name pill, first, so a long name cannot push it out */}
         {muted && pip && <MicOff size={10} className="dr-name-mic off" aria-label="Muted" />}
-        {p.isLocal ? 'You' : p.name || 'Guest'}
+        <span className="dr-name-text">{p.isLocal ? 'You' : p.name || 'Guest'}</span>
         {!muted && <Mic size={11} className="dr-name-mic" />}
       </span>
       {muted && <span className="dr-muted"><MicOff size={12} /></span>}
