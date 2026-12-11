@@ -1,13 +1,15 @@
 // The guest link as a split pill: the main part copies the link (as it always
-// has), the chevron opens a small glass menu that hands a ready-made message to
-// Messages, WhatsApp, Email, Gmail, Telegram, Teams or the system share sheet.
+// has), the chevron opens a small glass menu that emails the link from Bell
+// (SendByEmail), or hands a ready-made message to Messages, WhatsApp, Gmail,
+// Telegram, Teams or the system share sheet.
 // Used by the host panel and the waiting room; both share one invite per room.
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Copy, Link2, Loader2, Mail, MessageSquare, Share2, Users } from 'lucide-react';
+import { Check, ChevronDown, Copy, Link2, Loader2, MessageSquare, Share2, Users } from 'lucide-react';
 import { siGmail, siTelegram, siWhatsapp } from 'simple-icons';
 import { canShare, inviteUrl, isIOS, lead, opener, readyInvite, shareMessage, subjectFor } from './guestLink';
 import { EASE, gsap, reduced, useGSAP } from './motion';
+import SendByEmail from './SendByEmail';
 import './share-link.css';
 
 function Brand({ icon }) {
@@ -24,8 +26,6 @@ function platforms() {
       href: (url, who) => `sms:${isIOS() ? '&' : '?'}body=${enc(shareMessage(who, url))}` },
     { id: 'whatsapp', name: 'WhatsApp', short: 'WhatsApp', icon: <Brand icon={siWhatsapp} />, kind: 'web',
       href: (url, who) => `https://wa.me/?text=${enc(shareMessage(who, url))}` },
-    { id: 'email', name: 'Email', short: 'Email', icon: <Mail size={17} />, kind: 'app',
-      href: (url, who) => `mailto:?subject=${enc(subjectFor(who))}&body=${enc(shareMessage(who, url))}` },
     { id: 'gmail', name: 'Gmail', short: 'Gmail', icon: <Brand icon={siGmail} />, kind: 'web',
       href: (url, who) => `https://mail.google.com/mail/?view=cm&fs=1&su=${enc(subjectFor(who))}&body=${enc(shareMessage(who, url))}` },
     { id: 'telegram', name: 'Telegram', short: 'Telegram', icon: <Brand icon={siTelegram} />, kind: 'web',
@@ -130,7 +130,7 @@ export default function ShareLink({ roomName, who = null, title = '', variant = 
     const a = anchor.getBoundingClientRect();
     const vw = document.documentElement.clientWidth;
     const vh = window.innerHeight;
-    const width = Math.round(compact ? Math.min(vw - GUTTER * 2, 340) : Math.min(vw - GUTTER * 2, 300, Math.max(a.width, 240)));
+    const width = Math.round(compact ? Math.min(vw - GUTTER * 2, 340) : Math.min(vw - GUTTER * 2, 330));
     menu.style.width = `${width}px`;
     const h = menu.offsetHeight;
     const below = vh - a.bottom - GAP - GUTTER;
@@ -148,7 +148,9 @@ export default function ShareLink({ roomName, who = null, title = '', variant = 
   useLayoutEffect(() => {
     if (!placed) return;
     const menu = menuRef.current;
-    menu?.querySelectorAll('[role="menuitem"]')[active]?.focus({ preventScroll: true });
+    // the email box is ready to type in; on a phone it waits for a tap, so the keyboard doesn't jump up
+    const typing = active === 0 && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+    (typing ? menu?.querySelector('.sl-mail input') : menu?.querySelectorAll('[role="menuitem"]')[active])?.focus({ preventScroll: true });
     if (reduced() || !menu) return;
     // opacity, not autoAlpha: a hidden row would drop the focus it was just given
     gsap.fromTo(menu, { opacity: 0, scale: 0.94, y: pos.side === 'below' ? -6 : 6 },
@@ -167,7 +169,8 @@ export default function ShareLink({ roomName, who = null, title = '', variant = 
       close(false);
     };
     const away = (e) => { if (!menuRef.current?.contains(e.target)) close(false); };
-    const resize = () => close(false);
+    // a phone's keyboard opening for the email box is a resize too
+    const resize = () => { if (!menuRef.current?.querySelector('.sl-mail')?.contains(document.activeElement)) close(false); };
     document.addEventListener('pointerdown', down, true);
     document.addEventListener('scroll', away, true);
     window.addEventListener('resize', resize);
@@ -248,6 +251,12 @@ export default function ShareLink({ roomName, who = null, title = '', variant = 
     const cols = compact ? 4 : 1;
     let next = null;
     if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+    // typing an address: only Down leaves the box, for the list under it
+    if (e.target.closest?.('.sl-mail')) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(0); menuRef.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true }); }
+      return;
+    }
+    if (e.key === 'ArrowUp' && active < cols) { e.preventDefault(); menuRef.current?.querySelector('.sl-mail input')?.focus({ preventScroll: true }); return; }
     if (e.key === 'Tab') { e.preventDefault(); close(true); return; }
     if (e.key === 'ArrowDown') next = (active + cols) % n;
     else if (e.key === 'ArrowUp') next = (active - cols + n) % n;
@@ -279,10 +288,12 @@ export default function ShareLink({ roomName, who = null, title = '', variant = 
 
   const menu = open && typeof document !== 'undefined' && createPortal(
     <div
-      ref={menuRef} id={menuId} role="menu" aria-label="Send the guest link with" onKeyDown={onMenuKey}
+      ref={menuRef} id={menuId} role="dialog" aria-label="Send the guest link" onKeyDown={onMenuKey}
       className={`sl-menu${compact ? ' compact' : ''}${pos ? ` ${pos.side}` : ''}`}
       style={pos ? { top: pos.top, left: pos.left, width: pos.width } : { top: 0, left: 0, visibility: 'hidden' }}
     >
+      <SendByEmail roomName={roomName} who={who} onSay={announce} />
+      <div className="sl-list" role="menu" aria-label="Or open it in an app">
       {items.map((p, i) => {
         const isLast = p.id === last;
         const isBusy = p.id === busyId;
@@ -300,6 +311,7 @@ export default function ShareLink({ roomName, who = null, title = '', variant = 
           </button>
         );
       })}
+      </div>
     </div>,
     document.body,
   );
@@ -321,8 +333,8 @@ export default function ShareLink({ roomName, who = null, title = '', variant = 
         <span className="sl-div" aria-hidden="true" />
         <button
           type="button" ref={chevRef} className="sl-chev" onClick={() => (open ? close(true) : openMenu(0))} onKeyDown={onChevKey}
-          aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined}
-          aria-label="Send the guest link with an app" title="Send with an app"
+          aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? menuId : undefined}
+          aria-label="Send the guest link" title="Send the link"
         >
           <ChevronDown size={wait ? 17 : 16} />
         </button>

@@ -75,6 +75,23 @@
 }
 .sl-menu * { box-sizing: border-box; }
 
+.sl-list { display: flex; flex-direction: column; gap: 2px; }
+.sl-mail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; margin: 0; padding: 0 0 6px; }
+.sl-mail-row { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 5px 0 16px; border-radius: 999px; background: var(--d-field); box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow 0.15s; }
+.sl-mail-row:focus-within { box-shadow: inset 0 0 0 2px var(--d-violet); }
+.sl-mail-row > svg { flex: none; color: var(--d-muted); }
+.sl-mail input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--d-ink); font: inherit; font-size: 15px; }
+.sl-mail input::placeholder { color: var(--d-muted); opacity: 1; }
+.sl-mail button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 38px; min-height: 0; padding: 0 15px; border: 0; border-radius: 999px; background: var(--d-grad); color: #fff; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; transition: opacity 0.15s; }
+.sl-mail button:disabled { opacity: 0.45; cursor: default; }
+.sl-mail button:focus-visible { outline: 2px solid var(--d-violet); outline-offset: 2px; }
+.sl-mail p { display: flex; align-items: center; gap: 6px; min-width: 0; height: 20px; margin: 0; padding: 0 16px; font-size: 12.5px; font-weight: 600; color: var(--d-muted); }
+.sl-mail p span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-mail p svg { flex: none; }
+.sl-mail .no { color: var(--d-danger); }
+.sl-mail .yes { color: var(--d-green); }
+@media (pointer: coarse) { .sl-mail input { font-size: 16px; } }
+
 .sl-item {
   display: flex; align-items: center; gap: 10px; width: 100%; height: 42px; min-height: 0; min-width: 0; margin: 0; padding: 0 12px 0 6px;
   border: 0; border-radius: 999px; background: transparent; color: var(--d-ink); cursor: pointer; text-align: left;
@@ -104,7 +121,8 @@
 .sl-spin { animation: d-spin 0.9s linear infinite; }
 
 /* compact: a grid of app tiles when a list will not fit above or below the pill (short phones, landscape) */
-.sl-menu.compact { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 8px; border-radius: 28px; }
+.sl-menu.compact { padding: 8px; border-radius: 28px; }
+.sl-menu.compact .sl-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .sl-menu.compact .sl-item {
   position: relative; flex-direction: column; justify-content: flex-start; align-items: center; gap: 4px; height: 74px; padding: 18px 2px 0;
   border-radius: 22px; text-align: center; font-size: 11.5px !important; font-weight: 650;

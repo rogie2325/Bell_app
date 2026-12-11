@@ -306,7 +306,7 @@ function Library() {
           <button type="button" role="tab" aria-selected={scope === 'team'} className={scope === 'team' ? 'on' : ''} onClick={() => setScope('team')}><UsersRound size={15} /> {team.team.name}</button>
         </div>
       )}
-      {scope === 'team' && decks && !shownDecks.length && <p className="tm-empty">Nothing is shared yet. Open Mine and use the people button on a presentation to share it here.</p>}
+      {scope === 'team' && decks && !shownDecks.length && <p className="tm-empty">Nothing is shared yet. Open Mine and press Share on a presentation to put it here.</p>}
 
       {decks && shownDecks.length > 0 && (
         <ul className="bd-deck-grid">
@@ -322,6 +322,12 @@ function Library() {
                     : <span className="bd-deck-empty"><Presentation size={26} /></span>}
                   <span className="bd-deck-count">{cues.length} {cues.length === 1 ? 'cue' : 'cues'}</span>
                 </button>
+                {own && teamId && (
+                  <button type="button" className={`tm-share ${d.team_id ? 'is-shared' : ''}`} onClick={() => share(d)} aria-pressed={Boolean(d.team_id)}
+                    aria-label={`${d.team_id ? 'Stop sharing' : 'Share'} ${d.title} with ${team.team.name}`} title={d.team_id ? `Everyone in ${team.team.name} can present it. Click to make it private.` : `Let everyone in ${team.team.name} present it`}>
+                    <UsersRound size={14} /> <span>{d.team_id ? `Shared with ${team.team.name}` : 'Share with team'}</span>{d.team_id && <X size={14} />}
+                  </button>
+                )}
                 <div className="bd-deck-body">
                   <strong title={d.title}>{d.title}</strong>
                   <span>{[d.locked ? 'Locked' : own ? templateById(d.template).name : `By ${ownerName(d)}`, d.prospect?.company, timeAgo(d.updated_at)].filter(Boolean).join(' · ')}</span>
@@ -331,7 +337,6 @@ function Library() {
                   {own
                     ? <button type="button" className="bd-pill small" onClick={() => navigate(`/demo/edit/${d.id}`)}>Edit</button>
                     : !d.locked && <button type="button" className="bd-pill small" onClick={() => copy(d)} title="Make your own copy to change"><Copy size={14} /> Copy</button>}
-                  {own && teamId && <button type="button" className={`bd-icon ${d.team_id ? 'is-shared' : ''}`} onClick={() => share(d)} aria-pressed={Boolean(d.team_id)} aria-label={`${d.team_id ? 'Stop sharing' : 'Share'} ${d.title} with ${team.team.name}`} title={d.team_id ? `Shared with ${team.team.name}. Click to make it private.` : `Share with ${team.team.name}`}><UsersRound size={16} /></button>}
                   <button type="button" className="bd-icon" aria-label={`Schedule a call with ${d.title}`} title="Schedule a call and invite guests" onClick={() => setScheduleFor(d)} disabled={!cues.length}><CalendarPlus size={16} /></button>
                   <button type="button" className="bd-icon" aria-label={`Results for ${d.title}`} title="Votes and bookings from your calls" onClick={() => setResultsFor(d)}><BarChart3 size={16} /></button>
                   {own && <button type="button" className="bd-icon" aria-label={`Delete ${d.title}`} onClick={() => remove(d)}><Trash2 size={16} /></button>}
