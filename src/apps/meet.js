@@ -1,7 +1,8 @@
 // Google Meet add-on: the panel is the side panel. "Show to everyone" starts
 // an activity whose main stage is the demo. The presenter's own side panel
 // and stage talk through frame messages; everyone else in the activity gets
-// the state through Meet's co-doing broadcast.
+// the deck and state through Meet's co-doing broadcast. Every stage passes
+// what it receives through readMessage, so only the public deck is shown.
 export const MEET_PROJECT = import.meta.env.VITE_MEET_CLOUD_PROJECT_NUMBER || '';
 
 // Meet adds meet_sdk to the add-on's URL; without it we are in a normal browser.
@@ -20,16 +21,17 @@ export async function meetPanel() {
   const client = await s.createSidePanelClient();
   let onStage = false;
   return {
-    async showToEveryone(state) {
-      await client.startActivity({ mainStageUrl: `${window.location.origin}/apps/meet/stage`, additionalData: JSON.stringify(state) });
+    // The deck goes by frame message right after: activity data must stay under 4,096 characters.
+    async showToEveryone(msg) {
+      await client.startActivity({ mainStageUrl: `${window.location.origin}/apps/meet/stage`, additionalData: JSON.stringify({ title: msg.deck.title }) });
       onStage = true;
     },
     async stop() {
       onStage = false;
       await client.endActivity().catch(() => {});
     },
-    post(state) {
-      if (onStage) client.notifyMainStage(JSON.stringify(state)).catch(() => {});
+    post(msg) {
+      if (onStage) client.notifyMainStage(JSON.stringify(msg)).catch(() => {});
     },
   };
 }
@@ -37,8 +39,6 @@ export async function meetPanel() {
 export async function meetStage(fn) {
   const s = await session();
   const client = await s.createMainStageClient();
-  const start = await client.getActivityStartingState().catch(() => null);
-  if (start?.additionalData) { try { fn(JSON.parse(start.additionalData)); } catch { /* ignore */ } }
   // Everyone in the activity: the presenter's stage relays panel updates to the rest.
   const coDoing = await s.createCoDoingClient({
     activityTitle: 'Bell demo',
@@ -46,9 +46,9 @@ export async function meetStage(fn) {
   });
   client.on('frameToFrameMessage', (m) => {
     try {
-      const state = JSON.parse(m.payload);
-      fn(state);
-      coDoing.broadcastStateUpdate(enc(state));
+      const msg = JSON.parse(m.payload);
+      fn(msg);
+      coDoing.broadcastStateUpdate(enc(msg));
     } catch { /* ignore malformed */ }
   });
 }

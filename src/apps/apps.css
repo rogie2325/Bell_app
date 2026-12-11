@@ -98,7 +98,7 @@
 .ba-msg.bella { align-self: flex-start; background: var(--d-violet-soft); color: var(--d-ink); border-bottom-left-radius: 4px; }
 .ba-quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .ba-quick button { height: 32px; padding: 0 12px; border-radius: 999px; background: var(--d-field); color: var(--d-ink); font-size: 13px; font-weight: 600; }
-.ba-sample { margin: 0; color: var(--d-faint); font-size: 12px; text-align: center; }
+
 
 .ba-note { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: var(--d-bg); }
 .ba-note p { margin: 0; max-width: 320px; color: var(--d-ink-2); }
@@ -107,3 +107,21 @@
 @keyframes ba-swing { 0%, 100% { transform: rotate(0); } 10% { transform: rotate(12deg); } 20% { transform: rotate(-9deg); } 30% { transform: rotate(5deg); } 40% { transform: rotate(0); } }
 @keyframes ba-pulse { 70% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
 @media (prefers-reduced-motion: reduce) { .ba-ring, .ba-dot.live, .ba-main, .ba-msg { animation: none; } }
+
+/* ---------- sign-in, deck picker, Bella input ---------- */
+.ba-mini { margin-left: auto; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--d-field); color: var(--d-muted); }
+.ba-signin-pill { margin-left: auto; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--d-grad); color: #fff; font-weight: 700; font-size: 13px; }
+.ba-deckrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ba-deckrow select { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--d-field-hi); background: var(--d-field); color: var(--d-ink); font: inherit; font-size: 14px; font-weight: 600; }
+.ba-deckrow .ba-error { flex-basis: 100%; margin: 0; }
+.ba-signin { align-items: stretch; justify-content: center; text-align: center; gap: 10px; }
+.ba-signin img { align-self: center; }
+.ba-signin input, .ba-ask input { height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--d-field-hi); background: var(--d-field); color: var(--d-ink); font: inherit; font-size: 16px; }
+.ba-signin input:focus, .ba-ask input:focus, .ba-deckrow select:focus { outline: 2px solid var(--d-violet); outline-offset: 1px; }
+.ba-link { align-self: center; background: none; color: var(--d-violet); font-size: 13px; font-weight: 600; text-decoration: none; padding: 4px; }
+.ba-ask { display: flex; gap: 8px; }
+.ba-ask input { flex: 1; min-width: 0; }
+.ba-ask button { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--d-ink); color: #fff; }
+.ba-ask button:disabled, .ba-quick button:disabled { opacity: .5; }
+.ba-spin { animation: ba-turn 1s linear infinite; }
+@keyframes ba-turn { to { transform: rotate(360deg); } }

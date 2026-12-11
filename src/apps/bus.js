@@ -1,12 +1,21 @@
-// The presentation state the panel sends to the stage: which cue, and whether
-// it is on screen. Kept tiny so it fits every platform's message limits
-// (Zoom postMessage under 512 KB, Meet frame messages under 1M characters,
-// Meet activity data under 4,096 characters).
+// What the panel sends to the stage: the public deck (never notes) and where
+// the presenter is in it. Always sent whole, since Meet's co-doing only
+// promises that the latest complete state arrives.
+import { sanitizeDeck } from '../presentation/publicDeck';
+
 export const START = { index: 0, mode: 'talk', free: true };
 
-export function clean(raw, count) {
-  const index = Number.isInteger(raw?.index) ? Math.max(0, Math.min(count - 1, raw.index)) : 0;
+export function cleanState(raw, count) {
+  const index = Number.isInteger(raw?.index) ? Math.max(0, Math.min(Math.max(0, count - 1), raw.index)) : 0;
   return { index, mode: raw?.mode === 'present' ? 'present' : 'talk', free: raw?.free !== false };
+}
+
+// Anything a stage receives goes through the same limits as a Bell guest.
+export function readMessage(msg) {
+  if (!msg || typeof msg !== 'object' || !msg.deck) return null;
+  const deck = sanitizeDeck(msg.deck);
+  if (!deck.cues.length) return null;
+  return { deck, state: cleanState(msg.state, deck.cues.length) };
 }
 
 // In one browser: the preview page and a pop-out stage window. Same window
@@ -16,9 +25,9 @@ export function localBus(name = 'bell-apps') {
   const ch = typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : null;
   if (ch) ch.onmessage = (e) => here.forEach((fn) => fn(e.data));
   return {
-    post(state) {
-      here.forEach((fn) => fn(state));
-      ch?.postMessage(state);
+    post(msg) {
+      here.forEach((fn) => fn(msg));
+      ch?.postMessage(msg);
     },
     subscribe(fn) {
       here.add(fn);

@@ -28,7 +28,7 @@ export function startZoom() {
 export function zoomPanelBus(sdk) {
   let connected = false;
   let last = null;
-  const send = (state) => sdk.postMessage({ type: 'bell', state }).catch(() => {});
+  const send = (msg) => sdk.postMessage({ type: 'bell', msg }).catch(() => {});
   sdk.onConnect(() => { connected = true; if (last) send(last); });
   return {
     async showOnCamera() {
@@ -39,9 +39,9 @@ export function zoomPanelBus(sdk) {
       connected = false;
       await sdk.closeRenderingContext().catch(() => {});
     },
-    post(state) {
-      last = state;
-      if (connected) send(state);
+    post(msg) {
+      last = msg;
+      if (connected) send(msg);
     },
   };
 }
@@ -63,7 +63,7 @@ export function zoomCameraListen(sdk, fn) {
   sdk.onMessage((e) => {
     try {
       const msg = typeof e?.payload === 'string' ? JSON.parse(e.payload) : e?.payload;
-      if (msg?.type === 'bell') fn(msg.state);
+      if (msg?.type === 'bell') fn(msg.msg);
     } catch { /* ignore malformed */ }
   });
 }

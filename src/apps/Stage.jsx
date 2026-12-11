@@ -3,18 +3,23 @@
 // Meet main stage, the pop-out window and the preview.
 import React from 'react';
 import { SlidePlayer } from '../slides/SlidePlayer';
-import { SAMPLE, stageProps } from './sampleDeck';
+import { SAMPLE } from './sampleDeck';
 
-export default function Stage({ state, camera = false }) {
-  const presenting = state.mode === 'present';
+export default function Stage({ deck = SAMPLE.publicDeck, state, camera = false }) {
+  const cue = deck.cues[state.index];
+  const presenting = state.mode === 'present' && cue;
+  const c = deck.collab;
   return (
     <div className={`ba-stage${camera ? ' is-camera' : ''}`}>
       {presenting ? (
-        <SlidePlayer playKey={`cue-${state.index}`} inputProps={stageProps(state.index)} />
+        <SlidePlayer playKey={`${state.index}-${cue.id}`}
+          inputProps={{ cue, mode: deck.mode, theme: deck.theme, collab: deck.collab, index: state.index, total: deck.cues.length }} />
       ) : (
         <div className="ba-idle">
           <img src="/brand/bell-mark.svg" alt="" width="72" height="72" className="ba-ring" />
-          <p className="ba-idle-title">{SAMPLE.collab.sellerName} <span>for</span> {SAMPLE.collab.prospectName}</p>
+          <p className="ba-idle-title">
+            {c?.sellerName && c?.prospectName ? <>{c.sellerName} <span>for</span> {c.prospectName}</> : deck.title}
+          </p>
         </div>
       )}
       {state.free && <span className="ba-made">Made with Bell</span>}
