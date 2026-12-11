@@ -7,3 +7,6 @@ export const COUNTRIES = {
 export const countryName = (code) => COUNTRIES[code] || (code ? code : 'Somewhere');
 
 export const INTERESTS = ['Talk', 'Music', 'Gaming', 'Trivia', 'Art', 'Sports', 'Comedy', 'Learning'];
+
+// a country's flag, from its two-letter code
+export const flagOf = (code) => (/^[A-Z]{2}$/.test(code || '') ? String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0))) : '🌐');

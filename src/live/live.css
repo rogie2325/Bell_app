@@ -213,3 +213,24 @@ button.lx-vis { cursor: pointer; }
 .lx-gate-sub { margin: 0; font-size: 14px; font-weight: 600; color: var(--lx-muted); }
 .lx-gate.rung { animation: lx-golive-out 0.4s ease-in 0.95s forwards; }
 @media (prefers-reduced-motion: reduce) { .lx-gate .lx-golive-wave { animation: none; } }
+
+/* flags */
+.lx-flag { display: grid; place-items: center; width: 34px; height: 30px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); font-size: 18px; line-height: 1; }
+.lx-options em { font-style: normal; display: inline-flex; align-items: center; gap: 10px; }
+.lx-options i { font-style: normal; font-size: 20px; line-height: 1; }
+
+/* desktop: tighter, nothing floating in empty space */
+@media (min-width: 900px) {
+  .lx-home { max-width: 1180px; gap: 16px; padding-top: 22px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .lx-home > :not(.lx-top):not(.lx-go-row):not(.lx-badges) { grid-column: 1 / -1; }
+  .lx-top { grid-column: 1; }
+  .lx-go-row { grid-column: 2; padding: 10px 10px 10px 18px; gap: 14px; flex-wrap: nowrap; }
+  .lx-go-row p { max-width: 200px; }
+  .lx-demo-tag { grid-column: 1 / -1; }
+  .lx-filters { margin: 0; padding: 2px 0; }
+  .lx-row { gap: 8px; }
+  .lx-rail { margin: 0; padding: 2px 0 6px; scroll-padding: 0; }
+  .lx-slide { flex-basis: 200px; }
+  .lx-credit { margin-top: 4px; }
+}
+@media (min-width: 900px) { .lx-gate-h { font-size: 48px; } }

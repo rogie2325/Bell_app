@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Globe, Search, Sparkles, Users, X } from 'lucide-react';
-import { COUNTRIES, INTERESTS, countryName } from './places';
+import { COUNTRIES, INTERESTS, countryName, flagOf } from './places';
 import { VisibilityPill } from './Studio';
 
 function Card({ l }) {
@@ -44,7 +44,7 @@ function Sheet({ title, options, value, onPick, onClose }) {
         <div className="lx-options">
           <button type="button" className={!value ? 'on' : ''} onClick={() => onPick('')}>All<span>{options.reduce((a, o) => a + o.count, 0)}</span></button>
           {shown.map((o) => (
-            <button key={o.id} type="button" className={value === o.id ? 'on' : ''} onClick={() => onPick(o.id)}>{o.label}<span>{o.count}</span></button>
+            <button key={o.id} type="button" className={value === o.id ? 'on' : ''} onClick={() => onPick(o.id)}><em>{o.flag && <i aria-hidden="true">{o.flag}</i>}{o.label}</em><span>{o.count}</span></button>
           ))}
         </div>
       </div>
@@ -59,7 +59,7 @@ export default function LiveFeed({ lives }) {
   const [open, setOpen] = useState(''); // country | interest | search
 
   const count = (key) => lives.reduce((m, l) => { if (l[key]) m[l[key]] = (m[l[key]] || 0) + 1; return m; }, {});
-  const countryOptions = useMemo(() => Object.entries(count('country')).map(([id, n]) => ({ id, label: countryName(id), count: n })).sort((a, b) => b.count - a.count), [lives]); // eslint-disable-line react-hooks/exhaustive-deps
+  const countryOptions = useMemo(() => Object.entries(count('country')).map(([id, n]) => ({ id, label: countryName(id), flag: flagOf(id), count: n })).sort((a, b) => b.count - a.count), [lives]); // eslint-disable-line react-hooks/exhaustive-deps
   const interestOptions = useMemo(() => Object.entries(count('interest')).map(([id, n]) => ({ id, label: id, count: n })).sort((a, b) => INTERESTS.indexOf(a.id) - INTERESTS.indexOf(b.id)), [lives]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = query.trim().toLowerCase();
@@ -77,7 +77,7 @@ export default function LiveFeed({ lives }) {
   return (
     <>
       <div className="lx-filters" role="toolbar" aria-label="Filter lives">
-        <button type="button" className={`lx-filter ${country ? 'on' : ''}`} onClick={() => setOpen('country')}><Globe size={15} aria-hidden="true" />{country ? countryName(country) : 'Country'}<ChevronDown size={15} aria-hidden="true" /></button>
+        <button type="button" className={`lx-filter ${country ? 'on' : ''}`} onClick={() => setOpen('country')}><Globe size={15} aria-hidden="true" />{country ? `${flagOf(country)} ${countryName(country)}` : 'Country'}<ChevronDown size={15} aria-hidden="true" /></button>
         <button type="button" className={`lx-filter ${interest ? 'on' : ''}`} onClick={() => setOpen('interest')}><Sparkles size={15} aria-hidden="true" />{interest || 'Interest'}<ChevronDown size={15} aria-hidden="true" /></button>
         {open === 'search' || q ? (
           <label className="lx-filter on lx-filter-search">
@@ -95,7 +95,7 @@ export default function LiveFeed({ lives }) {
         <div className="lx-empty">{lives.length ? 'No lives match those filters.' : 'Nobody is live in public right now.'}</div>
       ) : rows.map((r) => (
         <section key={r.code} className="lx-row" aria-label={`Lives in ${countryName(r.code)}`}>
-          <h2 className="lx-row-h"><span className="lx-cc">{r.code || '?'}</span>{countryName(r.code)}<small>{r.lives.length} live</small></h2>
+          <h2 className="lx-row-h"><span className="lx-flag" aria-hidden="true">{flagOf(r.code)}</span>{countryName(r.code)}<small>{r.lives.length} live</small></h2>
           <div className="lx-rail">
             {r.lives.map((l) => <Card key={l.id} l={l} />)}
           </div>
