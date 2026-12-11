@@ -12,14 +12,15 @@ export const PLANS = {
   preview: { name: 'Preview', seats: 10 },
   solo: { name: 'Solo', base: 5, included: 1, max: 1, items: () => [{ key: 'bell_solo', quantity: 1 }] },
   team: { name: 'Team', base: 20, included: 2, extra: 5, max: 10, items: (n) => [{ key: 'bell_team', quantity: 1 }, ...(n > 2 ? [{ key: 'bell_team_seat', quantity: n - 2 }] : [])] },
-  business: { name: 'Business', base: 300, included: 30, max: 30, items: () => [{ key: 'bell_business', quantity: 1 }] },
-  enterprise: { name: 'Enterprise' },
+  business: { name: 'Business', base: 150, included: 30, max: 30, items: () => [{ key: 'bell_business', quantity: 1 }] },
+  // a team a Bell admin owns: free, with as many people as they like
+  enterprise: { name: 'Enterprise', seats: 5000 },
 };
 export const PRICES = {
   bell_solo: { product: 'Bell Live Solo', cents: 500 },
   bell_team: { product: 'Bell Live Team, first 2 presenters', cents: 2000 },
   bell_team_seat: { product: 'Bell Live Team, extra presenter', cents: 500 },
-  bell_business: { product: 'Bell Live Business, up to 30 presenters', cents: 30000 },
+  bell_business: { product: 'Bell Live Business, up to 30 presenters', cents: 15000 },
 };
 // Seats a plan gives for the number asked for: Team is by the person, the others are fixed.
 export const seatsFor = (plan, asked) => (plan === 'team' ? Math.max(2, Math.min(10, Math.floor(Number(asked)) || 2)) : PLANS[plan]?.included || 1);

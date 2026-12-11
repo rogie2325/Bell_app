@@ -16,8 +16,8 @@ export const clock = () => (process.env.BELL_TEST_NOW ? Date.parse(process.env.B
 export const teamsOn = () => process.env.BELL_TEAMS === 'on';
 
 const admins = () => (process.env.BELL_ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-export const isAdmin = (email) => Boolean(email) && admins().includes(email.toLowerCase());
-const confirmedAdmin = (user) => Boolean(user?.email_confirmed_at) && isAdmin(user.email);
+const isAdmin = (email) => Boolean(email) && admins().includes(email.toLowerCase());
+export const confirmedAdmin = (user) => Boolean(user?.email_confirmed_at) && isAdmin(user.email);
 const service = (cfg) => createClient(cfg.supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const need = ({ data, error }) => { if (error) throw error; return data; };
 // without the service key there is nowhere to keep trials, so it goes by the sign-up date

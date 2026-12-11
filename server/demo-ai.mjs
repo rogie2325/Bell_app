@@ -5,6 +5,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import JSZip from 'jszip';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { meteredFetch } from './ai-limit.mjs';
 import { bearer, memberFromJwt } from './bell-token-core.mjs';
 import { BRANDS, ICONS, KIND_DEFAULT_ICON, cleanIcon } from '../src/presentation/iconSet.js';
 import { cleanMode, modeById } from '../src/presentation/modes.js';
@@ -16,7 +17,7 @@ const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 // Zero-arg client: ANTHROPIC_API_KEY, or the local `ant auth login` profile.
 let client;
-const anthropic = () => (client ??= new Anthropic());
+const anthropic = () => (client ??= new Anthropic({ fetch: meteredFetch }));
 
 // ---------- schema the model fills ----------
 

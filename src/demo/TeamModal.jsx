@@ -63,7 +63,7 @@ export default function TeamModal({ data, onChange, onClose }) {
       <div className="bd-modal sc-modal tm-modal" role="dialog" aria-modal="true" aria-label="Your team">
         <header>
           <span className="bd-modal-icon"><UsersRound size={16} /></span>
-          <div><strong>{team ? team.name : 'Start a team'}</strong><span className="bd-muted small">{team ? (team.plan === 'unpaid' ? 'Pick a plan to get going' : `${team.planName}, ${members.length} of ${team.seats} ${team.seats === 1 ? 'seat' : 'seats'} used`) : 'Share presentations and your brand with the people you work with'}</span></div>
+          <div><strong>{team ? team.name : 'Start a team'}</strong><span className="bd-muted small">{team ? (team.plan === 'unpaid' ? 'Pick a plan to get going' : team.unlimited ? `${members.length} ${members.length === 1 ? 'person' : 'people'}, no limit` : `${team.planName}, ${members.length} of ${team.seats} ${team.seats === 1 ? 'seat' : 'seats'} used`) : 'Share presentations and your brand with the people you work with'}</span></div>
           <button type="button" className="bd-icon" onClick={onClose} aria-label="Close"><X size={16} /></button>
         </header>
 
@@ -122,7 +122,7 @@ export default function TeamModal({ data, onChange, onClose }) {
                 <div className="bd-modes sc-lengths" role="radiogroup" aria-label="Their role">
                   {['member', 'admin'].map((r) => <button type="button" key={r} role="radio" aria-checked={role === r} className={role === r ? 'on' : ''} onClick={() => setRole(r)}>{ROLE[r]}</button>)}
                 </div>
-                <p className="bd-muted small">{role === 'admin' ? 'Admins can also invite and remove people and change the team’s name and brand.' : 'Members share presentations and present the ones shared with them.'} {free > 0 ? `${free} free ${free === 1 ? 'seat' : 'seats'}.` : 'No free seats left.'}</p>
+                <p className="bd-muted small">{role === 'admin' ? 'Admins can also invite and remove people and change the team’s name and brand.' : 'Members share presentations and present the ones shared with them.'} {team.unlimited ? 'Your team has no seat limit.' : free > 0 ? `${free} free ${free === 1 ? 'seat' : 'seats'}.` : 'No free seats left.'}</p>
                 {results?.length > 0 && <p className="tm-results" role="status">{results.map((r) => <span key={r.email}><Check size={14} /> {r.email}: {SENT[r.sent]}</span>)}</p>}
                 <button type="submit" className="bd-pill primary" disabled={busy || free <= 0}>{busy ? <Loader2 className="bd-spin" size={15} /> : <Send size={15} />} Send invitations</button>
               </form>

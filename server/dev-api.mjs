@@ -22,17 +22,17 @@ const routes = {
   '/api/invite': { handle: handleInvite, limit: 8 * 1024 },
   '/api/invites': { handle: handleInvites, limit: 16 * 1024 },
   '/api/room': { handle: handleRoom, limit: 8 * 1024 },
-  '/api/demo/generate': { handle: withAiLimit(handleGenerate), limit: 30 * 1024 * 1024 }, // base64 uploads
-  '/api/demo/extract': { handle: withAiLimit(handleExtract), limit: 30 * 1024 * 1024 },
-  '/api/demo/assist': { handle: withAiLimit(handleAssist), limit: 256 * 1024 },
-  '/api/demo/plans': { handle: withAiLimit(handlePlans), limit: 128 * 1024 },
-  '/api/notes': { handle: withAiLimit(handleNotes, (b) => b?.action === 'use'), limit: 8 * 1024 },
+  '/api/demo/generate': { handle: withAiLimit(handleGenerate, 10), limit: 30 * 1024 * 1024 }, // base64 uploads
+  '/api/demo/extract': { handle: withAiLimit(handleExtract, 3), limit: 30 * 1024 * 1024 },
+  '/api/demo/assist': { handle: withAiLimit(handleAssist, 1), limit: 256 * 1024 },
+  '/api/demo/plans': { handle: withAiLimit(handlePlans, 3), limit: 128 * 1024 },
+  '/api/notes': { handle: withAiLimit(handleNotes, 5, (b) => b?.action === 'use'), limit: 8 * 1024 },
   '/api/billing': { handle: handleBilling, limit: 8 * 1024 },
   '/api/team': { handle: handleTeam, limit: 16 * 1024 },
   '/api/calendar': { handle: handleCalendar, limit: 16 * 1024 },
-  '/api/demo/pages': { handle: withAiLimit(handlePages), limit: 16 * 1024 },
+  '/api/demo/pages': { handle: withAiLimit(handlePages, 10), limit: 16 * 1024 },
   '/api/crm': { handle: handleCrm, limit: 8 * 1024 },
-  '/api/demo/research': { handle: withAiLimit(handleResearch), limit: 16 * 1024 },
+  '/api/demo/research': { handle: withAiLimit(handleResearch, 30), limit: 16 * 1024 },
   '/api/demo/brand': { handle: handleBrand, limit: 8 * 1024 },
 };
 

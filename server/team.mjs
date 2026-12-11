@@ -9,14 +9,14 @@
 //     remove {userId} | leave | delete {name}
 import { createClient } from '@supabase/supabase-js';
 import { bearer, memberFromJwt, siteUrl } from './bell-token-core.mjs';
-import { billingReady, clock, isAdmin, teamsOn } from './access.mjs';
+import { billingReady, clock, confirmedAdmin, teamsOn } from './access.mjs';
 import { PLANS, trialEnds } from './plans.mjs';
 
 const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 // Anyone can start a team once Stripe is connected, on the preview plan while their
-// trial runs. Bell's admins always can, on the preview.
+// trial runs. A team a Bell admin starts is free and has no seat limit.
 const inTrial = (user) => clock() < trialEnds(user.created_at);
-const mayCreate = (email) => billingReady() || isAdmin(email);
+const mayCreate = (user) => billingReady() || confirmedAdmin(user);
 const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const text = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
@@ -34,7 +34,7 @@ async function view(db, me) {
   if (!mine) {
     // invitations are matched by email, so only a confirmed address counts
     const rows = me.email_confirmed_at ? need(await db.from('team_invites').select('id, role, teams(name)').eq('email', me.email.toLowerCase()).limit(5)) : [];
-    return { team: null, canCreate: mayCreate(me.email.toLowerCase()), invites: rows.map((r) => ({ id: r.id, role: r.role, team: r.teams?.name || 'a team' })) };
+    return { team: null, canCreate: mayCreate(me), invites: rows.map((r) => ({ id: r.id, role: r.role, team: r.teams?.name || 'a team' })) };
   }
   const manage = mine.role !== 'member';
   const [team, members, invites] = await Promise.all([
@@ -45,8 +45,8 @@ async function view(db, me) {
   const profiles = need(await db.from('profiles').select('id, display_name, photo_url').in('id', members.map((m) => m.user_id)));
   const who = new Map(profiles.map((p) => [p.id, p]));
   return {
-    team: { id: team.id, name: team.name, plan: team.plan, planName: PLANS[team.plan]?.name || team.plan, seats: team.seats, brand: team.brand, role: mine.role,
-      billing: mine.role === 'owner' ? { ready: billingReady(), trialEnds: new Date(trialEnds(me.created_at)).toISOString(), status: team.billing_status, until: team.paid_until } : null },
+    team: { id: team.id, name: team.name, plan: team.plan, planName: PLANS[team.plan]?.name || team.plan, seats: team.seats, unlimited: team.seats >= PLANS.enterprise.seats, brand: team.brand, role: mine.role,
+      billing: mine.role === 'owner' && !confirmedAdmin(me) ? { ready: billingReady(), trialEnds: new Date(trialEnds(me.created_at)).toISOString(), status: team.billing_status, until: team.paid_until } : null },
     members: members.map((m) => ({ id: m.user_id, role: m.role, me: m.user_id === me.id, name: who.get(m.user_id)?.display_name || 'Member', photo: who.get(m.user_id)?.photo_url || null })),
     invites: invites.map((i) => ({ id: i.id, email: i.email, role: i.role })),
   };
@@ -67,11 +67,11 @@ export async function handleTeam(body, headers, cfg) {
     if (action === 'get') return await done();
 
     if (action === 'create') {
-      if (!mayCreate(me.email.toLowerCase())) throw stop('Teams are not open to everyone yet.', 403);
+      if (!mayCreate(me)) throw stop('Teams are not open to everyone yet.', 403);
       const name = text(body.name, 80);
       if (!name) throw stop('Give your team a name');
       if (need(await db.from('team_members').select('team_id').eq('user_id', me.id).maybeSingle())) throw stop('You are already in a team');
-      const team = need(await db.from('teams').insert({ name, owner_id: me.id, ...(inTrial(me) || isAdmin(me.email.toLowerCase()) ? { plan: 'preview', seats: PLANS.preview.seats } : { plan: 'unpaid', seats: PLANS.unpaid.seats }) }).select('id').single());
+      const team = need(await db.from('teams').insert({ name, owner_id: me.id, ...(confirmedAdmin(me) ? { plan: 'enterprise', seats: PLANS.enterprise.seats } : inTrial(me) ? { plan: 'preview', seats: PLANS.preview.seats } : { plan: 'unpaid', seats: PLANS.unpaid.seats }) }).select('id').single());
       const joined = need(await db.rpc('team_join', { p_team: team.id, p_user: me.id, p_role: 'owner' }));
       if (joined !== 'ok') { await db.from('teams').delete().eq('id', team.id); throw stop('You are already in a team'); }
       return await done();

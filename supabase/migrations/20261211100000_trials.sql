@@ -1,4 +1,4 @@
--- One free trial per person, and a daily cap on AI. Only the server uses these
+-- One free trial per person, and a monthly AI allowance. Only the server uses these
 -- (server/trials.mjs, server/ai-limit.mjs). Emails, devices and networks are kept
 -- as keyed hashes, never as themselves. No link to auth.users on purpose: deleting
 -- an account must not hand out a second trial.
@@ -24,9 +24,9 @@ create table public.trial_devices (
 
 create table public.ai_usage (
   user_id uuid not null references auth.users (id) on delete cascade,
-  day date not null,
-  calls int not null default 0,
-  primary key (user_id, day)
+  month date not null,
+  cents numeric(10, 2) not null default 0,
+  primary key (user_id, month)
 );
 
 alter table public.trials enable row level security;
@@ -65,17 +65,18 @@ begin
   return query select v_reason is null, v_reason, p_ends;
 end $$;
 
--- Counts one AI request. False once the day's allowance is used.
-create function public.use_ai(p_user uuid, p_day date, p_limit int) returns boolean
+-- Adds to the month's AI cost, or returns false when that would pass p_limit.
+-- Without a limit it settles an earlier estimate, so p_cents can be negative.
+create function public.use_ai(p_user uuid, p_month date, p_cents numeric, p_limit numeric) returns boolean
   language sql security definer set search_path = ''
   as $$
   with used as (
-    insert into public.ai_usage as u (user_id, day, calls) values (p_user, p_day, 1)
-    on conflict (user_id, day) do update set calls = u.calls + 1 where u.calls < p_limit
+    insert into public.ai_usage as u (user_id, month, cents) values (p_user, p_month, greatest(0, p_cents))
+    on conflict (user_id, month) do update set cents = greatest(0, u.cents + p_cents) where p_limit is null or u.cents + p_cents <= p_limit
     returning 1)
   select exists (select 1 from used);
 $$;
 revoke all on function public.claim_trial(uuid, text, uuid, text, timestamptz, boolean, text) from public, anon, authenticated;
-revoke all on function public.use_ai(uuid, date, int) from public, anon, authenticated;
+revoke all on function public.use_ai(uuid, date, numeric, numeric) from public, anon, authenticated;
 grant execute on function public.claim_trial(uuid, text, uuid, text, timestamptz, boolean, text) to service_role;
-grant execute on function public.use_ai(uuid, date, int) to service_role;
+grant execute on function public.use_ai(uuid, date, numeric, numeric) to service_role;

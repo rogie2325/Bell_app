@@ -4,13 +4,14 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
+import { meteredFetch } from './ai-limit.mjs';
 import { bearer, memberFromJwt } from './bell-token-core.mjs';
 import { brandKit } from './brand.mjs';
 
 const MODEL = 'claude-opus-5-5';
 const MAX_CONTINUATIONS = 4;
 let client;
-const anthropic = () => (client ??= new Anthropic());
+const anthropic = () => (client ??= new Anthropic({ fetch: meteredFetch }));
 
 const ResearchOut = z.object({
   found: z.boolean(),
@@ -72,8 +73,8 @@ export async function research(p, offer) {
         max_tokens: 16000,
         output_config: { effort: 'medium', format: betaZodOutputFormat(ResearchOut) },
         tools: [
-          { type: 'web_search_20260209', name: 'web_search', max_uses: 5 },
-          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 4 },
+          { type: 'web_search_20260209', name: 'web_search', max_uses: 3 },
+          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: 3, max_content_tokens: 6000 },
         ],
         system: SYSTEM,
         messages,
