@@ -310,7 +310,8 @@ function Library() {
         <ul className="bd-deck-grid">
           {shownDecks.map((d) => {
             const cues = d.deck?.cues || [];
-            const own = !d.owner_id || d.owner_id === currentUser?.uid;
+            // a locked one is only for presenting (the database refuses changes too)
+            const own = (!d.owner_id || d.owner_id === currentUser?.uid) && !d.locked;
             return (
               <li key={d.id} className="bd-list-row bd-deck-card bd-gsap-entry" onPointerEnter={lift} onPointerLeave={settleRow}>
                 <button type="button" className="bd-deck-thumb" onClick={() => (own ? navigate(`/demo/edit/${d.id}`) : start(d))} aria-label={`${own ? 'Edit' : 'Start'} ${d.title}`}>
@@ -321,13 +322,13 @@ function Library() {
                 </button>
                 <div className="bd-deck-body">
                   <strong title={d.title}>{d.title}</strong>
-                  <span>{[own ? templateById(d.template).name : `By ${ownerName(d)}`, d.prospect?.company, timeAgo(d.updated_at)].filter(Boolean).join(' · ')}</span>
+                  <span>{[d.locked ? 'Locked' : own ? templateById(d.template).name : `By ${ownerName(d)}`, d.prospect?.company, timeAgo(d.updated_at)].filter(Boolean).join(' · ')}</span>
                 </div>
                 <div className="bd-deck-actions">
                   <button type="button" className="bd-pill small primary" onClick={() => start(d)}><Play size={15} /> Start demo</button>
                   {own
                     ? <button type="button" className="bd-pill small" onClick={() => navigate(`/demo/edit/${d.id}`)}>Edit</button>
-                    : <button type="button" className="bd-pill small" onClick={() => copy(d)} title="Make your own copy to change"><Copy size={14} /> Copy</button>}
+                    : !d.locked && <button type="button" className="bd-pill small" onClick={() => copy(d)} title="Make your own copy to change"><Copy size={14} /> Copy</button>}
                   {own && teamId && <button type="button" className={`bd-icon ${d.team_id ? 'is-shared' : ''}`} onClick={() => share(d)} aria-pressed={Boolean(d.team_id)} aria-label={`${d.team_id ? 'Stop sharing' : 'Share'} ${d.title} with ${team.team.name}`} title={d.team_id ? `Shared with ${team.team.name}. Click to make it private.` : `Share with ${team.team.name}`}><UsersRound size={16} /></button>}
                   <button type="button" className="bd-icon" aria-label={`Schedule a call with ${d.title}`} title="Schedule a call and invite guests" onClick={() => setScheduleFor(d)} disabled={!cues.length}><CalendarPlus size={16} /></button>
                   <button type="button" className="bd-icon" aria-label={`Results for ${d.title}`} title="Votes and bookings from your calls" onClick={() => setResultsFor(d)}><BarChart3 size={16} /></button>
@@ -1042,25 +1043,13 @@ function Editor({ id: routeId, onCreated }) {
     getDeck(id).then((d) => {
       if (!d) throw new Error('That presentation was not found');
       if (d.owner_id && currentUser?.uid && d.owner_id !== currentUser.uid) throw new Error('This is a teammate’s presentation. Go back and choose Copy to make your own.');
+      if (d.locked) throw new Error('This presentation is locked, so it can be presented but not edited. Go back and press Start demo.');
       const loaded = { ...d, materialIds: d.prospect?.materialIds || [], prospect: { ...EMPTY_PROSPECT, ...d.prospect }, seller: { product: d.prospect?.product || '', website: d.prospect?.sellerWebsite || '', brandColors: d.prospect?.sellerColors || [], logo: d.prospect?.sellerLogo || '' } };
       // what the server holds, so a change that puts it back needs no save
       auto.baseline(deckFields(loaded, d.prospect?.extraText || '', currentUser));
       if (!restore(d)) { setRow(loaded); setExtraText(d.prospect?.extraText || ''); }
     }).catch((e) => setError(e.message));
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  // ?deck=bell fills this deck with Bell Live's own presentation. Admins only.
-  const wantsBell = useRef(new URLSearchParams(window.location.search).get('deck') === 'bell');
-  useEffect(() => {
-    if (!hasRow || !wantsBell.current) return;
-    wantsBell.current = false;
-    Promise.all([postJson('/api/invites', { action: 'status' }), import('./bellDeck')]).then(([st, { BELL_DECK }]) => {
-      if (!st.admin) return;
-      setRow((r) => ({ ...r, title: BELL_DECK.title, brief: BELL_DECK.brief, materialIds: [], prospect: { ...EMPTY_PROSPECT, company: 'Bell', value: 'bell' }, deck: { ...r.deck, cues: BELL_DECK.cues } }));
-      setSelected(0);
-      setStepIdx(3);
-      auto.touch();
-    }).catch(() => setError('The Bell Live presentation could not be added. Reload to try again.'));
-  }, [hasRow]); // eslint-disable-line react-hooks/exhaustive-deps
   // drop ?step= once it has been used, so a reload returns to where you left off
   useEffect(() => {
     if (askedStep.current < 0) return;

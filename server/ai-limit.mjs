@@ -15,6 +15,17 @@ const dollars = (u) => ((u.input_tokens || 0) * PRICE.input + (u.output_tokens |
   + (u.cache_creation_input_tokens || 0) * PRICE.write + (u.cache_read_input_tokens || 0) * PRICE.read) / 1e6
   + (u.server_tool_use?.web_search_requests || 0) * PRICE.search;
 
+const serviceDb = (cfg) => createClient(cfg.supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const thisMonth = () => `${new Date(clock()).toISOString().slice(0, 7)}-01`;
+const limitFor = (why) => AI_CENTS[why] || AI_CENTS.trial;
+
+// For the Plan tab: the share of this month's allowance used. null: no limit, or not known.
+export async function aiUsed(cfg, user, why) {
+  if (why === 'admin' || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  const { data, error } = await serviceDb(cfg).from('ai_usage').select('cents').eq('user_id', user.id).eq('month', thisMonth()).maybeSingle();
+  return error ? null : Math.min(100, Math.round((Number(data?.cents || 0) / limitFor(why)) * 100));
+}
+
 const meter = new AsyncLocalStorage();
 // Given to every Anthropic client: adds each answer's cost to the request it belongs to.
 export const meteredFetch = async (url, init) => {
@@ -36,14 +47,14 @@ export const withAiLimit = (handle, about, counts = () => true) => async (body, 
   const { why } = await accessFor(cfg, member.user, headers);
   if (why === 'admin') return handle(body, headers, cfg);
 
-  const db = createClient(cfg.supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-  const month = `${new Date(clock()).toISOString().slice(0, 7)}-01`;
+  const db = serviceDb(cfg);
+  const month = thisMonth();
   const count = async (cents, limit) => {
     const { data, error } = await db.rpc('use_ai', { p_user: member.user.id, p_month: month, p_cents: cents, p_limit: limit });
     if (error) console.error('AI use was not counted:', error.code || '', String(error.message).slice(0, 200));
     return error ? null : data;
   };
-  const held = await count(about, AI_CENTS[why] || AI_CENTS.trial);
+  const held = await count(about, limitFor(why));
   if (held === false) {
     return [429, { error: why === 'limited' ? 'You have used the free version’s AI for this month. Pick a plan for more, or keep editing by hand.'
       : why === 'trial' ? 'You have used your trial’s AI. You can keep editing by hand, and calls still work.' : 'You have used this month’s AI. It starts again on the 1st, and you can keep editing by hand.' }];

@@ -8,7 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { uploadAvatar } from './api';
 import useKeyboardSafe from './useKeyboardSafe';
 import ConnectionsPanel from './ConnectionsPanel';
-import AccountPlan from './AccountPlan';
+import AccountPlan, { AiMeter } from './AccountPlan';
 
 const initialsOf = (name, email) => {
   const src = (name || '').trim() || (email || '').split('@')[0] || '';
@@ -162,6 +162,7 @@ export default function ProfileModal({ onClose, onCalendar, start = 'you', paid 
           <button type="button" className="bd-pill" onClick={signOut} disabled={busy}>
             {state.status === 'leaving' ? <Loader2 className="bd-spin" size={15} /> : <LogOut size={15} />} Sign out
           </button>
+          {tab === 'plan' && <AiMeter />}
           {/* connections and plans take effect on their own */}
           {!['apps', 'plan'].includes(tab) && (
             <button type="button" className="bd-pill primary" onClick={save} disabled={busy}>

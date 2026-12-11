@@ -157,3 +157,9 @@
 .bd-profile .tm-form p.small { font-size: 12.5px; }
 .bd-profile .tm-form .bd-pill.primary { justify-self: auto; }
 .cd-admin { display: flex; align-items: center; gap: 7px; margin: 0; } .cd-admin svg { color: var(--d-violet); flex: none; }
+.ai-meter { display: grid; gap: 6px; width: min(230px, 55%); font-size: 12.5px; color: var(--d-muted); }
+.ai-meter > span { display: flex; justify-content: space-between; gap: 8px; }
+.ai-meter b { color: var(--d-ink); font-variant-numeric: tabular-nums; }
+.ai-meter i { display: block; height: 6px; border-radius: 999px; background: var(--d-field); overflow: hidden; }
+.ai-meter u { display: block; height: 100%; min-width: 6px; border-radius: 999px; background: var(--d-grad); }
+.ai-meter u.high { background: #ef4444; }

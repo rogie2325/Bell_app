@@ -14,6 +14,7 @@
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
 import { accessFor, billingReady, clock, teamsOn } from './access.mjs';
+import { aiUsed } from './ai-limit.mjs';
 import { bearer, memberFromJwt, siteUrl } from './bell-token-core.mjs';
 import { PLANS, seatsFor } from './plans.mjs';
 
@@ -103,7 +104,7 @@ export async function handleBilling(body, headers, cfg) {
   if (body?.action === 'status') {
     const { calls, why, team, trialEnds: ends, trialUsed, cookie } = await accessFor(cfg, member.user, headers);
     return [200, {
-      calls, why, trialUsed: trialUsed || null, trialEnds: new Date(ends).toISOString(), ready: billingReady(), plans: PAID.filter(allowed),
+      ai: await aiUsed(cfg, member.user, why), calls, why, trialUsed: trialUsed || null, trialEnds: new Date(ends).toISOString(), ready: billingReady(), plans: PAID.filter(allowed),
       plan: team?.plan || 'unpaid', seats: team?.seats || 1, members: team?.members || 1, role: team?.role || 'owner', status: team?.billing_status || null, until: team?.paid_until || null,
     }, cookie ? { 'Set-Cookie': cookie } : {}];
   }
@@ -119,7 +120,9 @@ export async function handleBilling(body, headers, cfg) {
 
     if (body?.action === 'portal') {
       if (!team.stripe_customer_id) throw stop('There is no plan to manage yet', 409);
-      return [200, { url: (await stripe().billingPortal.sessions.create({ customer: team.stripe_customer_id, return_url: back })).url }];
+      // the page made by scripts/stripe-setup.mjs; one made that way is never Stripe's default
+      const { data: [page] } = await stripe().billingPortal.configurations.list({ active: true, limit: 1 });
+      return [200, { url: (await stripe().billingPortal.sessions.create({ customer: team.stripe_customer_id, return_url: back, ...(page ? { configuration: page.id } : {}) })).url }];
     }
 
     const plan = body?.plan;

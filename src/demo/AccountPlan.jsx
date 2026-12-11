@@ -7,7 +7,9 @@ import PlanPanel from './PlanPanel';
 import { shortLeft, useTimeLeft } from './timeLeft';
 import './schedule.css';
 
-const ask = () => postJson('/api/billing', { action: 'status' });
+// several places ask at once (the tab, its meter, the pill): one request answers them all
+let asking = null;
+const ask = () => (asking ??= postJson('/api/billing', { action: 'status' }).finally(() => { asking = null; }));
 const LIVE = ['active', 'trialing'];
 
 // `paid`: just back from Stripe, so wait for its confirmation rather than trust the address.
@@ -43,6 +45,21 @@ export default function AccountPlan({ paid = false }) {
       <PlanPanel key={`${st.plan}-${st.seats}-${st.status}`} alone offered={st.plans} members={st.members} waiting={waiting} onChanged={load}
         team={{ plan: st.plan, seats: st.seats, billing: { trialEnds: st.trialEnds, trialUsed: st.trialUsed, ready: st.ready && !admin, status: st.status, until: st.until } }} />
     </>
+  );
+}
+
+// Beside Sign out on the Plan tab: how much of the month's AI is used.
+export function AiMeter() {
+  const [st, setSt] = useState(null);
+  useEffect(() => { ask().then(setSt).catch(() => {}); }, []);
+  if (!st) return null;
+  if (st.why === 'admin') return <span className="bd-muted small">No AI limit on your account</span>;
+  if (st.ai === null || st.ai === undefined) return null;
+  return (
+    <div className="ai-meter" role="meter" aria-label="AI used this month" aria-valuemin={0} aria-valuemax={100} aria-valuenow={st.ai} title="Starts again on the 1st of each month">
+      <span>AI used this month <b>{st.ai}%</b></span>
+      <i><u style={{ width: `${st.ai}%` }} className={st.ai >= 90 ? 'high' : ''} /></i>
+    </div>
   );
 }
 

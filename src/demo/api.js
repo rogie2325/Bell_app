@@ -41,10 +41,10 @@ export const fileToBase64 = (file) => new Promise((resolve, reject) => {
 
 export async function listDecks() {
   const ask = (columns) => supabase.from('demo_decks').select(columns).order('updated_at', { ascending: false });
-  const columns = 'id, title, template, prospect, updated_at, deck, owner_id';
+  const columns = 'id, title, template, prospect, updated_at, deck, owner_id, locked';
   let { data, error } = await ask(`${columns}, team_id`);
-  // 42703: the database has no teams yet, so there is nothing shared to mark
-  if (error?.code === '42703') ({ data, error } = await ask(columns));
+  // 42703: the database has no teams or locks yet, so there is nothing to mark
+  if (error?.code === '42703') ({ data, error } = await ask(columns.replace(', locked', '')));
   if (error) throw error;
   return data;
 }
@@ -80,7 +80,7 @@ export async function shareDeck(id, teamId) {
 // Your own private copy of a presentation (a teammate's, or yours).
 export async function copyDeck(id) {
   const from = await getDeck(id);
-  if (!from) throw new Error('That presentation is no longer shared');
+  if (!from || from.locked) throw new Error('That presentation is no longer shared');
   return saveDeck({ title: `${from.title} (copy)`.slice(0, 120), template: from.template, prospect: { ...from.prospect, materialIds: [] }, deck: from.deck, brief: from.brief });
 }
 
