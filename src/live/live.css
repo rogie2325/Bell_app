@@ -72,7 +72,7 @@
 @keyframes lx-rise { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 12% { transform: translateY(-20px) scale(1.15); opacity: 1; }
   40% { transform: translateY(-140px) translateX(14px) scale(1); } 70% { transform: translateY(-250px) translateX(-12px); opacity: 1; } 100% { transform: translateY(-340px) scale(0.9); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .lx-float { animation: lx-fade 1.6s ease forwards; } @keyframes lx-fade { 30%, 70% { opacity: 1; } 0%, 100% { opacity: 0; } } }
-.lx-hands { position: absolute; left: 14px; top: 70px; width: min(280px, calc(100% - 140px)); display: grid; gap: 6px; padding: 10px; border-radius: 18px; background: var(--lx-panel); z-index: 3; }
+.lx-hands { position: absolute; left: 14px; top: 118px; width: min(280px, calc(100% - 140px)); display: grid; gap: 6px; padding: 10px; border-radius: 18px; background: var(--lx-panel); z-index: 3; }
 .lx-hands h2 { margin: 0 0 2px; font-size: 13px; color: var(--lx-muted); }
 .lx-hand { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .lx-hand span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -80,3 +80,31 @@
 .lx-toast { position: absolute; top: 70px; left: 50%; translate: -50% 0; padding: 9px 16px; border-radius: 999px; background: rgba(18, 20, 42, 0.85); font-size: 14px; font-weight: 600; z-index: 5; max-width: calc(100% - 32px); }
 @media (max-width: 520px) { .lx-react { bottom: 74px; } .lx-react button { width: 40px; height: 40px; } .lx-chat { right: 116px; } }
 .lx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* studio, visibility and the big Go live */
+.lx-big { height: 56px; font-size: 17px; padding: 0 26px; box-shadow: 0 12px 30px rgba(124, 58, 237, 0.4); }
+.lx-go-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 16px; border-radius: 24px; background: var(--lx-panel); }
+.lx-go-row p { margin: 0; color: var(--lx-muted); font-size: 14px; }
+.lx-h { margin: 4px 0 0; font-size: 15px; display: flex; align-items: center; gap: 8px; color: var(--lx-ink); }
+.lx-studio { position: fixed; inset: 0; z-index: 20; display: grid; place-items: end center; background: rgba(11, 12, 20, 0.7); backdrop-filter: blur(6px); }
+.lx-studio-card { width: min(520px, 100%); box-sizing: border-box; display: grid; gap: 14px; padding: 20px 18px 28px; border-radius: 28px 28px 0 0; background: #14162a; color: var(--lx-ink); max-height: 92vh; overflow-y: auto; }
+@media (min-width: 600px) { .lx-studio { place-items: center; } .lx-studio-card { border-radius: 28px; } }
+.lx-studio-top { display: flex; align-items: center; justify-content: space-between; }
+.lx-studio-top h2 { margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 30px; }
+.lx-input { height: 48px; border-radius: 999px; border: 1px solid var(--lx-hair); background: rgba(255, 255, 255, 0.06); color: var(--lx-ink); padding: 0 18px; font: 15px Inter, system-ui, sans-serif; min-width: 0; }
+.lx-seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: #0b0c14; }
+.lx-seg button { height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--lx-muted); font: 600 14px Inter, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.lx-seg button.on.friends { background: #7c3aed; color: #fff; }
+.lx-seg button.on.public { background: #0891b2; color: #fff; }
+.lx-vis { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 8px; border: 0; font: 700 12px Inter, system-ui, sans-serif; color: #fff; cursor: default; }
+button.lx-vis { cursor: pointer; }
+.lx-vis.friends { background: #7c3aed; }
+.lx-vis.public { background: #0891b2; }
+.lx-preview { position: relative; height: 220px; border-radius: 22px; overflow: hidden; background: radial-gradient(70% 60% at 50% 40%, #3b2a7a, #12142a); display: grid; place-items: center; color: var(--lx-muted); font-size: 14px; }
+.lx-preview video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.lx-friends { display: grid; gap: 8px; }
+.lx-friend { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.lx-friend span:nth-child(2) { flex: 1; min-width: 0; }
+.lx-friend .lx-btn { height: 36px; padding: 0 14px; font-size: 13px; }
+.lx-friend .lx-btn.on { background: rgba(124, 58, 237, 0.35); }
+.lx-card .lx-vis { height: 22px; font-size: 11px; }

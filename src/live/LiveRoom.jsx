@@ -10,10 +10,11 @@ import {
   LiveKitRoom, RoomAudioRenderer, VideoTrack, useDataChannel, useLocalParticipant, useParticipants, useRoomContext, useTracks,
 } from '@livekit/components-react';
 import { RoomEvent, Track } from 'livekit-client';
-import { ArrowLeft, Bell, Hand, LogOut, Radio, UserMinus, Users, X } from 'lucide-react';
+import { ArrowLeft, Bell, Hand, LogOut, Radio, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import { postJson } from '../demo/api';
 import { loadChime, playChime } from '../slides/bell/ring';
 import { REACTION, REACTIONS } from './reactions';
+import { VisibilityPill } from './Studio';
 import './live.css';
 
 const TOPIC = 'live';
@@ -38,7 +39,8 @@ export default function LiveRoom() {
   useEffect(() => {
     document.title = 'Bell Live';
     let on = true;
-    postJson('/api/live', { action: 'token', roomName })
+    const invite = new URLSearchParams(window.location.search).get('invite') || undefined;
+    postJson('/api/live', { action: 'token', roomName, invite })
       .then((s) => { if (on) setSession(s); })
       .catch((e) => { if (on) setError(e.message); });
     return () => { on = false; };
@@ -68,13 +70,13 @@ export default function LiveRoom() {
       onDisconnected={() => navigate('/demo/live')}
       onError={(e) => setError(e?.message || 'The live stopped. Try again.')}
     >
-      <Stage roomName={roomName} isHost={isHost} />
+      <Stage roomName={roomName} isHost={isHost} startVisibility={session.visibility || 'friends'} />
       <RoomAudioRenderer />
     </LiveKitRoom>
   );
 }
 
-function Stage({ roomName, isHost }) {
+function Stage({ roomName, isHost, startVisibility }) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
   const participants = useParticipants();
@@ -87,6 +89,7 @@ function Stage({ roomName, isHost }) {
   const [toast, setToast] = useState('');
   const [ending, setEnding] = useState(false);
   const [text, setText] = useState('');
+  const [visibility, setVisibility] = useState(startVisibility);
   const last = useRef({ react: 0, chat: 0, ring: 0, from: new Map() });
   const seq = useRef(0);
 
@@ -160,6 +163,8 @@ function Stage({ roomName, isHost }) {
       last.current.from.set(from.identity, now);
       playChime();
       addFloat('party');
+    } else if (d.t === 'V' && roleOf(from) === 'host' && (d.v === 'public' || d.v === 'friends')) {
+      setVisibility(d.v);
     } else if (d.t === 'H' && isHost) {
       setHands((h) => {
         const next = { ...h };
@@ -217,6 +222,23 @@ function Stage({ roomName, isHost }) {
   const bringUp = (identity) => { setHands((h) => { const n = { ...h }; delete n[identity]; return n; }); act({ action: 'stage', identity, onStage: true }); };
   const sendBack = (identity) => act({ action: 'stage', identity, onStage: false });
   const removeFromLive = (identity) => act({ action: 'remove', identity }, 'Removed from the live');
+  const switchVisibility = async (next) => {
+    try {
+      const { visibility: now } = await postJson('/api/live', { action: 'visibility', roomName, visibility: next });
+      setVisibility(now);
+      publish({ t: 'V', v: now });
+      say(now === 'public' ? 'Your live is public. Anyone on Bell can watch.' : 'Friends only now. New people need your link.');
+    } catch (e) { say(e.message); }
+  };
+  const inviteFriends = async () => {
+    try {
+      const { invite } = await postJson('/api/live', { action: 'invite', roomName });
+      const url = `${window.location.origin}/demo/live/${encodeURIComponent(roomName)}?invite=${encodeURIComponent(invite)}`;
+      if (navigator.share) { await navigator.share({ title: 'Join my Bell live', url }).catch(() => {}); return; }
+      await navigator.clipboard.writeText(url);
+      say('Friends link copied. It works for a day.');
+    } catch (e) { say(e.message || "Bell couldn't make the link. Try again."); }
+  };
   const endLive = async () => {
     try { await postJson('/api/live', { action: 'end', roomName }); } catch { /* leaving anyway */ }
     room.disconnect();
@@ -234,12 +256,14 @@ function Stage({ roomName, isHost }) {
       <div className="lx-bar">
         <button type="button" className="lx-btn icon" aria-label={isHost ? 'Leave the live' : 'Back to Live'} onClick={() => (isHost ? setEnding(true) : room.disconnect())}><ArrowLeft size={20} aria-hidden="true" /></button>
         {host && <div className="lx-host"><Avatar p={host} /><span>{isHost ? 'You' : host.name}</span></div>}
-        <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+        <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+          <VisibilityPill visibility={visibility} isHost={isHost} onSwitch={switchVisibility} />
           <span className="lx-badge"><span className="lx-dot" aria-hidden="true" />LIVE</span>
           <span className="lx-chip"><Users size={12} aria-hidden="true" />{viewers}</span>
         </span>
         {isHost && <button type="button" className="lx-btn danger" onClick={() => setEnding(true)}>End</button>}
       </div>
+      {isHost && <button type="button" className="lx-btn" style={{ position: 'absolute', left: 14, top: 66, zIndex: 3 }} onClick={inviteFriends}><UserPlus size={16} aria-hidden="true" />Invite friends</button>}
 
       <div className="lx-stage">
         {guests.map((g) => {

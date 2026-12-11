@@ -1,11 +1,13 @@
-// Bell Live home: what is live now, and a way to go live yourself. It is dark
+// Bell Live home: lives on now, and the studio to start your own. It is dark
 // with a red dot on purpose, and the switch at the top goes back to Community
 // (the private studio and calls), so people always know which side they're on.
+// A live starts with friends; only public lives show in the feed.
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Globe, Radio, Users } from 'lucide-react';
 import { postJson } from '../demo/api';
-import BellLogo from '../demo/BellLogo';
+import LiveBell from './LiveBell';
+import Studio, { VisibilityPill } from './Studio';
 import './live.css';
 
 const POLL_MS = 15000;
@@ -13,7 +15,7 @@ const POLL_MS = 15000;
 export default function LiveHome() {
   const navigate = useNavigate();
   const [lives, setLives] = useState(null);
-  const [title, setTitle] = useState('');
+  const [studio, setStudio] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -28,13 +30,11 @@ export default function LiveHome() {
     return () => { on = false; clearInterval(t); };
   }, []);
 
-  const goLive = async (e) => {
-    e.preventDefault();
-    if (!title.trim() || busy) return;
+  const start = async ({ title, visibility }) => {
     setBusy(true);
     setError('');
     try {
-      const { roomName } = await postJson('/api/live', { action: 'start', title: title.trim() });
+      const { roomName } = await postJson('/api/live', { action: 'start', title, visibility });
       navigate(`/demo/live/${encodeURIComponent(roomName)}`);
     } catch (err) {
       setError(err.message);
@@ -47,31 +47,30 @@ export default function LiveHome() {
       <div className="lx-horizon" aria-hidden="true" />
       <div className="lx-home">
         <header className="lx-top">
-          <div className="lx-brand"><BellLogo size={34} /> Bell</div>
+          <div className="lx-brand"><LiveBell size={52} /> Bell</div>
           <nav className="lx-switch" aria-label="Community or Live">
             <Link to="/demo">Community</Link>
             <span aria-current="page"><span className="lx-dot" aria-hidden="true" />Live</span>
           </nav>
         </header>
 
-        <p className="lx-note"><Globe size={16} color="#22d3ee" aria-hidden="true" /> Public. Anyone on Bell can watch.</p>
+        <div className="lx-go-row">
+          <p>Start with friends. Go public when you're ready.</p>
+          <button type="button" className="lx-btn primary lx-big" onClick={() => setStudio(true)}><Radio size={20} aria-hidden="true" />Go live</button>
+        </div>
+        {error && !studio && <p className="lx-err" role="alert">{error}</p>}
 
-        <form className="lx-go" onSubmit={goLive}>
-          <label htmlFor="lx-title" className="lx-sr">Title of your live</label>
-          <input id="lx-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder="What's your live about?" autoComplete="off" />
-          <button type="submit" className="lx-btn primary" disabled={!title.trim() || busy}><Radio size={18} aria-hidden="true" />{busy ? 'Starting' : 'Go live'}</button>
-        </form>
-        {error && <p className="lx-err" role="alert">{error}</p>}
-
+        <h2 className="lx-h"><Globe size={16} color="#22d3ee" aria-hidden="true" />Public lives</h2>
         {lives === null ? null : lives.length === 0 ? (
-          <div className="lx-empty">Nobody is live right now. Be the first.</div>
+          <div className="lx-empty">Nobody is live in public right now.</div>
         ) : (
           <div className="lx-grid">
             {lives.map((l) => (
               <Link key={l.roomName} className="lx-card" to={`/demo/live/${encodeURIComponent(l.roomName)}`}>
-                <span style={{ display: 'flex', gap: 6 }}>
+                <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <span className="lx-badge"><span className="lx-dot" aria-hidden="true" />LIVE</span>
                   <span className="lx-chip"><Users size={12} aria-hidden="true" />{l.viewers}</span>
+                  {l.mine && <VisibilityPill visibility={l.visibility} />}
                 </span>
                 <span>
                   <b>{l.title}</b>
@@ -82,6 +81,7 @@ export default function LiveHome() {
           </div>
         )}
       </div>
+      {studio && <Studio onStart={start} onClose={() => { setStudio(false); setError(''); }} busy={busy} error={error} />}
     </main>
   );
 }

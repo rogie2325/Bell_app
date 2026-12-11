@@ -54,7 +54,7 @@ export function readInviteCard(secret, room, invite) {
   try { const [host, title, guest] = JSON.parse(Buffer.from(card, 'base64url').toString()); return { host, title, guest }; } catch { return null; }
 }
 
-function verifyInvite(secret, room, invite) {
+export function verifyInvite(secret, room, invite) {
   const exp = Number(String(invite || '').split('.')[0]);
   return exp > Date.now() / 1000 && signedBy(secret, room, invite);
 }

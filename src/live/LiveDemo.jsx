@@ -5,14 +5,16 @@
 // It imports nothing that needs Supabase or LiveKit, so it loads even when a
 // preview has no sign-in settings.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Bell, Globe, Hand, LogOut, Radio, UserMinus, Users, X } from 'lucide-react';
+import { ArrowLeft, Bell, Globe, Hand, LogOut, Radio, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import { loadChime, playChime } from '../slides/bell/ring';
-import BellLogo from '../demo/BellLogo';
+import LiveBell from './LiveBell';
+import Studio, { VisibilityPill } from './Studio';
 import { REACTION, REACTIONS } from './reactions';
 import './live.css';
 
 const ME = 'Elijah (demo)';
 const PEOPLE = ['Maya', 'Jordan', 'Dee', 'Kai', 'Nia', 'Lee', 'Sam', 'Ava'];
+const FRIENDS = ['Tasha', 'Marcus', 'Jay', 'Bri', 'Dre'];
 const LINES = ['hi from Philly', 'first time here', 'this is fire', 'ring the bell!', 'how long you been live?', 'lol', 'can I come up?', 'love this', 'Saturn for sure', 'whats the game tonight?'];
 const FEED = [
   { id: 'trivia', title: 'Trivia night', host: 'Maya', viewers: 1240 },
@@ -26,7 +28,7 @@ const onRealSite = () => typeof window !== 'undefined' && /(^|\.)bell-live\.app$
 
 export default function LiveDemo() {
   const [view, setView] = useState({ screen: 'home' }); // home | host | watch
-  const [title, setTitle] = useState('');
+  const [studio, setStudio] = useState(false);
   useEffect(() => { document.title = 'Bell Live demo'; loadChime(); }, []);
   if (onRealSite()) return <main className="lx" style={{ display: 'grid', placeItems: 'center' }}><p>Not available here.</p></main>;
 
@@ -37,18 +39,17 @@ export default function LiveDemo() {
         <div className="lx-home">
           <DemoBanner />
           <header className="lx-top">
-            <div className="lx-brand"><BellLogo size={34} /> Bell</div>
+            <div className="lx-brand"><LiveBell size={52} /> Bell</div>
             <nav className="lx-switch" aria-label="Community or Live">
               <a href="/" title="Community needs a real account">Community</a>
               <span aria-current="page"><span className="lx-dot" aria-hidden="true" />Live</span>
             </nav>
           </header>
-          <p className="lx-note"><Globe size={16} color="#22d3ee" aria-hidden="true" /> Public. Anyone on Bell can watch.</p>
-          <form className="lx-go" onSubmit={(e) => { e.preventDefault(); if (title.trim()) setView({ screen: 'host', title: title.trim() }); }}>
-            <label htmlFor="lxd-title" className="lx-sr">Title of your live</label>
-            <input id="lxd-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder="What's your live about?" autoComplete="off" />
-            <button type="submit" className="lx-btn primary" disabled={!title.trim()}><Radio size={18} aria-hidden="true" />Go live</button>
-          </form>
+          <div className="lx-go-row">
+            <p>Start with friends. Go public when you're ready.</p>
+            <button type="button" className="lx-btn primary lx-big" onClick={() => setStudio(true)}><Radio size={20} aria-hidden="true" />Go live</button>
+          </div>
+          <h2 className="lx-h"><Globe size={16} color="#22d3ee" aria-hidden="true" />Public lives</h2>
           <div className="lx-grid">
             {FEED.map((l) => (
               <button key={l.id} type="button" className="lx-card" style={{ border: 0, textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => setView({ screen: 'watch', title: l.title, host: l.host })}>
@@ -61,10 +62,34 @@ export default function LiveDemo() {
             ))}
           </div>
         </div>
+        {studio && <DemoStudio onClose={() => setStudio(false)} onStart={({ title, visibility, invited }) => { setStudio(false); setView({ screen: 'host', title, visibility, invited }); }} />}
       </main>
     );
   }
-  return <DemoRoom key={view.screen + view.title} isHost={view.screen === 'host'} title={view.title} hostName={view.host} onLeave={() => setView({ screen: 'home' })} />;
+  return <DemoRoom key={view.screen + view.title} isHost={view.screen === 'host'} title={view.title} hostName={view.host} startVisibility={view.visibility || 'public'} invited={view.invited || []} onLeave={() => setView({ screen: 'home' })} />;
+}
+
+// the studio with a camera check and pretend friends to invite
+function DemoStudio({ onClose, onStart }) {
+  const cam = useCamera(true);
+  const [invited, setInvited] = useState(FRIENDS.slice(0, 2));
+  const toggle = (f) => setInvited((l) => (l.includes(f) ? l.filter((x) => x !== f) : [...l, f]));
+  return (
+    <Studio onClose={onClose} onStart={({ title, visibility }) => onStart({ title, visibility, invited })}>
+      <div className="lx-preview">{cam.stream ? <Cam stream={cam.stream} /> : <span>{cam.blocked ? 'Camera is off. Allow it to see yourself.' : 'Turning on your camera'}</span>}</div>
+      <div className="lx-friends" role="group" aria-label="Invite friends">
+        {FRIENDS.map((f) => {
+          const on = invited.includes(f);
+          return (
+            <div key={f} className="lx-friend">
+              <span className="lx-ava">{f[0]}</span><span>{f}</span>
+              <button type="button" className={`lx-btn ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => toggle(f)}>{on ? 'Invited' : 'Invite'}</button>
+            </div>
+          );
+        })}
+      </div>
+    </Studio>
+  );
 }
 
 function DemoBanner() {
@@ -91,7 +116,7 @@ function Cam({ stream }) {
   return <video ref={ref} autoPlay playsInline muted style={{ transform: 'scaleX(-1)' }} />;
 }
 
-function DemoRoom({ isHost, title, hostName, onLeave }) {
+function DemoRoom({ isHost, title, hostName, startVisibility, invited, onLeave }) {
   const [onStage, setOnStage] = useState(false); // viewer brought up
   const cam = useCamera(isHost || onStage);
   const [viewers, setViewers] = useState(isHost ? 0 : 400 + Math.floor(Math.random() * 900));
@@ -103,6 +128,8 @@ function DemoRoom({ isHost, title, hostName, onLeave }) {
   const [toast, setToast] = useState('');
   const [ending, setEnding] = useState(false);
   const [text, setText] = useState('');
+  const [visibility, setVisibility] = useState(isHost ? startVisibility : 'public');
+  const [guestList, setGuestList] = useState(invited); // friends who can join a friends live
   const seq = useRef(0);
   const lastReact = useRef(0);
   const timers = useRef([]);
@@ -117,22 +144,47 @@ function DemoRoom({ isHost, title, hostName, onLeave }) {
   }, [later]);
   const addChat = useCallback((name, body, sys = false) => setChat((c) => [...c.slice(-29), { name, text: body, sys, key: ++seq.current }]), []);
 
-  // the pretend audience: people arrive, chat, react, raise hands and ring the bell
+  // the pretend audience: friends only in a friends live, everyone once it's public
+  const crowd = isHost && visibility === 'friends' ? guestList : [...PEOPLE, ...guestList];
+  const crowdRef = useRef(crowd);
+  crowdRef.current = crowd;
+  const visRef = useRef(visibility);
+  visRef.current = visibility;
   useEffect(() => {
-    addChat('', isHost ? 'You are live. Pretend viewers are joining.' : `You joined ${hostName}'s live`, true);
+    addChat('', isHost ? (startVisibility === 'friends' ? 'You are live with friends. Only people you invited can join.' : 'You are live in public. Pretend viewers are joining.') : `You joined ${hostName}'s live`, true);
+    if (isHost && startVisibility === 'friends') invited.forEach((f, i) => later(() => { setViewers((v) => v + 1); addChat('', `${f} joined`, true); }, 1200 + i * 900));
+  }, [isHost, hostName, startVisibility, invited, addChat, later]);
+  useEffect(() => {
     const tick = setInterval(() => {
+      const who = crowdRef.current;
+      if (!who.length) return;
+      const pub = !isHost || visRef.current === 'public';
       const r = Math.random();
-      setViewers((v) => Math.max(0, v + (isHost ? Math.floor(Math.random() * 4) : Math.floor(Math.random() * 7) - 3)));
-      if (r < 0.35) addChat(pick(PEOPLE), pick(LINES));
+      if (pub) setViewers((v) => Math.max(0, v + (isHost ? Math.floor(Math.random() * 4) : Math.floor(Math.random() * 7) - 3)));
+      if (r < 0.35) addChat(pick(who), pick(LINES));
       else if (r < 0.8) addFloat(pick(REACTIONS).id);
-      else if (r < 0.88) { playChime(); addFloat('party'); addChat('', `${pick(PEOPLE)} rang the bell`, true); }
+      else if (r < 0.88) { playChime(); addFloat('party'); addChat('', `${pick(who)} rang the bell`, true); }
       else if (isHost) {
-        const who = pick(PEOPLE);
-        setHands((h) => (h.includes(who) || h.length >= 3 ? h : [...h, who]));
+        const p = pick(who);
+        setHands((h) => (h.includes(p) || h.length >= 3 ? h : [...h, p]));
       }
     }, 1600);
     return () => clearInterval(tick);
-  }, [isHost, hostName, addChat, addFloat]);
+  }, [isHost, addChat, addFloat]);
+
+  const switchVisibility = (next) => {
+    setVisibility(next);
+    setToast(next === 'public' ? 'Your live is public. Anyone on Bell can watch.' : 'Friends only now. New people need your link.');
+    if (next === 'public') addChat('', 'Your live is now public', true);
+  };
+  const inviteMore = () => {
+    const more = FRIENDS.filter((f) => !guestList.includes(f));
+    if (!more.length) { setToast('All your friends are invited'); return; }
+    const f = more[0];
+    setGuestList((l) => [...l, f]);
+    setToast(`${f} got your link`);
+    later(() => { setViewers((v) => v + 1); addChat('', `${f} joined`, true); }, 1500);
+  };
 
   const react = (id) => {
     const now = Date.now();
@@ -176,13 +228,17 @@ function DemoRoom({ isHost, title, hostName, onLeave }) {
       <div className="lx-bar">
         <button type="button" className="lx-btn icon" aria-label="Leave the live" onClick={() => (isHost ? setEnding(true) : onLeave())}><ArrowLeft size={20} aria-hidden="true" /></button>
         <div className="lx-host"><span className="lx-ava">{(isHost ? ME : hostName)[0]}</span><span>{isHost ? 'You' : hostName}</span></div>
-        <span style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+        <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center' }}>
+          <VisibilityPill visibility={visibility} isHost={isHost} onSwitch={switchVisibility} />
           <span className="lx-badge"><span className="lx-dot" aria-hidden="true" />LIVE</span>
           <span className="lx-chip"><Users size={12} aria-hidden="true" />{viewers}</span>
         </span>
         {isHost && <button type="button" className="lx-btn danger" onClick={() => setEnding(true)}>End</button>}
       </div>
-      <div style={{ position: 'absolute', top: 66, left: 14, zIndex: 6 }}><DemoBanner /></div>
+      <div style={{ position: 'absolute', top: 66, left: 14, zIndex: 6, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        {isHost && <button type="button" className="lx-btn" onClick={inviteMore}><UserPlus size={16} aria-hidden="true" />Invite friends</button>}
+        <DemoBanner />
+      </div>
 
       <div className="lx-stage">
         {guests.map((g) => (
@@ -198,7 +254,7 @@ function DemoRoom({ isHost, title, hostName, onLeave }) {
       </div>
 
       {isHost && hands.length > 0 && (
-        <section className="lx-hands" aria-label="Raised hands" style={{ top: 112 }}>
+        <section className="lx-hands" aria-label="Raised hands" style={{ top: 160 }}>
           <h2>Raised hands</h2>
           {hands.map((who) => (
             <div key={who} className="lx-hand">
@@ -237,7 +293,7 @@ function DemoRoom({ isHost, title, hostName, onLeave }) {
         {!isHost && <button type="button" className="lx-btn icon" aria-label="Leave the live" onClick={onLeave}><LogOut size={18} aria-hidden="true" /></button>}
       </div>
 
-      {toast && <div className="lx-toast" role="status" style={{ top: 112 }}>{toast}</div>}
+      {toast && <div className="lx-toast" role="status" style={{ top: 160 }}>{toast}</div>}
 
       {ending && (
         <div className="lx-wait" style={{ zIndex: 10, background: 'rgba(11, 12, 20, 0.88)' }} role="dialog" aria-modal="true" aria-labelledby="lxd-end-q">

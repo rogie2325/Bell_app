@@ -1,9 +1,11 @@
 // Bell Live: public lives, kept apart from Bell's private calls.
 //
 //   POST /api/live  { action, ... }  every action needs a signed-in member who is 18 or over
-//     start  { title }                       -> { roomName }   the member's own live
-//     list   {}                             -> { lives }      lives on now, for the feed
-//     token  { roomName }                   -> { token, role } host, or viewer
+//     start  { title, visibility }          -> { roomName }   the member's own live, 'friends' (default) or 'public'
+//     list   {}                             -> { lives }      public lives on now, and your own, for the feed
+//     token  { roomName, invite? }          -> { token, role } host, or viewer (a friends live needs the host's invite)
+//     invite { roomName }                   host only: -> { invite } for the friends link
+//     visibility { roomName, visibility }   host only: switch the live between friends and public
 //     stage  { roomName, identity, onStage } host only: bring a viewer up, or send a guest back
 //     remove { roomName, identity }         host only: remove someone from the live
 //     end    { roomName }                   host only: end the live for everyone
@@ -12,14 +14,18 @@
 // A live room's name starts with "live-" and ends in the same host tag as a
 // call (bell-token-core.mjs), so only the member who started it can host it.
 // Viewers watch and send reactions and chat; they publish video only once the
-// host brings them on stage. Rooms carry { kind: 'live', title, host } as
-// metadata, which is what the feed lists.
+// host brings them on stage. Rooms carry { kind: 'live', title, host,
+// visibility } as metadata. A live starts with friends: only people with the
+// host's invite link can join, and it stays off the feed until the host makes
+// it public.
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
-import { bearer, makeRoomName, memberFromJwt, ownsRoom } from './bell-token-core.mjs';
+import { bearer, guestInvite, makeRoomName, memberFromJwt, ownsRoom, verifyInvite } from './bell-token-core.mjs';
 
 const MAX_ROOM = 64;
 const MAX_TITLE = 60;
 const MAX_STAGE = 3; // guests on stage at once, besides the host
+const INVITE_TTL_S = 24 * 3600; // a friends link lasts a day
+const cleanVisibility = (v) => (v === 'public' ? 'public' : 'friends');
 const LIVE = /^live-[a-z0-9-]{1,48}-h[A-Za-z0-9_-]{12}$/;
 
 const cleanTitle = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE) : '');
@@ -55,7 +61,7 @@ export async function handleLive(body, headers, cfg, deps = {}) {
       name: roomName,
       emptyTimeout: 120,
       departureTimeout: 60,
-      metadata: JSON.stringify({ kind: 'live', title, host: member.profile.display_name || 'Someone', hostId: uid, startedAt: Date.now() }),
+      metadata: JSON.stringify({ kind: 'live', title, host: member.profile.display_name || 'Someone', hostId: uid, startedAt: Date.now(), visibility: cleanVisibility(body?.visibility) }),
     });
     return [200, { roomName }];
   }
@@ -64,8 +70,8 @@ export async function handleLive(body, headers, cfg, deps = {}) {
     const all = await rooms.listRooms();
     const lives = all
       .map((r) => ({ r, m: readMeta(r) }))
-      .filter(({ r, m }) => m && LIVE.test(r.name))
-      .map(({ r, m }) => ({ roomName: r.name, title: m.title, host: m.host, viewers: Math.max(0, Number(r.numParticipants || 0) - 1), startedAt: m.startedAt, mine: m.hostId === uid }))
+      .filter(({ r, m }) => m && LIVE.test(r.name) && (m.visibility === 'public' || m.hostId === uid))
+      .map(({ r, m }) => ({ roomName: r.name, title: m.title, host: m.host, viewers: Math.max(0, Number(r.numParticipants || 0) - 1), startedAt: m.startedAt, mine: m.hostId === uid, visibility: cleanVisibility(m.visibility) }))
       .sort((a, b) => b.viewers - a.viewers)
       .slice(0, 60);
     return [200, { lives }];
@@ -77,9 +83,15 @@ export async function handleLive(body, headers, cfg, deps = {}) {
 
   if (action === 'token') {
     // a viewer can only join a live that is on now; the host can always come back
+    const [room] = await rooms.listRooms([roomName]);
+    const meta = readMeta(room);
+    const visibility = cleanVisibility(meta?.visibility);
     if (!isHost) {
-      const [room] = await rooms.listRooms([roomName]);
-      if (!readMeta(room)) return [404, { error: 'This live has ended' }];
+      if (!meta) return [404, { error: 'This live has ended' }];
+      // a friends live is for people the host invited
+      if (visibility !== 'public' && !verifyInvite(cfg.inviteSecret, roomName, body?.invite)) {
+        return [403, { error: 'This live is for friends of the host. Ask them for the link.' }];
+      }
     }
     const role = isHost ? 'host' : 'viewer';
     const token = new AccessToken(cfg.apiKey, cfg.apiSecret, {
@@ -90,7 +102,7 @@ export async function handleLive(body, headers, cfg, deps = {}) {
       attributes: { role },
     });
     token.addGrant({ room: roomName, roomJoin: true, canSubscribe: true, canPublishData: true, canPublish: isHost, canUpdateOwnMetadata: false });
-    return [200, { token: await token.toJwt(), role }];
+    return [200, { token: await token.toJwt(), role, visibility }];
   }
 
   if (action === 'stepDown') {
@@ -119,6 +131,20 @@ export async function handleLive(body, headers, cfg, deps = {}) {
       permission: { canSubscribe: true, canPublishData: true, canPublish: onStage },
     });
     return [200, { ok: true }];
+  }
+
+  if (action === 'invite') {
+    const exp = Math.floor(Date.now() / 1000) + INVITE_TTL_S;
+    return [200, { invite: guestInvite(cfg.inviteSecret, roomName, exp, { host: member.profile.display_name || '' }), expiresAt: exp }];
+  }
+
+  if (action === 'visibility') {
+    const [room] = await rooms.listRooms([roomName]);
+    const meta = readMeta(room);
+    if (!meta) return [404, { error: 'This live has ended' }];
+    const visibility = cleanVisibility(body?.visibility);
+    await rooms.updateRoomMetadata(roomName, JSON.stringify({ ...meta, visibility }));
+    return [200, { visibility }];
   }
 
   if (action === 'remove') {
