@@ -1,9 +1,20 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 
+// The no-login Bell Live demo (/demo/live/try) is built in only where it can't
+// reach real users: the dev server, Vercel preview builds, or a build with no
+// Supabase settings. A production build with Supabase leaves it out entirely.
+function liveDemoOn(command, mode) {
+  if (command === 'serve') return true
+  const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env }
+  if (env.VERCEL_ENV === 'production') return false
+  return env.VERCEL_ENV === 'preview' || !env.VITE_SUPABASE_URL
+}
+
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command, mode }) => ({
+  define: { __BELL_LIVE_DEMO__: JSON.stringify(liveDemoOn(command, mode)) },
   // DEMO_HTTP=1 serves plain http: localhost is already a secure context for camera and mic
   plugins: process.env.DEMO_HTTP ? [react()] : [react(), basicSsl()],
   base: '/',
@@ -38,4 +49,4 @@ export default defineConfig({
       }
     }
   },
-})
+}))
