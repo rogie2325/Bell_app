@@ -11,6 +11,8 @@ import LiveBell from './LiveBell';
 import FeatureBadges from './FeatureBadges';
 import Studio, { VisibilityPill } from './Studio';
 import LiveFeed from './LiveFeed';
+import GoLiveIntro from './GoLiveIntro';
+import RingGate from './RingGate';
 import { useLiveChrome } from './chrome';
 import { REACTION, REACTIONS } from './reactions';
 import './live.css';
@@ -34,11 +36,13 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const onRealSite = () => typeof window !== 'undefined' && /(^|\.)bell-live\.app$/.test(window.location.hostname);
 
 export default function LiveDemo() {
-  const [view, setView] = useState({ screen: 'home' }); // home | host | watch
+  const [view, setView] = useState({ screen: 'gate' }); // gate | home | host | watch
+  const enter = useCallback(() => setView({ screen: 'home' }), []);
   const [studio, setStudio] = useState(false);
   useLiveChrome();
   useEffect(() => { document.title = 'Bell Live demo'; loadChime(); }, []);
   if (onRealSite()) return <main className="lx" style={{ display: 'grid', placeItems: 'center' }}><p>Not available here.</p></main>;
+  if (view.screen === 'gate') return <RingGate onEnter={enter} />;
 
   if (view.screen === 'home') {
     return (
@@ -133,6 +137,8 @@ function DemoRoom({ isHost, title, hostName, startVisibility, invited, onLeave }
   const [text, setText] = useState('');
   const [visibility, setVisibility] = useState(isHost ? startVisibility : 'public');
   const [guestList, setGuestList] = useState(invited); // friends who can join a friends live
+  const [intro, setIntro] = useState(isHost); // the "You're now live" moment
+  const endIntro = useCallback(() => setIntro(false), []);
   const seq = useRef(0);
   const lastReact = useRef(0);
   const timers = useRef([]);
@@ -297,6 +303,7 @@ function DemoRoom({ isHost, title, hostName, startVisibility, invited, onLeave }
       </div>
 
       {toast && <div className="lx-toast" role="status" style={{ top: 160 }}>{toast}</div>}
+      {intro && <GoLiveIntro visibility={startVisibility} onDone={endIntro} />}
 
       {ending && (
         <div className="lx-wait" style={{ zIndex: 10, background: 'rgba(11, 12, 20, 0.88)' }} role="dialog" aria-modal="true" aria-labelledby="lxd-end-q">

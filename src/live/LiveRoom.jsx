@@ -16,6 +16,7 @@ import { loadChime, playChime } from '../slides/bell/ring';
 import { REACTION, REACTIONS } from './reactions';
 import { VisibilityPill } from './Studio';
 import { useLiveChrome } from './chrome';
+import GoLiveIntro from './GoLiveIntro';
 import './live.css';
 
 const TOPIC = 'live';
@@ -92,6 +93,8 @@ function Stage({ roomName, isHost, startVisibility }) {
   const [ending, setEnding] = useState(false);
   const [text, setText] = useState('');
   const [visibility, setVisibility] = useState(startVisibility);
+  const [intro, setIntro] = useState(isHost); // the "You're now live" moment
+  const endIntro = useCallback(() => setIntro(false), []);
   const last = useRef({ react: 0, chat: 0, ring: 0, from: new Map() });
   const seq = useRef(0);
 
@@ -322,6 +325,7 @@ function Stage({ roomName, isHost, startVisibility }) {
       </div>
 
       {toast && <div className="lx-toast" role="status">{toast}</div>}
+      {intro && <GoLiveIntro visibility={startVisibility} onDone={endIntro} />}
 
       {ending && (
         <div className="lx-wait" style={{ zIndex: 10, background: 'rgba(11, 12, 20, 0.88)' }} role="dialog" aria-modal="true" aria-labelledby="lx-end-q">
