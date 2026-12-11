@@ -7,6 +7,8 @@
 //     get | create {name} | rename {name} | brand {brand} | invite {emails, role}
 //     uninvite {id} | accept {id} | decline {id} | role {userId, role}
 //     remove {userId} | leave | delete {name}
+//     link | newlink | nolink (the join link)   peek {code} | join {code}
+import { randomBytes } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { bearer, memberFromJwt, siteUrl } from './bell-token-core.mjs';
 import { billingReady, clock, confirmedAdmin, teamsOn } from './access.mjs';
@@ -18,6 +20,7 @@ const serviceKey = () => process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const inTrial = (user) => clock() < trialEnds(user.created_at);
 const mayCreate = (user) => billingReady() || confirmedAdmin(user);
 const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/;
+const CODE = /^[A-Za-z0-9_-]{22}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const text = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 const stop = (message, status = 400) => Object.assign(new Error(message), { status });
@@ -90,6 +93,21 @@ export async function handleTeam(body, headers, cfg) {
       return await done();
     }
 
+    // someone who opened a team's join link
+    if (action === 'peek' || action === 'join') {
+      const found = CODE.test(body.code || '') ? need(await db.from('teams').select('id, name').eq('join_code', body.code).maybeSingle()) : null;
+      if (!found) throw stop('That team link no longer works. Ask for a new one.', 404);
+      const now = need(await db.from('team_members').select('team_id').eq('user_id', me.id).maybeSingle());
+      if (action === 'peek') return [200, { team: found.name, member: now?.team_id === found.id, elsewhere: Boolean(now) && now.team_id !== found.id }];
+      if (now?.team_id === found.id) return await done();
+      if (!me.email_confirmed_at) throw stop('Confirm your email address first', 403);
+      const r = need(await db.rpc('team_join', { p_team: found.id, p_user: me.id, p_role: 'member' }));
+      if (r === 'full') throw stop('That team has no free seats. Ask them to make room for you.', 409);
+      if (r !== 'ok') throw stop(r === 'in_team' ? 'You are already in a team. Leave it first.' : 'That team no longer exists', 409);
+      if (me.email) need(await db.from('team_invites').delete().eq('team_id', found.id).eq('email', me.email.toLowerCase()));
+      return await done();
+    }
+
     // everything below acts inside the caller's own team
     const mine = need(await db.from('team_members').select('team_id, role').eq('user_id', me.id).maybeSingle());
     if (!mine) throw stop('You are not in a team', 409);
@@ -101,6 +119,12 @@ export async function handleTeam(body, headers, cfg) {
     }
     if (mine.role === 'member') throw stop('Only the team’s admins can do that', 403);
 
+    if (action === 'link' || action === 'newlink' || action === 'nolink') {
+      let code = action === 'link' ? need(await db.from('teams').select('join_code').eq('id', team).single()).join_code : null;
+      if (action === 'newlink') code = randomBytes(16).toString('base64url');
+      if (action !== 'link') need(await db.from('teams').update({ join_code: code }).eq('id', team));
+      return [200, { link: code ? `${siteUrl(headers)}/demo?join=${code}` : null }];
+    }
     if (action === 'rename') {
       const name = text(body.name, 80);
       if (!name) throw stop('Give your team a name');
@@ -115,6 +139,7 @@ export async function handleTeam(body, headers, cfg) {
       const emails = [...new Set((Array.isArray(body.emails) ? body.emails : []).map((e) => text(e, 200).toLowerCase()).filter(Boolean))];
       if (!emails.length) throw stop('Add at least one email address');
       if (emails.length > 20) throw stop('Invite up to 20 people at a time');
+      if (emails.includes(me.email.toLowerCase())) throw stop('You are already in this team');
       const bad = emails.find((e) => !EMAIL_RE.test(e));
       if (bad) throw stop(`${bad} doesn't look like an email address`);
       const role = body.role === 'admin' ? 'admin' : 'member';

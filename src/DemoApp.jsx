@@ -9,6 +9,9 @@ import InviteWelcome from './demo/InviteWelcome';
 import Onboarding from './demo/Onboarding';
 import DemoStudio from './demo/DemoStudio';
 import DemoRoom from './demo/DemoRoom';
+import { keepJoinCode } from './demo/joinLink';
+
+keepJoinCode();
 
 // Bell Live: members build decks and host live demos; prospects join a
 // room from a guest link without an account.

@@ -7,6 +7,7 @@ import { postJson } from './api';
 import { cachedBrandKit } from './brandKit';
 import { isEmail, splitEmails } from './calendar';
 import PlanPanel from './PlanPanel';
+import TeamLink from './TeamLink';
 import { Avatar } from './ProfileModal';
 import './schedule.css';
 
@@ -117,6 +118,7 @@ export default function TeamModal({ data, onChange, onClose }) {
             {tab === 'plan' && team.billing && <PlanPanel key={`${team.plan}-${team.seats}-${team.billing.status}`} team={team} members={members.length} onChanged={() => act('get')} />}
 
             {tab === 'invite' && (
+              <>
               <form className="tm-form" noValidate onSubmit={(e) => { e.preventDefault(); invite(); }}>
                 <label className="bd-proffield"><span>Email addresses</span><input className="bd-input" value={emails} onChange={(e) => { setEmails(e.target.value); setResults(null); }} placeholder="name@company.com, another@company.com" inputMode="email" autoComplete="off" autoFocus /></label>
                 <div className="bd-modes sc-lengths" role="radiogroup" aria-label="Their role">
@@ -126,6 +128,8 @@ export default function TeamModal({ data, onChange, onClose }) {
                 {results?.length > 0 && <p className="tm-results" role="status">{results.map((r) => <span key={r.email}><Check size={14} /> {r.email}: {SENT[r.sent]}</span>)}</p>}
                 <button type="submit" className="bd-pill primary" disabled={busy || free <= 0}>{busy ? <Loader2 className="bd-spin" size={15} /> : <Send size={15} />} Send invitations</button>
               </form>
+              <TeamLink />
+              </>
             )}
 
             {tab === 'settings' && (

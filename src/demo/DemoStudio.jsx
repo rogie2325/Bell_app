@@ -39,6 +39,7 @@ import MultiSuggest from './MultiSuggest';
 import { GOALS, INDUSTRIES, NOTES, PROBLEMS, ROLES } from './options';
 import BuildingAnimation from './BuildingAnimation';
 import { usePagePreload } from '../slides/usePagePreload';
+import JoinTeam from './JoinTeam';
 import { PlanPill } from './AccountPlan';
 import { openConnect } from './connect';
 import { CRM_PROVIDERS } from './crmProviders';
@@ -246,6 +247,8 @@ function Library() {
         </div>
         <button type="button" className="bd-pill" onClick={() => setUploadOpen(true)}><FileUp size={17} /> Upload a presentation</button>
       </section>
+
+      <JoinTeam onJoined={(t) => { onTeam(t); setScope('team'); }} />
 
       {team?.invites?.length > 0 && !team.team && team.invites.slice(0, 1).map((inv) => (
         <div key={inv.id} className="tm-banner" role="status">

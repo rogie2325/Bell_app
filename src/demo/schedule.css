@@ -253,3 +253,17 @@
 .tm-share:focus-visible { outline: none; box-shadow: 0 0 0 3px #a78bfa; }
 /* a 44px touch area around the smaller pill */
 .tm-share::after { content: ''; position: absolute; inset: -5px -4px; }
+
+/* a team's join link, under the email invitations */
+.tl { display: grid; gap: 12px; }
+.tl p { margin: 0; text-align: center; }
+.tl-or { display: flex; align-items: center; gap: 14px; font-size: 12.5px; font-weight: 600; color: var(--d-muted); }
+.tl-or::before, .tl-or::after { content: ''; flex: 1; height: 1px; background: var(--d-field-hi); }
+.tl-row { display: flex; align-items: center; gap: 6px; min-width: 0; height: 52px; padding: 0 5px 0 18px; border-radius: 999px; background: var(--d-field); }
+.tl-row > svg { flex: none; color: var(--d-violet); }
+.tl-row input { flex: 1; min-width: 0; padding: 0 4px; border: 0; outline: none; background: transparent; color: var(--d-ink); font: inherit; font-size: 14px; text-overflow: ellipsis; }
+.tl-copy { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 42px; min-width: 94px; justify-content: center; padding: 0 16px; border: 0; border-radius: 999px; background: var(--d-grad); color: #fff; font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.tl-copy:focus-visible { outline: 2px solid var(--d-violet); outline-offset: 2px; }
+.tl .bd-icon { flex: none; width: 40px; height: 40px; background: transparent; }
+.bd-modal .tl-make { justify-self: center; }
+.sc-modal.tm-modal { gap: 14px; }
