@@ -99,6 +99,12 @@ export function cleanExtra(x) {
   if (/^https:\/\/[^\s"'<>]{1,490}$/.test(x.page || '')) out.page = x.page;
   const ratio = num(x.ratio, 0.4, 3);
   if (ratio !== null && out.page) out.ratio = ratio;
+  // what moves on an uploaded slide: the page without its pieces, and where they go
+  // ([x, y, w, h] in thousandths). An empty list: checked, and nothing to separate.
+  if (out.page && Array.isArray(x.pieces)) {
+    out.pieces = x.pieces.slice(0, 14).map((p) => (Array.isArray(p) ? p.slice(0, 4).map((v) => num(v, 0, 1000)) : [])).filter((p) => p.length === 4 && p.every((v) => v !== null));
+    if (/^https:\/\/[^\s"'<>]{1,490}$/.test(x.bare || '')) out.bare = x.bare;
+  }
   if (/^[A-Z][A-Za-z0-9+:-]{1,7}$/.test(x.zone || '')) out.zone = x.zone;
   const scene = oneOf(x.scene, SCENE_IDS);
   if (scene) out.scene = scene;

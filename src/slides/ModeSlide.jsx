@@ -3,7 +3,7 @@
 // drawn on the fixed CANVAS (see layout.js), which is fitted into the safe
 // area. In a call the safe area stops above the camera tile, guests and dock.
 import React, { useId } from 'react';
-import { AbsoluteFill, Img, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import * as Decode from './templates/DecodeTemplate';
 import * as Editorial from './templates/EditorialTemplate';
 import * as Voice from './templates/VoiceTemplate';
@@ -11,6 +11,7 @@ import * as Infographic from './templates/InfographicTemplate';
 import * as Product from './templates/MobileTemplate';
 import * as Bell from './templates/BellTemplate';
 import { visualKind } from './registry';
+import { PageSlide } from './PageSlide';
 import { VariantContent } from './library/Library';
 import { Layers, PlacedStyles } from './library/Layers';
 import { themeFor } from './library/themes';
@@ -77,8 +78,8 @@ export function ModeSlide({ cue, mode = 'analytics', theme = null, collab = null
     const h = w / ratio;
     return (
       <AbsoluteFill data-scope={scope} style={{ background: layout === 'call' ? '#eceef6' : '#ffffff', overflow: 'hidden', fontFamily: INTER }}>
-        <div data-variant="page" style={{ position: 'absolute', left: free.x + (free.w - w) / 2, top: free.y + (free.h - h) / 2, width: w, height: h, opacity: ease(frame, 0, 12), borderRadius: layout === 'call' ? 22 : 0, overflow: 'hidden', background: '#ffffff', boxShadow: layout === 'call' ? '0 24px 70px rgba(18, 20, 42, 0.16)' : 'none' }}>
-          <Img src={cue.extra.page} alt={cue.title || 'Slide'} style={{ width: '100%', height: '100%', display: 'block' }} />
+        <div data-variant="page" style={{ position: 'absolute', left: free.x + (free.w - w) / 2, top: free.y + (free.h - h) / 2, width: w, height: h, opacity: still ? 1 : ease(frame, 0, 10), borderRadius: layout === 'call' ? 22 : 0, overflow: 'hidden', background: '#ffffff', boxShadow: layout === 'call' ? '0 24px 70px rgba(18, 20, 42, 0.16)' : 'none' }}>
+          <PageSlide cue={cue} w={w} h={h} frame={frame} still={still} />
         </div>
         {chrome && <CallChrome tk={{ dark: false }} theme={colors} chrome={chrome} width={width} height={height} frame={frame} />}
       </AbsoluteFill>

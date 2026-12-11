@@ -23,6 +23,7 @@ import { calendarStatus, isEmail, scheduleCall, zoneName } from './calendar';
 import { compHeightFor } from '../slides/layout';
 import { cleanMode } from '../presentation/modes';
 import { cleanLook } from '../presentation/look';
+import { usePagePreload } from '../slides/usePagePreload';
 import { VARIANTS, cleanExtra } from '../presentation/variants';
 import { useFirstRun } from './firstRun';
 import { cleanIcon } from '../presentation/iconSet';
@@ -726,6 +727,7 @@ function Room({ roomName, hostRow, onLeave }) {
 
   const [deck, setDeck] = useState(() => (hostRow ? { title: hostRow.title, cues: hostRow.deck?.cues || [], theme: hostRow.deck?.theme || null, collab: hostRow.deck?.collab || null, mode: cleanMode(hostRow.deck?.mode) || 'analytics' } : null));
   const [state, setState] = useState({ index: 0, mode: 'talk' });
+  usePagePreload(deck?.cues, state.index);
   // booking slots guests picked, per cue, so the slide lights up the real choice
   const [liveSlots, setLiveSlots] = useState({});
   const onLiveSlot = useCallback((cueIndex, slot) => setLiveSlots((m) => ({ ...m, [cueIndex]: slot })), []);

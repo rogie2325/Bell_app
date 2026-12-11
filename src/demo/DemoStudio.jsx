@@ -38,6 +38,7 @@ import CompanyLookup from './CompanyLookup';
 import MultiSuggest from './MultiSuggest';
 import { GOALS, INDUSTRIES, NOTES, PROBLEMS, ROLES } from './options';
 import BuildingAnimation from './BuildingAnimation';
+import { usePagePreload } from '../slides/usePagePreload';
 import { PlanPill } from './AccountPlan';
 import { openConnect } from './connect';
 import { CRM_PROVIDERS } from './crmProviders';
@@ -564,6 +565,7 @@ function Swatches({ colors = [] }) {
 }
 
 function Preview({ cues, selected, setSelected, template, busy, theme, mode, setMode, suggestedId, why, collab, headerLeft, chrome, picks = [], onPick, onLook }) {
+  usePagePreload(cues, selected);
   const frameRef = useRef(null);
   // drop pieces from the Design tab's Add row (or a photo file) onto the slide
   const [dropping, setDropping] = useState(false);
@@ -686,7 +688,7 @@ function Preview({ cues, selected, setSelected, template, busy, theme, mode, set
         <div className={`bd-preview-frame ${dropping ? 'dropping' : ''}`} ref={frameRef} onDragOver={onDragOver} onDragLeave={() => setDropping(false)} onDrop={onDrop}>
           {cue && !busy && (
             <div className="bd-slide-click" data-customizable onClick={openCustomize}>
-              <SlidePlayer playKey={`${cue.id}-${selected}-${mode}-${view}-${cue.kind}-${variantOf(cue)}-${cue.look?.layers?.length || 0}`} inputProps={slideProps(cue, selected, view === 'call' ? { layout: 'call', chrome } : {})} />
+              <SlidePlayer playKey={`${cue.id}-${selected}-${mode}-${view}-${cue.kind}-${variantOf(cue)}-${cue.look?.layers?.length || 0}-${cue.extra?.bare ? 1 : 0}`} inputProps={slideProps(cue, selected, view === 'call' ? { layout: 'call', chrome } : {})} />
             </div>
           )}
           {cue && !busy && picks.length > 0 && (
@@ -1040,6 +1042,25 @@ function Editor({ id: routeId, onCreated }) {
       if (!restore(d)) { setRow(loaded); setExtraText(d.prospect?.extraText || ''); }
     }).catch((e) => setError(e.message));
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // An upload from before slides could move gets its motion the first time it is opened.
+  useEffect(() => {
+    if (!hasRow) return undefined;
+    let live = true;
+    (async () => {
+      const waiting = (rowRef.current?.deck?.cues || []).filter((c) => c.variant === 'page' && c.extra?.page && !c.extra.pieces);
+      if (!waiting.length) return;
+      const { addMotion } = await import('./uploadDeck');
+      const done = new Map();
+      for (const c of waiting) {
+        if (!live) return;
+        try { done.set(c.extra.page, await addMotion(c.extra)); } catch { /* tried again next time it is opened */ }
+      }
+      if (!live || !done.size) return;
+      setRow((r) => ({ ...r, deck: { ...r.deck, cues: r.deck.cues.map((c) => (c.variant === 'page' && done.has(c.extra?.page) ? { ...c, extra: { ...c.extra, ...done.get(c.extra.page) } } : c)) } }));
+      auto.touch();
+    })();
+    return () => { live = false; };
+  }, [hasRow, auto]);
   // drop ?step= once it has been used, so a reload returns to where you left off
   useEffect(() => {
     if (askedStep.current < 0) return;

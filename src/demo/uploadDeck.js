@@ -1,6 +1,7 @@
 // Turns a finished PDF deck into a Bell Live presentation that looks exactly as
 // designed: each page becomes a sharp picture on its own slide, and AI writes
 // the private notes and voice phrases beside it.
+import { splitSlide } from './slidePieces';
 import { postJson, uploadMaterialFile, uploadSlidePhoto } from './api';
 
 export const MAX_PAGES = 40;
@@ -35,7 +36,21 @@ async function pageImage(pdf, n) {
   small.height = Math.round(canvas.height * k);
   small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height);
   if (!blob) throw new Error(`Slide ${n} could not be drawn`);
-  return { file: new File([blob], `slide-${n}.png`, { type: 'image/png' }), ratio: Math.round((canvas.width / canvas.height) * 1000) / 1000, thumb: small.toDataURL('image/jpeg', 0.8) };
+  const { pieces, bare } = await splitSlide(canvas);
+  return { pieces, bare, file: new File([blob], `slide-${n}.png`, { type: 'image/png' }), ratio: Math.round((canvas.width / canvas.height) * 1000) / 1000, thumb: small.toDataURL('image/jpeg', 0.8) };
+}
+
+async function addPage(image, pieces, bare) {
+  const [page, empty] = await Promise.all([uploadSlidePhoto(image), bare ? uploadSlidePhoto(bare) : null]);
+  return { page, pieces, ...(empty ? { bare: empty } : {}) };
+}
+
+// Presentations uploaded before slides could move: works out one slide's pieces.
+export async function addMotion(extra) {
+  const res = await fetch(extra.page);
+  if (!res.ok) throw new Error('That slide could not be loaded');
+  const { pieces, bare } = await splitSlide(await createImageBitmap(await res.blob()));
+  return { pieces, ...(bare ? { bare: await uploadSlidePhoto(bare) } : {}) };
 }
 
 // onStep({ step: 'slides' | 'notes', done, total, slide }) reports progress; `slide`
@@ -49,8 +64,8 @@ export async function deckFromPdf(file, onStep) {
     const cues = [];
     onStep({ step: 'slides', done: 0, total });
     for (let n = 1; n <= total; n += 1) {
-      const { file: image, ratio, thumb } = await pageImage(pdf, n);
-      cues.push({ id: `p${n}`, kind: 'title', variant: 'page', eyebrow: '', title: `Slide ${n}`, body: '', notes: '', keywords: [], extra: { page: await uploadSlidePhoto(image), ratio } });
+      const { file: image, ratio, thumb, pieces, bare } = await pageImage(pdf, n);
+      cues.push({ id: `p${n}`, kind: 'title', variant: 'page', eyebrow: '', title: `Slide ${n}`, body: '', notes: '', keywords: [], extra: { ...(await addPage(image, pieces, bare)), ratio } });
       onStep({ step: 'slides', done: n, total, slide: { n, ratio, src: thumb } });
     }
     onStep({ step: 'notes', done: total, total });
