@@ -19,8 +19,7 @@ import { createPortal } from 'react-dom';
 import { SplitText } from 'gsap/SplitText';
 import { Presentation, Rocket } from 'lucide-react';
 import { EASE, gsap, reduced, useGSAP } from './motion';
-import { DotLottieReact } from '@lottiefiles/dotlottie-react';
-import { BELL_LOTTIE } from './bellLottie';
+import BellLogo from './BellLogo';
 import { chime, playVoice, preloadVoice, whoosh } from './sfx';
 import './launch-sweep.css';
 
@@ -164,7 +163,6 @@ function Row({ row }) {
 
 export default function LaunchSweep({ onCover, onDone, subtitle }) {
   const ref = useRef(null);
-  const bellPlayer = useRef(null);
   const sub = typeof subtitle === 'string' ? subtitle.trim() : '';
 
   useGSAP((_, contextSafe) => {
@@ -223,9 +221,6 @@ export default function LaunchSweep({ onCover, onDone, subtitle }) {
       tl.to(q('.ls-glow'), { autoAlpha: 0.55, duration: 0.8, ease: 'sine.inOut' }, L + 0.7);
       tl.fromTo(q('.ls-bell'), { autoAlpha: 0, scale: 0.2, rotation: -35 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.9, ease: 'elastic.out(1, 0.55)' }, L);
       tl.call(() => chime(0.32), null, L);
-      // the Lottie sizes its canvas from getBoundingClientRect when it loads, which
-      // includes the bell's scale(0.2) start, so it renders blurry; re-measure once settled
-      tl.call(() => { try { bellPlayer.current?.resize(); } catch { /* fine */ } }, null, L + 0.92);
       tl.fromTo(q('.ls-rule'), { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: EASE.out }, L - 0.04);
       tl.to(q('.ls-live'), { scale: 1.06, duration: 0.16, ease: 'power2.out', yoyo: true, repeat: 1 }, L + 0.62);
       tl.fromTo(q('.ls-sub'), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.6, ease: EASE.out }, L + 0.22);
@@ -446,8 +441,7 @@ export default function LaunchSweep({ onCover, onDone, subtitle }) {
                     <span className="ls-live">live</span>
                   </span>
                 </h2>
-                {/* the ringing bell from the original Bell welcome card */}
-                <span className="ls-bell"><DotLottieReact src={BELL_LOTTIE} loop autoplay={!reduced()} dotLottieRefCallback={(p) => { bellPlayer.current = p; }} /></span>
+                <span className="ls-bell"><BellLogo size="100%" constant /></span>
               </div>
               <i className="ls-rule" />
               {sub ? (

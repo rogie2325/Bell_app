@@ -7,7 +7,6 @@
 // microphone prompt is up (before the flight), the button just stays pressed.
 import React, { useEffect, useRef } from 'react';
 import { Rocket } from 'lucide-react';
-import { BELL_LOTTIE } from './bellLottie';
 import { EASE, gsap, magnetic, reduced, useGSAP } from './motion';
 import './motion-room.css';
 
@@ -29,10 +28,9 @@ const TRAVEL = 2.2; // lift-off to clear of the right edge (about 2.6s in all)
 
 export default function LaunchButton({ going, pressed = false, disabled, label, onFlown, compact = false }) {
   const btnRef = useRef(null);
-  // fetch the Going live bell and the "You are now live" voice now, so both are
-  // cached and start the moment the screen slides over
+  // fetch the "You are now live" voice now, so it is cached and starts the moment
+  // the screen slides over
   useEffect(() => {
-    fetch(BELL_LOTTIE).catch(() => {});
     fetch('/sounds/you-are-live.mp3').catch(() => {});
   }, []);
   // told when the rocket has cleared the button, so the screen can slide over

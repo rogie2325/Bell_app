@@ -1,9 +1,10 @@
 // Upload a finished presentation and present it exactly as designed.
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, FileUp, Loader2, Upload, Wand2, X } from 'lucide-react';
+import { Check, FileUp, Upload, Wand2, X } from 'lucide-react';
 import { saveDeck } from './api';
 import { deckFromPdf, fileKind, MAX_PAGES } from './uploadDeck';
+import UploadProgress from './UploadProgress';
 import './schedule.css';
 
 const OTHER = {
@@ -17,6 +18,7 @@ export default function UploadDeckModal({ onClose, onDone, onRemake }) {
   const input = useRef(null);
   const [over, setOver] = useState(false);
   const [step, setStep] = useState(null);
+  const [slides, setSlides] = useState([]);
   const [error, setError] = useState('');
   const [other, setOther] = useState('');
   const [made, setMade] = useState(null);
@@ -34,15 +36,19 @@ export default function UploadDeckModal({ onClose, onDone, onRemake }) {
     const kind = fileKind(file);
     if (OTHER[kind]) { setOther(kind); return; }
     if (kind !== 'pdf') { setError('Upload your presentation as a PDF.'); return; }
-    setStep({ step: 'slides', done: 0, total: 0 });
+    setSlides([]);
+    setStep({ step: 'open' });
     try {
-      const out = await deckFromPdf(file, setStep);
+      const out = await deckFromPdf(file, (s) => { setStep(s); if (s.slide) setSlides((list) => [...list, s.slide]); });
       const row = await saveDeck({
         title: out.title, template: 'product-demo', brief: out.brief,
         prospect: { company: '', contact: '', role: '', industry: '', website: '', pains: '', goals: '', notes: '', value: 'sales', valueWhy: '', own: true },
         deck: { cues: out.cues, mode: 'sales', theme: null, collab: null },
       });
-      if (out.warning) setMade({ row, warning: out.warning }); else onDone(row);
+      if (out.warning) { setMade({ row, warning: out.warning }); return; }
+      setStep({ step: 'ready', total: out.cues.length });
+      await new Promise((r) => { setTimeout(r, 1500); }); // long enough to see it finish
+      onDone(row);
     } catch (e) { setError(e.message || 'That presentation could not be uploaded.'); } finally { setStep(null); }
   };
 
@@ -61,12 +67,7 @@ export default function UploadDeckModal({ onClose, onDone, onRemake }) {
             <button type="button" className="bd-pill primary" onClick={() => onDone(made.row)}>Open my slides</button>
           </div>
         ) : working ? (
-          <div className="sc-connect" role="status">
-            <Loader2 className="bd-spin" size={30} />
-            <strong>{step.step === 'slides' ? (step.total ? `Adding slide ${Math.min(step.done + 1, step.total)} of ${step.total}` : 'Opening your PDF') : 'Writing your notes and voice phrases'}</strong>
-            <span className="sc-bar"><i style={{ transform: `scaleX(${step.step === 'notes' ? 0.9 : step.total ? (step.done / step.total) * 0.8 : 0.03})` }} /></span>
-            <p className="bd-muted small">Keep this window open. Notes can take a minute on a long deck.</p>
-          </div>
+          <UploadProgress {...step} slides={slides} />
         ) : (
           <>
             <button type="button" className={`sc-drop ${over ? 'over' : ''}`} onClick={() => input.current?.click()}

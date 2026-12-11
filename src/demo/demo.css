@@ -570,9 +570,7 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 }
 
 /* Bell logo */
-.bell-logo { display: block; flex: none; border-radius: 999px; object-fit: cover; box-shadow: 0 6px 18px rgba(55, 48, 163, 0.3); }
 .bd-guide-orb.logo { width: 88px; height: 88px; background: none; box-shadow: 0 16px 44px rgba(67, 56, 202, 0.45); }
-.bd-guide-orb.logo .bell-logo { box-shadow: none; }
 .dr-lobby-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15px; margin-bottom: 4px; }
 
 /* CRM logos */
@@ -1771,19 +1769,6 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 .dr-panel .dr-quick button { min-height: 0; min-width: 0; height: 30px; padding: 0 12px; font-size: 12.5px; font-weight: 600; line-height: 30px; white-space: nowrap; background: var(--d-field); color: var(--d-ink-2); }
 .dr-panel .dr-quick button:hover:not(:disabled) { background: var(--d-field-hi); color: var(--d-ink); }
 
-/* Bell logo with the ringing bell playing inside the dark brand circle */
-.bell-logo { position: relative; overflow: hidden; background: radial-gradient(circle at 35% 30%, #2b2f8f, #12123a 60%, #07071c); }
-.bell-logo img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; transition: opacity 0.35s ease; }
-.bell-logo-anim { position: absolute; inset: -22%; opacity: 0; transition: opacity 0.35s ease; filter: drop-shadow(0 0 6px rgba(167, 139, 250, 0.55)); }
-.bell-logo-anim canvas { width: 100% !important; height: 100% !important; }
-.bell-logo.ready img { opacity: 0; }
-.bell-logo.ready .bell-logo-anim { opacity: 1; }
-
-/* the bell on its own: no dark circle, no shadow */
-.bell-logo { background: none !important; box-shadow: none !important; overflow: visible; display: grid; place-items: center; border-radius: 0; }
-.bell-logo-still { color: #8b5cf6; transition: opacity 0.35s ease; }
-.bell-logo.ready .bell-logo-still { opacity: 0; }
-.bell-logo-anim { inset: -30%; filter: none; }
 .bd-guide-orb.logo { background: none; box-shadow: none; }
 
 /* small pill tabs inside the Design tab (Whole slide, text) */

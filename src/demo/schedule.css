@@ -183,3 +183,61 @@
 .cn-foot .bd-pill { flex: none; justify-self: auto; }
 .cn-safe { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--d-muted); }
 @media (max-width: 480px) { .cn-foot { flex-wrap: wrap; } .cn-foot .bd-pill.primary { flex: 1 1 100%; order: -1; } .cn-form .bd-input { font-size: 16px; } }
+
+/* an upload being prepared (UploadProgress) */
+.up { display: grid; justify-items: center; gap: 16px; padding: 6px 0 4px; }
+.up-scene { position: relative; display: grid; place-items: center; width: 100%; height: 156px; overflow: hidden; border-radius: 28px; background: radial-gradient(closest-side, var(--d-violet-soft), transparent); }
+.up-say { display: grid; gap: 4px; text-align: center; animation: up-say 0.35s ease both; }
+.up-say strong { font-size: 19px; letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
+.up-say span { font-size: 14px; color: var(--d-muted); }
+.up-bar { width: min(380px, 100%); }
+.up-bar i { transition: transform 0.6s ease; }
+.up-steps { list-style: none; display: flex; justify-content: space-between; width: min(380px, 100%); margin: 2px 0 0; padding: 0; }
+.up-steps li { display: grid; justify-items: center; gap: 6px; min-width: 52px; font-size: 12.5px; font-weight: 600; color: var(--d-muted); transition: color 0.3s; }
+.up-steps li > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: var(--d-field); transition: background 0.3s, color 0.3s, box-shadow 0.3s; }
+.up-steps .now, .up-steps .done { color: var(--d-ink); }
+.up-steps .now > span { color: #fff; background: var(--d-grad); box-shadow: 0 0 0 5px rgba(124, 58, 237, 0.2); }
+.up-steps .done > span { color: #fff; background: var(--d-green-strong); }
+
+/* opening: a page with a light passing over it */
+.up-pdf { position: relative; display: grid; align-content: start; gap: 8px; width: 84px; height: 108px; padding: 18px 13px; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: 0 16px 40px rgba(18, 20, 42, 0.3); animation: up-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.up-pdf i { height: 6px; border-radius: 999px; background: #dfe3f0; }
+.up-pdf i:nth-child(2) { width: 78%; }
+.up-pdf i:nth-child(3) { width: 56%; }
+.up-pdf b { position: absolute; left: 12px; bottom: 12px; padding: 3px 9px; border-radius: 999px; font-size: 11px; color: #fff; background: linear-gradient(120deg, #7c3aed, #0891b2); }
+.up-pdf em { position: absolute; left: 0; right: 0; top: 0; height: 42px; background: linear-gradient(rgba(6, 182, 212, 0), rgba(6, 182, 212, 0.38)); border-bottom: 2px solid #06b6d4; animation: up-scan 1.5s ease-in-out infinite; }
+
+/* adding slides: each one drops onto the stack and the others move back */
+.up-stack { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
+.up-stack:not(.ready) { transform: translateX(30px); }
+.up-card { position: absolute; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s)); transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s; }
+.up-card img { display: block; object-fit: cover; border-radius: 12px; background: #fff; box-shadow: 0 12px 30px rgba(18, 20, 42, 0.32); animation: up-drop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.up-tick { position: relative; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 999px; color: #fff; background: var(--d-green-strong); box-shadow: 0 10px 30px rgba(5, 150, 105, 0.45); animation: up-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both; }
+
+/* writing: a note fills in beside each slide in turn, then its voice phrase */
+.up-notes { display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; }
+.up-front { position: relative; flex: none; animation: up-swap 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.up-front img { display: block; object-fit: cover; border-radius: 12px; background: #fff; box-shadow: 0 12px 30px rgba(18, 20, 42, 0.32); }
+.up-front b { position: absolute; left: -8px; bottom: -8px; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; font-size: 12px; line-height: 24px; text-align: center; color: #fff; background: #12142a; box-sizing: border-box; }
+.up-paper { position: relative; display: grid; gap: 8px; align-content: start; width: 148px; padding: 16px 16px 12px; border-radius: 20px; background: var(--d-surface); box-shadow: 0 12px 30px rgba(18, 20, 42, 0.2); box-sizing: border-box; }
+.up-paper > i { display: block; width: var(--w); height: 6px; border-radius: 999px; background: var(--d-violet); opacity: 0.75; transform-origin: left; animation: up-write 0.42s linear both; }
+.up-pen { position: absolute; left: 8px; top: 0; color: var(--d-cyan); animation: up-pen 1.68s linear 0.15s both; }
+.up-voice { display: flex; align-items: center; gap: 3px; height: 18px; margin-top: 2px; color: var(--d-cyan); animation: up-say 0.3s ease 1.85s both; }
+.up-voice u { width: 3px; height: 12px; border-radius: 999px; background: currentColor; animation: up-wave 0.7s ease-in-out infinite alternate; }
+.up-voice u:nth-of-type(2n) { animation-delay: -0.25s; }
+.up-voice u:nth-of-type(3n) { animation-delay: -0.5s; }
+
+@keyframes up-say { from { opacity: 0; transform: translateY(6px); } }
+@keyframes up-rise { from { opacity: 0; transform: translateY(24px) scale(0.9); } }
+@keyframes up-scan { 0% { transform: translateY(-44px); } 60%, 100% { transform: translateY(112px); } }
+@keyframes up-drop { from { opacity: 0; transform: translate(70px, -60px) rotate(14deg) scale(0.8); } }
+@keyframes up-pop { from { opacity: 0; transform: scale(0.2); } }
+@keyframes up-swap { from { opacity: 0; transform: translateX(-26px) scale(0.92); } }
+@keyframes up-write { from { transform: scaleX(0); } }
+@keyframes up-wave { from { transform: scaleY(0.3); } }
+@keyframes up-pen {
+  0% { transform: translate(0, -1px); } 24% { transform: translate(104px, -1px); } 25% { transform: translate(0, 13px); } 49% { transform: translate(112px, 13px); }
+  50% { transform: translate(0, 27px); } 74% { transform: translate(88px, 27px); } 75% { transform: translate(0, 41px); } 99% { transform: translate(62px, 41px); opacity: 1; } 100% { transform: translate(62px, 41px); opacity: 0; }
+}
+@media (max-width: 480px) { .up-notes { gap: 12px; } .up-front img { max-width: 138px; height: auto !important; } .up-paper { width: 132px; } }
+@media (prefers-reduced-motion: reduce) { .up *, .up { animation: none !important; transition: none !important; } .up-pdf em, .up-pen { display: none; } }

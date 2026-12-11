@@ -16,7 +16,6 @@
     "@gsap/react": "^2.1.2",
     "@livekit/components-react": "^2.9.15",
     "@livekit/components-styles": "^1.1.6",
-    "@lottiefiles/dotlottie-react": "^0.17.3",
     "@nangohq/frontend": "^0.72.7",
     "@remotion/google-fonts": "4.0.549",
     "@remotion/player": "4.0.549",

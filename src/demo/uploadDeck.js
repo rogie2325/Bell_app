@@ -28,11 +28,18 @@ async function pageImage(pdf, n) {
   await page.render({ canvas, viewport, background: '#ffffff' }).promise;
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   page.cleanup();
+  // a small copy for the progress animation
+  const small = document.createElement('canvas');
+  const k = 360 / Math.max(canvas.width, canvas.height);
+  small.width = Math.round(canvas.width * k);
+  small.height = Math.round(canvas.height * k);
+  small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height);
   if (!blob) throw new Error(`Slide ${n} could not be drawn`);
-  return { file: new File([blob], `slide-${n}.png`, { type: 'image/png' }), ratio: Math.round((canvas.width / canvas.height) * 1000) / 1000 };
+  return { file: new File([blob], `slide-${n}.png`, { type: 'image/png' }), ratio: Math.round((canvas.width / canvas.height) * 1000) / 1000, thumb: small.toDataURL('image/jpeg', 0.8) };
 }
 
-// onStep({ step: 'slides' | 'notes', done, total }) reports progress.
+// onStep({ step: 'slides' | 'notes', done, total, slide }) reports progress; `slide`
+// is the one just added: { n, ratio, src }.
 export async function deckFromPdf(file, onStep) {
   if (file.size > MAX_BYTES) throw new Error('That file is larger than 20 MB. Export a smaller PDF and try again.');
   const pdf = await openPdf(file);
@@ -42,11 +49,11 @@ export async function deckFromPdf(file, onStep) {
     const cues = [];
     onStep({ step: 'slides', done: 0, total });
     for (let n = 1; n <= total; n += 1) {
-      const { file: image, ratio } = await pageImage(pdf, n);
+      const { file: image, ratio, thumb } = await pageImage(pdf, n);
       cues.push({ id: `p${n}`, kind: 'title', variant: 'page', eyebrow: '', title: `Slide ${n}`, body: '', notes: '', keywords: [], extra: { page: await uploadSlidePhoto(image), ratio } });
-      onStep({ step: 'slides', done: n, total });
+      onStep({ step: 'slides', done: n, total, slide: { n, ratio, src: thumb } });
     }
-    onStep({ step: 'notes', done: 0, total });
+    onStep({ step: 'notes', done: total, total });
     const title = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || 'My presentation';
     // the slides stand on their own: if the notes fail, the deck is still ready
     try {

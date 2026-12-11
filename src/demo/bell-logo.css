@@ -1,7 +1,13 @@
-/* Bell mark: the ringing bell on its own, loaded with the component so it works on every page */
-.bell-logo { position: relative; display: grid; place-items: center; flex: none; overflow: visible; background: none; box-shadow: none; }
-.bell-logo-still { color: #8b5cf6; transition: opacity 0.35s ease; }
-.bell-logo-anim { position: absolute; inset: -30%; opacity: 0; transition: opacity 0.35s ease; pointer-events: none; }
-.bell-logo-anim canvas { width: 100% !important; height: 100% !important; display: block; }
-.bell-logo.ready .bell-logo-still { opacity: 0; }
-.bell-logo.ready .bell-logo-anim { opacity: 1; }
+/* Bell mark: the blue bell on its own, loaded with the component so it works on every page */
+.bell-logo { position: relative; display: grid; place-items: center; flex: none; }
+.bell-logo svg { display: block; overflow: visible; }
+.bell-logo-swing { transform-origin: 12px 3px; }
+.bell-logo.ringing .bell-logo-swing { animation: bell-swing 6s ease-in-out 0.8s infinite; }
+.bell-logo.ringing .bell-logo-clap { animation: bell-clap 6s ease-in-out 0.8s infinite; }
+.bell-logo.constant .bell-logo-swing { animation: bell-swing-on 0.9s ease-in-out infinite; }
+.bell-logo.constant .bell-logo-clap { animation: bell-clap-on 0.9s ease-in-out infinite; }
+@keyframes bell-swing { 0%, 20%, 100% { transform: rotate(0); } 3% { transform: rotate(16deg); } 7% { transform: rotate(-13deg); } 11% { transform: rotate(8deg); } 15% { transform: rotate(-4deg); } }
+@keyframes bell-clap { 0%, 20%, 100% { transform: translateX(0); } 3% { transform: translateX(-1.6px); } 7% { transform: translateX(1.4px); } 11% { transform: translateX(-0.8px); } 15% { transform: translateX(0.4px); } }
+@keyframes bell-swing-on { 0%, 100% { transform: rotate(16deg); } 50% { transform: rotate(-16deg); } }
+@keyframes bell-clap-on { 0%, 100% { transform: translateX(-1.6px); } 50% { transform: translateX(1.6px); } }
+@media (prefers-reduced-motion: reduce) { .bell-logo-swing, .bell-logo-clap { animation: none !important; } }
