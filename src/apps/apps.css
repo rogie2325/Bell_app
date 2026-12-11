@@ -40,14 +40,14 @@
 .ba-callbar span.end { background: #e11d48; width: 60px; border-radius: 999px; }
 
 /* ---------- stage ---------- */
-.ba-stage { position: absolute; inset: 0; background: #fff; overflow: hidden; }
+.ba-stage { position: absolute; inset: 0; background: #fff; overflow: hidden; container-type: inline-size; }
 .ba-stage.is-camera { background: #0b0c14; }
 .ba-idle { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: radial-gradient(circle at 50% 40%, rgba(124,58,237,.35), transparent 60%), #0b0c14; color: #fff; }
 .ba-idle-title { margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-size: clamp(22px, 4vw, 44px); text-align: center; padding: 0 24px; }
 .ba-idle-title span { font-style: italic; opacity: .6; }
 .ba-ring { animation: ba-swing 3.2s ease-in-out infinite; transform-origin: 50% 8%; filter: drop-shadow(0 10px 30px rgba(124,58,237,.5)); }
-.ba-made { position: absolute; left: 12px; bottom: 12px; z-index: 4; padding: 5px 11px; border-radius: 999px; background: rgba(18,20,42,.72); color: #fff; font-size: 12px; font-weight: 600; backdrop-filter: blur(6px); }
-.ba-stage.is-camera .ba-made { left: auto; right: 12px; top: 12px; bottom: auto; }
+.ba-made { position: absolute; left: 2.5cqi; bottom: 2.5cqi; z-index: 4; padding: .35em .9em; border-radius: 999px; background: rgba(18,20,42,.72); color: #fff; font-size: clamp(9px, 1.8cqi, 12px); font-weight: 600; white-space: nowrap; backdrop-filter: blur(6px); }
+.ba-stage.is-camera .ba-made { left: auto; right: 2.5cqi; top: 2.5cqi; bottom: auto; }
 .ba-full { position: fixed; inset: 0; background: #000; }
 
 /* ---------- presenter panel ---------- */
@@ -125,3 +125,24 @@
 .ba-ask button:disabled, .ba-quick button:disabled { opacity: .5; }
 .ba-spin { animation: ba-turn 1s linear infinite; }
 @keyframes ba-turn { to { transform: rotate(360deg); } }
+
+/* ---------- phones: the demo full width at 16:9 on top, people below ---------- */
+@media (max-width: 860px) {
+  .ba-preview { padding: 12px 12px 112px; gap: 12px; }
+  .ba-window { min-height: 0; padding: 10px; gap: 10px; }
+  .ba-meeting { flex: none; gap: 10px; }
+  .ba-gallery { flex: none; grid-template-columns: 1fr 1fr; grid-template-rows: auto; }
+  .ba-gallery .ba-tile.big { grid-column: 1 / -1; aspect-ratio: 16 / 9; min-height: 0; }
+  .ba-gallery .ba-tile:not(.big) { height: 96px; min-height: 0; }
+  .ba-meetstage, .ba-meetstage.on { flex: none; display: flex; flex-direction: column; gap: 10px; }
+  .ba-meetstage .ba-side-tiles, .ba-meetstage.on .ba-side-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ba-meetstage:not(.on) .ba-tile { height: 160px; }
+  .ba-meetstage.on .ba-tile { height: 96px; flex: none; min-height: 0; }
+  .ba-main { aspect-ratio: 16 / 9; }
+  .ba-tile .ba-face { width: 52px; height: 52px; font-size: 22px; }
+  .ba-meetstage:not(.on) .ba-tile .ba-face { width: 72px; height: 72px; font-size: 30px; }
+  .ba-name { left: 8px; bottom: 8px; font-size: 12px; padding: 2px 8px; }
+  .ba-callbar span { width: 40px; height: 40px; }
+  .ba-callbar span.end { width: 54px; }
+  .ba-solo .ba-body { padding-bottom: 96px; }
+}
