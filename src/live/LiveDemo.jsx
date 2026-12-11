@@ -63,6 +63,7 @@ export default function LiveDemo() {
               </button>
             ))}
           </div>
+          <p className="lx-credit">Created By Elijah Rose</p>
         </div>
         {studio && <DemoStudio onClose={() => setStudio(false)} onStart={({ title, visibility, invited }) => { setStudio(false); setView({ screen: 'host', title, visibility, invited }); }} />}
       </main>
