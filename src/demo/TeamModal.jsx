@@ -14,10 +14,10 @@ const PAGE = 4;
 const ROLE = { owner: 'Owner', admin: 'Admin', member: 'Member' };
 const SENT = { email: 'invitation emailed', account: 'already on Bell, they will see it in their studio', failed: 'added, but the email could not be sent' };
 
-export default function TeamModal({ data, onChange, onClose, start = 'people', waiting = false }) {
+export default function TeamModal({ data, onChange, onClose }) {
   const { team, members = [], invites = [] } = data;
   const manage = team && team.role !== 'member';
-  const [tab, setTab] = useState(team?.billing && (start === 'plan' || team.plan === 'unpaid') ? 'plan' : 'people');
+  const [tab, setTab] = useState(team?.billing && team.plan === 'unpaid' ? 'plan' : 'people');
   const [page, setPage] = useState(0);
   const [name, setName] = useState(team?.name || '');
   const [emails, setEmails] = useState('');
@@ -114,7 +114,7 @@ export default function TeamModal({ data, onChange, onClose, start = 'people', w
               </div>
             )}
 
-            {tab === 'plan' && team.billing && <PlanPanel key={`${team.plan}-${team.seats}-${team.billing.status}`} team={team} members={members.length} waiting={waiting} onChanged={() => act('get')} />}
+            {tab === 'plan' && team.billing && <PlanPanel key={`${team.plan}-${team.seats}-${team.billing.status}`} team={team} members={members.length} onChanged={() => act('get')} />}
 
             {tab === 'invite' && (
               <form className="tm-form" noValidate onSubmit={(e) => { e.preventDefault(); invite(); }}>

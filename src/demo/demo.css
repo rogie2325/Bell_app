@@ -2333,7 +2333,7 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 .bd-avatar { display: inline-grid; place-items: center; flex: none; border-radius: 999px; overflow: hidden; background: var(--d-grad); color: #fff; font-weight: 700; letter-spacing: 0.02em; line-height: 1; }
 .bd-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bd-header-actions .bd-pill.bd-me { width: 48px; min-width: 48px; padding: 0; justify-content: center; }
-.bd-profile { width: min(500px, 100%); }
+.bd-profile { width: min(580px, 100%); }
 .bd-profile header { align-items: center; }
 .bd-proftabs { justify-self: start; background: var(--d-field); box-shadow: none; }
 .bd-proftabs button { display: inline-flex; align-items: center; gap: 6px; }
@@ -2359,7 +2359,7 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 @media (max-width: 480px) {
   .bd-profpanel { min-height: 0; }
   .bd-proftabs { width: 100%; box-sizing: border-box; }
-  .bd-proftabs button { flex: 1 1 auto; justify-content: center; min-width: 0; padding: 0 6px; }
+  .bd-proftabs button { flex: 1 1 auto; justify-content: center; min-width: 0; padding: 0 5px; font-size: 13.5px; }
   .bd-proftabs button svg { display: none; }
   .bd-profphoto { gap: 14px; }
   .bd-profphoto .bd-avatar { width: 64px !important; height: 64px !important; font-size: 24px !important; }

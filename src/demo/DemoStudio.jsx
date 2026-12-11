@@ -38,6 +38,7 @@ import CompanyLookup from './CompanyLookup';
 import MultiSuggest from './MultiSuggest';
 import { GOALS, INDUSTRIES, NOTES, PROBLEMS, ROLES } from './options';
 import BuildingAnimation from './BuildingAnimation';
+import { PlanPill } from './AccountPlan';
 import { CRM_PROVIDERS } from './crmProviders';
 import { CrmLogo, CrmLogoStack } from './CrmLogo';
 import CueStep, { BriefModal } from './CueStep';
@@ -160,28 +161,7 @@ function Library() {
   const [uploadOpen, setUploadOpen] = useState(false);
   // the team, if there is one: whose presentations to show, and who runs it
   const [team, setTeam] = useState(null);
-  // back from Stripe's page (?team=plan): open on the plan, and wait for the
-  // payment to be confirmed rather than trusting the address
-  const [fromStripe] = useState(() => { const q = new URLSearchParams(window.location.search); return q.get('team') === 'plan' ? { paid: q.get('paid') === '1' } : null; });
-  const [teamOpen, setTeamOpen] = useState(Boolean(fromStripe));
-  const [waiting, setWaiting] = useState(Boolean(fromStripe?.paid));
-  useEffect(() => {
-    if (!fromStripe) return undefined;
-    navigate('/demo', { replace: true });
-    if (!fromStripe.paid) return undefined;
-    let live = true;
-    let tries = 0;
-    const look = async () => {
-      const t = await postJson('/api/team', { action: 'get' }).catch(() => null);
-      if (!live) return;
-      const on = ['active', 'trialing'].includes(t?.team?.billing?.status);
-      if (t && on) setTeam(t);
-      tries += 1;
-      if (on || tries > 20) setWaiting(false); else setTimeout(look, 1500);
-    };
-    look();
-    return () => { live = false; };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [teamOpen, setTeamOpen] = useState(false);
   const [scope, setScope] = useState('mine');
   useEffect(() => {
     let alive = true;
@@ -260,6 +240,7 @@ function Library() {
         <div>
           <h1>Your demo presentations</h1>
           <p>One deck per prospect. Present it live with animated slides while you talk.</p>
+          <PlanPill />
         </div>
         <button type="button" className="bd-pill" onClick={() => setUploadOpen(true)}><FileUp size={17} /> Upload a presentation</button>
       </section>
@@ -361,7 +342,7 @@ function Library() {
       {kitOpen && <BrandKitModal kit={kit} onSaved={setKit} onClose={() => setKitOpen(false)} />}
       {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} onCalendar={() => setCalls((n) => n + 1)} />}
       {scheduleFor && <ScheduleModal deck={scheduleFor} onClose={() => setScheduleFor(null)} onScheduled={() => setCalls((n) => n + 1)} />}
-      {teamOpen && team && <TeamModal key={teamId || 'new'} data={team} start={fromStripe ? 'plan' : 'people'} waiting={waiting} onChange={onTeam} onClose={() => setTeamOpen(false)} />}
+      {teamOpen && team && <TeamModal key={teamId || 'new'} data={team} onChange={onTeam} onClose={() => setTeamOpen(false)} />}
       {uploadOpen && <UploadDeckModal onClose={() => setUploadOpen(false)} onDone={(row) => navigate(`/demo/edit/${row.id}`)} onRemake={() => navigate('/demo/new?step=material')} />}
       {inviteOpen && <InviteModal status={inviteStatus} onClose={() => setInviteOpen(false)} />}
       {resultsFor && <ResultsModal deckId={resultsFor.id} title={resultsFor.prospect?.company || resultsFor.title} onClose={() => setResultsFor(null)} />}
@@ -1651,5 +1632,20 @@ export default function DemoStudio() {
   const [born, setBorn] = useState(null);
   const { pathname } = useLocation();
   const isEditor = pathname.startsWith('/demo/new') || Boolean(id);
-  return isEditor ? <Editor key={id && id === born ? 'new' : id || 'new'} id={id} onCreated={setBorn} /> : <Library />;
+  // The Plan tab over either page: asked for by the countdown, by the server when
+  // a call needs a plan (api.js), or on the way back from Stripe (?plan=1).
+  const [plan, setPlan] = useState(() => { const q = new URLSearchParams(window.location.search); return q.get('plan') === '1' ? { paid: q.get('paid') === '1' } : null; });
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (plan) navigate(window.location.pathname, { replace: true });
+    const open = () => setPlan({});
+    window.addEventListener('bell:plan', open);
+    return () => window.removeEventListener('bell:plan', open);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <>
+      {isEditor ? <Editor key={id && id === born ? 'new' : id || 'new'} id={id} onCreated={setBorn} /> : <Library />}
+      {plan && <ProfileModal start="plan" paid={plan.paid} onClose={() => setPlan(null)} />}
+    </>
+  );
 }

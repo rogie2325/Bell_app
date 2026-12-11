@@ -5,6 +5,7 @@
 // Microsoft sends the guests their invitations, updates and cancellations.
 import { createClient } from '@supabase/supabase-js';
 import { bearer, guestInvite, makeRoomName, memberFromJwt, ownsRoom, siteUrl } from './bell-token-core.mjs';
+import { callsNeedPlan } from './access.mjs';
 import { nangoFor, nangoReady } from './nango.mjs';
 
 const calendars = nangoFor('calendar', ['google-calendar', 'outlook']);
@@ -143,6 +144,8 @@ export async function handleCalendar(body, headers, cfg) {
     }
 
     if (action === 'schedule') {
+      const stop = await callsNeedPlan(cfg, user, headers);
+      if (stop) return stop;
       const guests = cleanGuests(body.guests);
       const { start, end, minutes } = cleanTimes(body);
       const timeZone = zoneOk(body.timeZone) ? body.timeZone : 'UTC';

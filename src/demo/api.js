@@ -22,7 +22,11 @@ export async function postJson(path, body, { auth = true } = {}) {
     throw e;
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || (res.status >= 500 ? OFFLINE_MESSAGE : 'Something went wrong. Try again.'));
+  if (!res.ok) {
+    // live calls need a plan: the studio opens the Plan tab (DemoStudio)
+    if (data.code === 'plan_required') window.dispatchEvent(new Event('bell:plan'));
+    throw Object.assign(new Error(data.error || (res.status >= 500 ? OFFLINE_MESSAGE : 'Something went wrong. Try again.')), { code: data.code });
+  }
   return data;
 }
 

@@ -14,6 +14,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { AccessToken } from 'livekit-server-sdk';
+import { callsNeedPlan } from './access.mjs';
 
 const MAX_NAME = 60;
 const MAX_ROOM = 64;
@@ -127,6 +128,8 @@ export async function handleToken(body, headers, cfg) {
     if (!member) return [401, { error: 'Sign in required' }];
     if (!member.profile?.age_confirmed_at) return [403, { error: 'Bell is for people 18 and over' }];
     if (ownsRoom(cfg.inviteSecret, member.user.id, roomName)) {
+      const stop = await callsNeedPlan(cfg, member.user, headers);
+      if (stop) return stop;
       identity = member.user.id;
       name = requested || member.profile.display_name || 'Guest';
       role = 'member';
@@ -170,6 +173,8 @@ export async function handleInvite(body, headers, cfg) {
   const member = await memberFromJwt(cfg, bearer(headers));
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
   if (!ownsRoom(cfg.inviteSecret, member.user.id, roomName)) return [403, { error: 'Only the person who started this call can share its guest link.' }];
+  const stop = await callsNeedPlan(cfg, member.user, headers);
+  if (stop) return stop;
   const exp = Math.floor(Date.now() / 1000) + INVITE_TTL_S;
   return [200, { invite: guestInvite(cfg.inviteSecret, roomName, exp, { host: member.profile.display_name || '', title: body?.title, guest: body?.guest }), expiresAt: exp }];
 }
@@ -180,5 +185,7 @@ export async function handleRoom(body, headers, cfg) {
   const member = await memberFromJwt(cfg, bearer(headers));
   if (!member) return [401, { error: 'Sign in required' }];
   if (!member.profile?.age_confirmed_at) return [403, { error: 'Bell is for people 18 and over' }];
+  const stop = await callsNeedPlan(cfg, member.user, headers);
+  if (stop) return stop;
   return [200, { roomName: makeRoomName(cfg.inviteSecret, member.user.id, body?.title) }];
 }

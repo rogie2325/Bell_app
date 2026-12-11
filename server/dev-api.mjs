@@ -10,6 +10,7 @@ import { handleTeam } from './team.mjs';
 import { handleBilling, handleStripeWebhook } from './billing.mjs';
 import { handleNotes } from './notetakers.mjs';
 import { handleResearch } from './demo-research.mjs';
+import { withAiLimit } from './ai-limit.mjs';
 import { handleBrand } from './brand.mjs';
 
 const PORT = Number(process.env.BELL_API_PORT || 3001);
@@ -21,17 +22,17 @@ const routes = {
   '/api/invite': { handle: handleInvite, limit: 8 * 1024 },
   '/api/invites': { handle: handleInvites, limit: 16 * 1024 },
   '/api/room': { handle: handleRoom, limit: 8 * 1024 },
-  '/api/demo/generate': { handle: handleGenerate, limit: 30 * 1024 * 1024 }, // base64 uploads
-  '/api/demo/extract': { handle: handleExtract, limit: 30 * 1024 * 1024 },
-  '/api/demo/assist': { handle: handleAssist, limit: 256 * 1024 },
-  '/api/demo/plans': { handle: handlePlans, limit: 128 * 1024 },
-  '/api/notes': { handle: handleNotes, limit: 8 * 1024 },
+  '/api/demo/generate': { handle: withAiLimit(handleGenerate), limit: 30 * 1024 * 1024 }, // base64 uploads
+  '/api/demo/extract': { handle: withAiLimit(handleExtract), limit: 30 * 1024 * 1024 },
+  '/api/demo/assist': { handle: withAiLimit(handleAssist), limit: 256 * 1024 },
+  '/api/demo/plans': { handle: withAiLimit(handlePlans), limit: 128 * 1024 },
+  '/api/notes': { handle: withAiLimit(handleNotes, (b) => b?.action === 'use'), limit: 8 * 1024 },
   '/api/billing': { handle: handleBilling, limit: 8 * 1024 },
   '/api/team': { handle: handleTeam, limit: 16 * 1024 },
   '/api/calendar': { handle: handleCalendar, limit: 16 * 1024 },
-  '/api/demo/pages': { handle: handlePages, limit: 16 * 1024 },
+  '/api/demo/pages': { handle: withAiLimit(handlePages), limit: 16 * 1024 },
   '/api/crm': { handle: handleCrm, limit: 8 * 1024 },
-  '/api/demo/research': { handle: handleResearch, limit: 16 * 1024 },
+  '/api/demo/research': { handle: withAiLimit(handleResearch), limit: 16 * 1024 },
   '/api/demo/brand': { handle: handleBrand, limit: 8 * 1024 },
 };
 
@@ -64,18 +65,19 @@ http.createServer(async (req, res) => {
   }
   let status = 404;
   let body = { error: 'Not found' };
+  let extra = {};
   const route = req.method === 'POST' && routes[req.url];
   if (route) {
     try {
       const json = await readJson(req, route.limit);
       if (json?.tooLarge) [status, body] = [413, { error: 'That upload is too large' }];
-      else [status, body] = await route.handle(json, req.headers, cfg);
+      else [status, body, extra] = await route.handle(json, req.headers, cfg);
     } catch (error) {
       console.error(error);
       [status, body] = [500, { error: 'Something went wrong. Try again.' }];
     }
   }
   if (res.writableEnded || res.destroyed) return;
-  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...extra });
   res.end(JSON.stringify(body));
 }).listen(PORT, () => console.log(`Bell dev API on http://localhost:${PORT}`));

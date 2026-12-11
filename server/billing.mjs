@@ -1,8 +1,11 @@
-// Paying for a team with Stripe. Card details are only ever typed on Stripe's
+// Plans, paid with Stripe. A plan belongs to a workspace (a `teams` row); someone
+// on their own gets one made for them at checkout. Card details are only ever typed on Stripe's
 // own pages. The plan and seats change only when Stripe's signed message says
 // the subscription did, never because the browser came back from checkout.
 //
-//   POST /api/billing  { action }   owner only
+//   POST /api/billing  { action }
+//     status -> what this member has, for the Plan tab and the countdown
+//     the rest is for the workspace's owner, or someone not in one yet (checkout):
 //     checkout {plan, seats} -> { url }   portal -> { url }   change {plan, seats}
 //   POST /api/stripe-webhook              Stripe only (signature checked)
 //
@@ -10,20 +13,19 @@
 // per Stripe account to create the prices.
 import Stripe from 'stripe';
 import { createClient } from '@supabase/supabase-js';
+import { accessFor, billingReady, clock, teamsOn } from './access.mjs';
 import { bearer, memberFromJwt, siteUrl } from './bell-token-core.mjs';
-import { PLANS, isFree, seatsFor } from './plans.mjs';
+import { PLANS, seatsFor } from './plans.mjs';
 
-export const billingReady = () => Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET && process.env.SUPABASE_SERVICE_ROLE_KEY);
 const test = process.env.STRIPE_TEST_HOST ? { host: process.env.STRIPE_TEST_HOST, port: Number(process.env.STRIPE_TEST_PORT), protocol: 'http' } : {};
 let client;
 const stripe = () => (client ??= new Stripe(process.env.STRIPE_SECRET_KEY, { ...test, maxNetworkRetries: 2, appInfo: { name: 'Bell Live' } }));
 const service = (cfg) => createClient(cfg.supabaseUrl, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const stop = (message, status = 400) => Object.assign(new Error(message), { status, plain: true });
-// tests can stand on either side of the day plans start
-export const clock = () => (process.env.BELL_TEST_NOW ? Date.parse(process.env.BELL_TEST_NOW) : Date.now());
 const need = ({ data, error }) => { if (error) throw error; return data; };
 const LIVE = ['active', 'trialing', 'past_due']; // past_due: Stripe is retrying the card, so nobody is cut off mid-week
 const PAID = ['solo', 'team', 'business'];
+const allowed = (plan) => plan === 'solo' || teamsOn(); // more presenters need teams to be open
 
 async function priceIds(items) {
   const keys = items.map((i) => i.key);
@@ -83,17 +85,37 @@ export async function handleStripeWebhook(raw, signature, cfg) {
   return [200, { ok: true }];
 }
 
+// Someone on their own: a workspace of one to hold their plan.
+async function workspaceFor(db, { user, profile }) {
+  const company = user.user_metadata?.bell_profile?.company;
+  const name = String(company || profile?.display_name || 'My workspace').trim().slice(0, 80) || 'My workspace';
+  const team = need(await db.from('teams').insert({ name, owner_id: user.id, plan: 'unpaid', seats: PLANS.unpaid.seats }).select('id').single());
+  const joined = need(await db.rpc('team_join', { p_team: team.id, p_user: user.id, p_role: 'owner' }));
+  if (joined === 'ok') return { team_id: team.id, role: 'owner' };
+  // a second click got there first: use that one
+  need(await db.from('teams').delete().eq('id', team.id));
+  return need(await db.from('team_members').select('team_id, role').eq('user_id', user.id).maybeSingle());
+}
+
 export async function handleBilling(body, headers, cfg) {
   const member = await memberFromJwt(cfg, bearer(headers));
   if (!member?.profile?.age_confirmed_at) return [401, { error: 'Sign in required' }];
+  if (body?.action === 'status') {
+    const { calls, why, team, trialEnds: ends, trialUsed, cookie } = await accessFor(cfg, member.user, headers);
+    return [200, {
+      calls, why, trialUsed: trialUsed || null, trialEnds: new Date(ends).toISOString(), ready: billingReady(), plans: PAID.filter(allowed),
+      plan: team?.plan || 'unpaid', seats: team?.seats || 1, members: team?.members || 1, role: team?.role || 'owner', status: team?.billing_status || null, until: team?.paid_until || null,
+    }, cookie ? { 'Set-Cookie': cookie } : {}];
+  }
   if (!billingReady()) return [503, { error: "Payments aren't set up yet." }];
-  if (isFree(clock())) return [409, { error: 'Bell Live is free right now. Plans start on February 23, 2027.' }];
   const db = service(cfg);
   try {
-    const mine = need(await db.from('team_members').select('team_id, role').eq('user_id', member.user.id).maybeSingle());
-    if (mine?.role !== 'owner') throw stop('Only the team’s owner can change the plan', 403);
+    let mine = need(await db.from('team_members').select('team_id, role').eq('user_id', member.user.id).maybeSingle());
+    if (!mine && body?.action === 'checkout' && PAID.includes(body.plan) && allowed(body.plan)) mine = await workspaceFor(db, member);
+    if (!mine) throw stop('There is no plan to manage yet', 409);
+    if (mine.role !== 'owner') throw stop('Only the team’s owner can change the plan', 403);
     const team = need(await db.from('teams').select('id, name, plan, stripe_customer_id, stripe_subscription_id, billing_status').eq('id', mine.team_id).single());
-    const back = `${siteUrl(headers)}/demo?team=plan`;
+    const back = `${siteUrl(headers)}/demo?plan=1`;
 
     if (body?.action === 'portal') {
       if (!team.stripe_customer_id) throw stop('There is no plan to manage yet', 409);
@@ -101,7 +123,7 @@ export async function handleBilling(body, headers, cfg) {
     }
 
     const plan = body?.plan;
-    if (!PAID.includes(plan)) throw stop('Pick a plan');
+    if (!PAID.includes(plan) || !allowed(plan)) throw stop('Pick a plan');
     const seats = seatsFor(plan, body?.seats);
     const used = need(await db.from('team_members').select('user_id').eq('team_id', team.id)).length;
     if (used > seats) throw stop(`Your team has ${used} people and that plan covers ${seats}. Remove some people or pick a bigger plan.`, 409);
@@ -110,12 +132,15 @@ export async function handleBilling(body, headers, cfg) {
 
     if (body.action === 'checkout') {
       if (current) throw stop('You already have a plan. Change it instead.', 409);
+      // picking a plan early keeps the rest of the trial (Stripe needs two days' notice)
+      const { trialEnds: ends } = await accessFor(cfg, member.user, headers);
+      const rest = ends - clock() > 49 * 3600 * 1000 ? { trial_end: Math.floor(ends / 1000) } : {};
       const session = await stripe().checkout.sessions.create({
         mode: 'subscription', line_items: items, allow_promotion_codes: true, client_reference_id: team.id,
         ...(team.stripe_customer_id ? { customer: team.stripe_customer_id } : { customer_email: member.user.email }),
-        subscription_data: { metadata: { team_id: team.id } }, metadata: { team_id: team.id },
+        subscription_data: { metadata: { team_id: team.id }, ...rest }, metadata: { team_id: team.id },
         success_url: `${back}&paid=1`, cancel_url: back,
-      }, { idempotencyKey: `co-${team.id}-${team.stripe_customer_id || 'new'}-${plan}-${seats}-${Math.floor(Date.now() / 600000)}` });
+      }, { idempotencyKey: `co-${team.id}-${team.stripe_customer_id || 'new'}-${plan}-${seats}-${rest.trial_end || 0}-${Math.floor(Date.now() / 600000)}` });
       return [200, { url: session.url }];
     }
 

@@ -3,11 +3,12 @@
 // what guests see on the call's badge; company names the seller on the deck.
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Building2, CalendarCheck, Camera, Check, Globe, Link2, Loader2, LogOut, Plug, Trash2, UserRound, X } from 'lucide-react';
+import { Building2, CalendarCheck, Camera, Check, CreditCard, Globe, Link2, Loader2, LogOut, Plug, Trash2, UserRound, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { uploadAvatar } from './api';
 import useKeyboardSafe from './useKeyboardSafe';
 import ConnectionsPanel from './ConnectionsPanel';
+import AccountPlan from './AccountPlan';
 
 const initialsOf = (name, email) => {
   const src = (name || '').trim() || (email || '').split('@')[0] || '';
@@ -30,11 +31,12 @@ const TABS = [
   { id: 'work', label: 'Company', Icon: Building2 },
   { id: 'links', label: 'Links', Icon: Link2 },
   { id: 'apps', label: 'Connections', Icon: Plug },
+  { id: 'plan', label: 'Plan', Icon: CreditCard },
 ];
 
-export default function ProfileModal({ onClose, onCalendar }) {
+export default function ProfileModal({ onClose, onCalendar, start = 'you', paid = false }) {
   const { currentUser, updateAccount, logout } = useAuth();
-  const [tab, setTab] = useState('you');
+  const [tab, setTab] = useState(start);
   const [draft, setDraft] = useState(() => ({
     displayName: currentUser?.displayName || '',
     photoURL: currentUser?.photoURL || '',
@@ -152,6 +154,7 @@ export default function ProfileModal({ onClose, onCalendar }) {
             </>
           )}
           {tab === 'apps' && <ConnectionsPanel onCalendar={onCalendar} />}
+          {tab === 'plan' && <AccountPlan paid={paid} />}
         </div>
 
         {state.error && <p className="bd-error">{state.error}</p>}
@@ -159,9 +162,12 @@ export default function ProfileModal({ onClose, onCalendar }) {
           <button type="button" className="bd-pill" onClick={signOut} disabled={busy}>
             {state.status === 'leaving' ? <Loader2 className="bd-spin" size={15} /> : <LogOut size={15} />} Sign out
           </button>
-          <button type="button" className="bd-pill primary" onClick={save} disabled={busy}>
-            {state.status === 'saving' ? <Loader2 className="bd-spin" size={15} /> : <Check size={15} />} Save profile
-          </button>
+          {/* connections and plans take effect on their own */}
+          {!['apps', 'plan'].includes(tab) && (
+            <button type="button" className="bd-pill primary" onClick={save} disabled={busy}>
+              {state.status === 'saving' ? <Loader2 className="bd-spin" size={15} /> : <Check size={15} />} Save profile
+            </button>
+          )}
         </footer>
       </div>
     </div>,

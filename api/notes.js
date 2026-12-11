@@ -1,4 +1,6 @@
 import { route } from '../server/vercel-route.mjs';
 import { handleNotes } from '../server/notetakers.mjs';
+import { withAiLimit } from '../server/ai-limit.mjs';
 
-export default route(handleNotes);
+// only reading a meeting uses AI
+export default route(withAiLimit(handleNotes, (body) => body?.action === 'use'));

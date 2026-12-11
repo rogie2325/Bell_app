@@ -168,7 +168,7 @@ const Auth = () => {
                 <Bell3D kind="hero" w="100%" h="100%" hint={false} bleed={0.2} />
               </div>
               <h1>{isLogin ? 'Welcome Back' : 'Create Account'}</h1>
-              <p>{isLogin ? 'Sign in to continue' : 'Free until February 23, 2027. No card needed.'}</p>
+              <p>{isLogin ? 'Sign in to continue' : 'Free for 14 days. No card needed.'}</p>
             </>
           )}
         </div>

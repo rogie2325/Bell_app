@@ -11,7 +11,8 @@ export function route(handle) {
     try {
       let body = req.body;
       if (typeof body === 'string') body = JSON.parse(body || '{}');
-      const [status, out] = await handle(body || {}, req.headers, cfg);
+      const [status, out, extra] = await handle(body || {}, req.headers, cfg);
+      for (const [k, v] of Object.entries(extra || {})) res.setHeader(k, v);
       res.status(status).json(out);
     } catch (error) {
       console.error(error);
