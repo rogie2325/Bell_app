@@ -2332,14 +2332,31 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 .bd-profpanel { display: grid; gap: 12px; align-content: start; min-height: 236px; animation: bd-in 0.22s both; }
 .bd-profphoto { display: flex; align-items: center; gap: 16px; }
 .bd-profphoto .bd-avatar { box-shadow: 0 0 0 3px var(--d-surface), 0 0 0 5px rgba(124, 58, 237, 0.3), var(--d-shadow); }
-.bd-profphoto-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bd-profphoto-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
+.bd-profphoto-actions .bd-pill { white-space: nowrap; }
+.bd-profphoto-remove { width: 38px; height: 38px; color: var(--d-muted); }
+.bd-profphoto-remove:hover { color: #ef4444; }
 .bd-modal .bd-profphoto-actions .bd-pill, .bd-modal .bd-proffoot .bd-pill { justify-self: auto; }
 .bd-proffield { display: grid; gap: 6px; }
 .bd-proffield > span { display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; font-size: 12px; font-weight: 700; color: var(--d-muted); }
 .bd-proffoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 @media (max-width: 480px) {
   .bd-profpanel { min-height: 0; }
-  .bd-profphoto .bd-avatar { width: 64px !important; height: 64px !important; }
+  .bd-profphoto { gap: 14px; }
+  .bd-profphoto .bd-avatar { width: 64px !important; height: 64px !important; font-size: 24px !important; }
+  /* 16px stops iOS from zooming in when a field is tapped */
+  .bd-profile .bd-input { font-size: 16px; }
+}
+
+/* sheets that follow the phone keyboard (useKeyboardSafe sets the variables) */
+.bd-modal-scrim.bd-kbsafe { inset: auto 0 auto 0; top: var(--vv-top, 0px); height: var(--vv-h, 100%); }
+.bd-kbsafe > .bd-modal { max-height: calc(var(--vv-h, 100vh) - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.bd-kbsafe > .bd-modal::-webkit-scrollbar { display: none; }
+@media (max-width: 480px) {
+  .bd-modal-scrim.bd-kbsafe { padding: 12px; }
+  .bd-kbsafe > .bd-modal { max-height: calc(var(--vv-h, 100dvh) - 24px); }
+  /* keyboard up: pin the sheet to the top of what is visible */
+  :root[data-kb] .bd-modal-scrim.bd-kbsafe { place-items: start center; }
 }
 
 /* ---------- invitations ---------- */

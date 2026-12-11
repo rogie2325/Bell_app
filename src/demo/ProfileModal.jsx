@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { Building2, CalendarCheck, Camera, Check, Globe, Link2, Loader2, LogOut, Trash2, UserRound, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { uploadAvatar } from './api';
+import useKeyboardSafe from './useKeyboardSafe';
 
 const initialsOf = (name, email) => {
   const src = (name || '').trim() || (email || '').split('@')[0] || '';
@@ -43,6 +44,8 @@ export default function ProfileModal({ onClose }) {
   }));
   const [state, setState] = useState({ status: 'idle', error: '' });
   const fileRef = useRef(null);
+  const sheetRef = useRef(null);
+  useKeyboardSafe(sheetRef);
   const busy = state.status !== 'idle';
 
   useEffect(() => {
@@ -80,8 +83,8 @@ export default function ProfileModal({ onClose }) {
   };
 
   return createPortal(
-    <div className="bd-modal-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="bd-modal bd-profile" role="dialog" aria-modal="true" aria-label="Your profile">
+    <div className="bd-modal-scrim bd-kbsafe" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={sheetRef} className="bd-modal bd-profile" role="dialog" aria-modal="true" aria-label="Your profile">
         <header>
           <Avatar user={currentUser} photo={draft.photoURL} name={draft.displayName} size={40} />
           <div>
@@ -109,8 +112,8 @@ export default function ProfileModal({ onClose }) {
                     {state.status === 'photo' ? <Loader2 className="bd-spin" size={14} /> : <Camera size={14} />} {draft.photoURL ? 'Change photo' : 'Add a photo'}
                   </button>
                   {draft.photoURL && (
-                    <button type="button" className="bd-pill small" onClick={() => setDraft((d) => ({ ...d, photoURL: '' }))} disabled={busy}>
-                      <Trash2 size={14} /> Remove
+                    <button type="button" className="bd-icon bd-profphoto-remove" onClick={() => setDraft((d) => ({ ...d, photoURL: '' }))} disabled={busy} aria-label="Remove photo" title="Remove photo">
+                      <Trash2 size={15} />
                     </button>
                   )}
                   <input ref={fileRef} type="file" accept="image/*" hidden onChange={pick} />
