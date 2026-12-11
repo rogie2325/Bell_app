@@ -8,6 +8,8 @@ import { preloadDemo } from './preloadDemo';
 // Everything under /demo is the app, loaded as its own chunk. Any other path
 // still lands in the app.
 const DemoApp = lazy(preloadDemo);
+// Bell's sales demo as a Zoom App and a Google Meet add-on (see src/apps).
+const MeetingApps = lazy(() => import('./apps/MeetingApps'));
 
 // reloads onto a new deploy at a safe moment (see demo/version.js)
 const VersionWatch = () => {
@@ -58,6 +60,7 @@ const App = () => (
                 <Routes>
                     <Route path="/" element={<Landing />} />
                     <Route path="/demo/*" element={<DemoApp />} />
+                    <Route path="/apps/*" element={<MeetingApps />} />
                     <Route path="*" element={<Navigate to="/demo" replace />} />
                 </Routes>
             </Suspense>

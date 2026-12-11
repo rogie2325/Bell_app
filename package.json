@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "@googleworkspace/meet-addons": "^1.2.0",
     "@gsap/react": "^2.1.2",
     "@livekit/components-react": "^2.9.15",
     "@livekit/components-styles": "^1.1.6",
@@ -22,6 +23,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "@supabase/supabase-js": "^2.119.0",
     "@tailwindcss/forms": "^0.5.10",
+    "@zoom/appssdk": "^0.16.44",
     "gsap": "^3.15.1",
     "jszip": "^3.10.2",
     "livekit-client": "^2.15.8",
