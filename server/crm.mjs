@@ -118,10 +118,10 @@ export async function handleCrm(body, headers, cfg) {
   }
 
   try {
-    if (body?.action === 'status') return [200, { configured: true, connections: await crm.connections(userId) }];
+    if (body?.action === 'status') return [200, { configured: true, connections: await crm.connections(userId), ...(body.detail ? { available: await crm.available() } : {}) }];
 
     if (body?.action === 'session') {
-      const allowed = await crm.keys();
+      const allowed = await crm.keys(typeof body.provider === 'string' ? body.provider : '');
       if (!allowed.length) return [409, { error: "CRM import isn't set up yet. Type your prospect's details for now." }];
       return [200, { token: await crm.session(member.user, allowed) }];
     }
@@ -144,7 +144,8 @@ export async function handleCrm(body, headers, cfg) {
       return [200, { results: perConn.flat() }];
     }
 
-    const conn = conns.find((c) => c.connectionId === body?.connectionId) || conns[0];
+    // disconnecting needs the exact one; it never falls back to another CRM
+    const conn = conns.find((c) => c.connectionId === body?.connectionId) || (body?.action === 'disconnect' ? null : conns[0]);
     if (!conn) return [409, { error: 'Connect a CRM first', code: 'not_connected' }];
     const adapter = ADAPTERS[conn.provider];
 

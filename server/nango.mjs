@@ -36,11 +36,15 @@ export function nangoFor(what, supported) {
       .map((c) => ({ provider: c.provider, providerConfigKey: c.provider_config_key, connectionId: c.connection_id }));
   }
   // Only offer services that are set up in this Nango environment.
-  async function keys() {
+  async function offered() {
     const data = await call('/integrations');
-    const list = data.data || data.integrations || data.configs || [];
-    return list.filter((i) => supported.includes(i.provider)).map((i) => i.unique_key || i.uniqueKey || i.id).filter(Boolean);
+    return (data.data || data.integrations || data.configs || []).filter((i) => supported.includes(i.provider));
   }
+  // `only` narrows it to one service, so its sign-in opens directly.
+  async function keys(only) {
+    return (await offered()).filter((i) => !only || i.provider === only).map((i) => i.unique_key || i.uniqueKey || i.id).filter(Boolean);
+  }
+  const available = async () => [...new Set((await offered()).map((i) => i.provider))];
   async function session(user, allowed) {
     const data = await call('/connect/sessions', {
       method: 'POST',
@@ -49,5 +53,5 @@ export function nangoFor(what, supported) {
     return data.data?.token;
   }
   const disconnect = (c) => call(`/connections/${encodeURIComponent(c.connectionId)}?provider_config_key=${encodeURIComponent(c.providerConfigKey)}`, { method: 'DELETE' });
-  return { call, proxy, connections, keys, session, disconnect };
+  return { call, proxy, connections, keys, available, session, disconnect };
 }

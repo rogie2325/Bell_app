@@ -2348,8 +2348,19 @@ input.bd-input, input.dr-input { border-radius: 999px; }
 .bd-proffield { display: grid; gap: 6px; }
 .bd-proffield > span { display: inline-flex; align-items: center; gap: 6px; padding-left: 6px; font-size: 12px; font-weight: 700; color: var(--d-muted); }
 .bd-proffoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bd-conns { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bd-conn { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 10px 6px 12px; border-radius: 999px; background: var(--d-field); }
+.bd-conn-icon { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 999px; background: var(--d-violet-soft); color: var(--d-violet); }
+.bd-conn-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.bd-conn-text strong { font-size: 14px; }
+.bd-conn-text span { font-size: 12px; color: var(--d-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-conn-text .is-on { color: var(--d-green-strong); font-weight: 600; }
+.bd-modal .bd-conn .bd-pill { flex: none; justify-self: auto; background: var(--d-surface); }
 @media (max-width: 480px) {
   .bd-profpanel { min-height: 0; }
+  .bd-proftabs { width: 100%; box-sizing: border-box; }
+  .bd-proftabs button { flex: 1 1 auto; justify-content: center; min-width: 0; padding: 0 6px; }
+  .bd-proftabs button svg { display: none; }
   .bd-profphoto { gap: 14px; }
   .bd-profphoto .bd-avatar { width: 64px !important; height: 64px !important; font-size: 24px !important; }
   /* 16px stops iOS from zooming in when a field is tapped */

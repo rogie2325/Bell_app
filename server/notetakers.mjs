@@ -101,7 +101,7 @@ export async function handleNotes(body, headers, cfg) {
       return [200, { token: await notes.session(member.user, allowed) }];
     }
     const conns = await notes.connections(member.user.id);
-    if (action === 'status') return [200, { configured: (await notes.keys()).length > 0, connections: conns.map((c) => ({ id: c.connectionId, provider: c.provider, name: NAMES[c.provider] })) }];
+    if (action === 'status') { const available = await notes.available(); return [200, { configured: available.length > 0, available, connections: conns.map((c) => ({ id: c.connectionId, provider: c.provider, name: NAMES[c.provider] })) }]; }
     const conn = conns.find((c) => c.connectionId === body?.connectionId) || (body?.connectionId ? null : conns[0]);
     if (!conn) return [409, { error: 'Connect your note taker first', code: 'not_connected' }];
     const adapter = ADAPTERS[conn.provider];

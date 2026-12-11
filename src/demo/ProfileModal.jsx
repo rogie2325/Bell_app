@@ -3,10 +3,11 @@
 // what guests see on the call's badge; company names the seller on the deck.
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Building2, CalendarCheck, Camera, Check, Globe, Link2, Loader2, LogOut, Trash2, UserRound, X } from 'lucide-react';
+import { Building2, CalendarCheck, Camera, Check, Globe, Link2, Loader2, LogOut, Plug, Trash2, UserRound, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { uploadAvatar } from './api';
 import useKeyboardSafe from './useKeyboardSafe';
+import ConnectionsPanel from './ConnectionsPanel';
 
 const initialsOf = (name, email) => {
   const src = (name || '').trim() || (email || '').split('@')[0] || '';
@@ -28,9 +29,10 @@ const TABS = [
   { id: 'you', label: 'You', Icon: UserRound },
   { id: 'work', label: 'Company', Icon: Building2 },
   { id: 'links', label: 'Links', Icon: Link2 },
+  { id: 'apps', label: 'Connections', Icon: Plug },
 ];
 
-export default function ProfileModal({ onClose }) {
+export default function ProfileModal({ onClose, onCalendar }) {
   const { currentUser, updateAccount, logout } = useAuth();
   const [tab, setTab] = useState('you');
   const [draft, setDraft] = useState(() => ({
@@ -84,11 +86,11 @@ export default function ProfileModal({ onClose }) {
 
   return createPortal(
     <div className="bd-modal-scrim bd-kbsafe" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={sheetRef} className="bd-modal bd-profile" role="dialog" aria-modal="true" aria-label="Your profile">
+      <div ref={sheetRef} className="bd-modal bd-profile" role="dialog" aria-modal="true" aria-label="Profile and settings">
         <header>
           <Avatar user={currentUser} photo={draft.photoURL} name={draft.displayName} size={40} />
           <div>
-            <strong>Your profile</strong>
+            <strong>Profile and settings</strong>
             <span className="bd-muted small">{currentUser?.email}</span>
           </div>
           <button type="button" className="bd-icon" onClick={onClose} aria-label="Close"><X size={16} /></button>
@@ -149,6 +151,7 @@ export default function ProfileModal({ onClose }) {
               <p className="bd-muted small">Saved with your account. They are not shown to guests yet.</p>
             </>
           )}
+          {tab === 'apps' && <ConnectionsPanel onCalendar={onCalendar} />}
         </div>
 
         {state.error && <p className="bd-error">{state.error}</p>}

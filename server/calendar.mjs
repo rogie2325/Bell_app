@@ -127,7 +127,7 @@ export async function handleCalendar(body, headers, cfg) {
       return [200, { token: await calendars.session(user, allowed) }];
     }
     const conn = (await calendars.connections(user.id))[0];
-    if (action === 'status') return [200, { configured: true, connected: Boolean(conn), name: conn ? NAMES[conn.provider] : '' }];
+    if (action === 'status') return [200, { configured: true, connected: Boolean(conn), name: conn ? NAMES[conn.provider] : '', ...(body.detail ? { available: await calendars.available() } : {}) }];
     if (!conn) return [409, { error: 'Connect your calendar first', code: 'not_connected' }];
     const calendar = ADAPTERS[conn.provider];
 

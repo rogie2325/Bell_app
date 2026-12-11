@@ -23,13 +23,14 @@ export const MODES = [
     guidance: 'This buyer values innovation. Frame what becomes possible, how fast it moves and how it fits the tools they already use. Prefer flow and orbit cues, keep titles short and confident, and back bold lines with real proof from the material.',
   },
   {
-    // Bell Live's own presentation. Not offered when choosing a style: a deck has it or it does not.
+    // Bell Live's own presentation. Offered only on a deck built for it (see pickable).
     id: 'bell', own: true, label: 'Bell Live', blurb: 'The 3D bell everyone can ring', style: 'Bell Live',
     guidance: 'This is Bell Live presenting itself to someone who will use it. Explain plainly what it is, why it exists and how it works, with flow cues for steps. Never promise dates or prices.',
   },
 ];
-// The styles to choose from for a deck that is in `current` now.
-export const pickable = (current) => (current === 'bell' ? MODES : MODES.filter((m) => !m.own));
+// The styles to choose from for a deck. Bell Live's own style stays on offer while
+// any cue carries a Bell scene, so trying another style never loses the way back.
+export const pickable = (current, cues = []) => (current === 'bell' || cues.some((c) => c?.extra?.scene) ? MODES : MODES.filter((m) => !m.own));
 
 export const MODE_IDS = MODES.map((m) => m.id);
 export const cleanMode = (v) => (MODE_IDS.includes(v) ? v : '');

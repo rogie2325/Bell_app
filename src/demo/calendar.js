@@ -1,5 +1,6 @@
 // The presenter's Google or Outlook calendar (server/calendar.mjs), from the browser.
 import { postJson } from './api';
+import { openConnect } from './connect';
 
 const ask = (action, body = {}) => postJson('/api/calendar', { action, ...body });
 let status = null;
@@ -20,19 +21,9 @@ export async function disconnectCalendar() { await ask('disconnect'); return cal
 // Opens Google's or Microsoft's own sign-in in Nango's window. Resolves true once connected,
 // false if the window was closed first.
 export async function connectCalendar() {
-  const { token } = await ask('session');
-  const { default: Nango } = await import('@nangohq/frontend');
-  return new Promise((resolve, reject) => {
-    let connected = false;
-    const ui = new Nango().openConnectUI({
-      sessionToken: token,
-      onEvent: (event) => {
-        if (event.type === 'connect') { connected = true; calendarStatus(true).catch(() => {}); ui?.close?.(); resolve(true); }
-        if (event.type === 'error') reject(new Error(event.payload?.errorMessage || 'Your calendar could not be connected. Try again.'));
-        if (event.type === 'close') resolve(connected);
-      },
-    });
-  });
+  const connected = await openConnect('/api/calendar');
+  if (connected) await calendarStatus(true).catch(() => {});
+  return connected;
 }
 
 export const splitEmails = (v) => [...new Set(String(v || '').split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean))];

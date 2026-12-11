@@ -251,7 +251,7 @@ function Library() {
           <button type="button" className="bd-pill bd-brandkit-pill" onClick={() => setKitOpen(true)} aria-label={kit.logo || kit.website ? 'Your brand' : 'Add your brand'} title={kit.logo || kit.website ? 'Your brand' : 'Add your brand'}><BrandMark kit={kit} /> <span className="bd-lbl">{kit.logo || kit.website ? 'Your brand' : 'Add your brand'}</span></button>
           {(team?.team || team?.canCreate) && <button type="button" className="bd-pill" onClick={() => setTeamOpen(true)} aria-label="Your team" title="Your team"><UsersRound size={17} /> <span className="bd-lbl">Team</span></button>}
           {inviteStatus && <button type="button" className={`bd-pill ${team?.team || team?.canCreate ? 'bd-wide-only' : ''}`} onClick={() => setInviteOpen(true)} aria-label="Invite people" title="Invite people"><MailPlus size={17} /> <span className="bd-lbl">Invite</span></button>}
-          <button type="button" className="bd-pill bd-me" onClick={() => setProfileOpen(true)} aria-label="Your profile" title="Your profile"><Avatar user={currentUser} size={30} /></button>
+          <button type="button" className="bd-pill bd-me" onClick={() => setProfileOpen(true)} aria-label="Profile and settings" title="Profile and settings"><Avatar user={currentUser} size={30} /></button>
           <button type="button" ref={newRef} className="bd-pill primary bd-magnetic" onClick={() => navigate('/demo/new')} aria-label="New presentation"><Plus size={17} /> <span className="bd-long">New presentation</span><span className="bd-short">New</span></button>
         </div>
       </header>
@@ -359,7 +359,7 @@ function Library() {
       )}
 
       {kitOpen && <BrandKitModal kit={kit} onSaved={setKit} onClose={() => setKitOpen(false)} />}
-      {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} />}
+      {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} onCalendar={() => setCalls((n) => n + 1)} />}
       {scheduleFor && <ScheduleModal deck={scheduleFor} onClose={() => setScheduleFor(null)} onScheduled={() => setCalls((n) => n + 1)} />}
       {teamOpen && team && <TeamModal key={teamId || 'new'} data={team} start={fromStripe ? 'plan' : 'people'} waiting={waiting} onChange={onTeam} onClose={() => setTeamOpen(false)} />}
       {uploadOpen && <UploadDeckModal onClose={() => setUploadOpen(false)} onDone={(row) => navigate(`/demo/edit/${row.id}`)} onRemake={() => navigate('/demo/new?step=material')} />}
@@ -697,7 +697,7 @@ function Preview({ cues, selected, setSelected, template, busy, theme, mode, set
       <div className="bd-preview-bar">
         <div className="bd-modes" role="radiogroup" aria-label="What they value">
           <span className="bd-modes-label" title={why || 'What this buyer cares about most. It sets the deck style and story.'}>They value{why ? <Sparkles size={11} aria-label={why} /> : null}</span>
-          {pickable(mode).map((m) => {
+          {pickable(mode, cues).map((m) => {
             const Icon = MODE_ICONS[m.id];
             return (
               <button type="button" key={m.id} role="radio" aria-checked={mode === m.id} className={mode === m.id ? 'on' : ''} onClick={() => setMode(m.id)} aria-label={m.label} title={`${m.blurb}. ${m.style} style.${suggestedId === m.id ? ' Suggested for this prospect.' : ''}`}>
@@ -1510,7 +1510,7 @@ function Editor({ id: routeId, onCreated }) {
             <div className="bd-valuefield">
               <span className="bd-valuefield-label" id="bd-valuefield-label">What do they value most?</span>
               <div className="bd-valuefield-opts" role="radiogroup" aria-labelledby="bd-valuefield-label">
-                {pickable(mode).map((m) => {
+                {pickable(mode, cues).map((m) => {
                   const Icon = MODE_ICONS[m.id];
                   return (
                     <button type="button" key={m.id} role="radio" aria-checked={mode === m.id} className={mode === m.id ? 'on' : ''} onClick={() => setValue(m.id)} title={`${m.blurb}. ${m.style} style.`}>
