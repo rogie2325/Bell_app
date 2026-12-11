@@ -1,0 +1,22 @@
+{
+  "type": "General app, user-managed, Meetings surface with Zoom App SDK",
+  "homeUrl": "https://bell-live.app/apps/zoom",
+  "domainAllowList": ["bell-live.app", "fonts.googleapis.com", "fonts.gstatic.com"],
+  "oauthRedirectUrl": "https://bell-live.app/api/zoom-install",
+  "oauthAllowList": ["https://bell-live.app/api/zoom-install"],
+  "envOnVercel": ["ZOOM_CLIENT_ID", "ZOOM_CLIENT_SECRET"],
+  "zoomAppSdkCapabilities": [
+    "getRunningContext", "getMeetingContext", "getUserContext", "onRunningContextChange",
+    "runRenderingContext", "closeRenderingContext", "drawWebView", "clearWebView", "drawParticipant", "clearParticipant",
+    "connect", "onConnect", "postMessage", "onMessage",
+    "sendAppInvitationToAllParticipants", "showNotification"
+  ],
+  "zoomAppFeatures": ["Camera Mode", "In-client app"],
+  "rtms": "off for launch, Bella listening needs Developer Pack credits and its own review",
+  "links": {
+    "privacy": "https://bell-live.app/privacy.html",
+    "terms": "https://bell-live.app/terms.html",
+    "support": "https://bell-live.app/support.html",
+    "documentation": "https://bell-live.app/support.html"
+  }
+}

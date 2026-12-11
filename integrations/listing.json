@@ -1,0 +1,24 @@
+{
+  "name": "Bell",
+  "shortDescription": "Present your Bell sales demo right inside the call.",
+  "longDescription": [
+    "Bell turns your sales demo into an animated deck you present live, right inside Zoom or Google Meet.",
+    "1. Sign in with your Bell account and pick a deck.",
+    "2. Show it to the call. On Zoom it becomes your video, so prospects need nothing installed.",
+    "3. Keep your notes and cues in a side panel only you can see.",
+    "4. Ask Bella, your AI assistant, how to answer an objection or what to ask next.",
+    "Free to install with your Bell account. Bella comes with a Bell plan or trial."
+  ],
+  "category": "Sales",
+  "icons": {
+    "32": "https://bell-live.app/brand/apps/bell-icon-32.png",
+    "48": "https://bell-live.app/brand/apps/bell-icon-48.png",
+    "96": "https://bell-live.app/brand/apps/bell-icon-96.png",
+    "128": "https://bell-live.app/brand/apps/bell-icon-128.png",
+    "160": "https://bell-live.app/brand/apps/bell-icon-160.png",
+    "512": "https://bell-live.app/brand/apps/bell-icon-512.png"
+  },
+  "banner": "https://bell-live.app/brand/apps/bell-banner-440x280.png",
+  "screenshots": "taken from bell-live.app/apps once it is live",
+  "supportEmail": "elijah@bell-live.app"
+}

@@ -1,0 +1,17 @@
+{
+  "addOns": {
+    "common": {
+      "name": "Bell",
+      "logoUrl": "https://bell-live.app/brand/apps/bell-icon-128.png"
+    },
+    "meet": {
+      "web": {
+        "sidePanelUrl": "https://bell-live.app/apps/meet",
+        "supportsScreenSharing": true,
+        "addOnOrigins": ["https://bell-live.app"],
+        "logoUrl": "https://bell-live.app/brand/apps/bell-icon-128.png",
+        "darkModeLogoUrl": "https://bell-live.app/brand/apps/bell-icon-128.png"
+      }
+    }
+  }
+}
