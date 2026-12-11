@@ -108,3 +108,21 @@ button.lx-vis { cursor: pointer; }
 .lx-friend .lx-btn { height: 36px; padding: 0 14px; font-size: 13px; }
 .lx-friend .lx-btn.on { background: rgba(124, 58, 237, 0.35); }
 .lx-card .lx-vis { height: 22px; font-size: 11px; }
+
+/* feature badges behind the home screen, and glass pills */
+.lx-home { isolation: isolate; }
+.lx-badges { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+.lx-bdg { position: absolute; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; color: #fff; font: 700 13px Inter, system-ui, sans-serif; white-space: nowrap;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35); opacity: 0.9; }
+@keyframes lx-drift { 50% { translate: 0 -10px; } }
+.lx-bdg.d0 { animation: lx-drift 6s ease-in-out infinite; }
+.lx-bdg.d1 { animation: lx-drift 7.5s ease-in-out infinite reverse; }
+.lx-bdg.d2 { animation: lx-drift 9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .lx-bdg { animation: none !important; } }
+.lx-glass, .lx-switch, .lx-go-row { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.lx-switch { padding: 5px; }
+.lx-switch a { color: #c9cce0; }
+.lx-switch span { background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+.lx-h { align-self: start; justify-self: start; padding: 6px 12px; border-radius: 999px; background: rgba(20, 22, 37, 0.55); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }

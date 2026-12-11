@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Bell, Globe, Hand, LogOut, Radio, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import { loadChime, playChime } from '../slides/bell/ring';
 import LiveBell from './LiveBell';
+import FeatureBadges from './FeatureBadges';
 import Studio, { VisibilityPill } from './Studio';
 import { REACTION, REACTIONS } from './reactions';
 import './live.css';
@@ -37,6 +38,7 @@ export default function LiveDemo() {
       <main className="lx">
         <div className="lx-horizon" aria-hidden="true" />
         <div className="lx-home">
+          <FeatureBadges />
           <DemoBanner />
           <header className="lx-top">
             <div className="lx-brand"><LiveBell size={52} /> Bell</div>

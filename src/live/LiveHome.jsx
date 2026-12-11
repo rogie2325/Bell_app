@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Globe, Radio, Users } from 'lucide-react';
 import { postJson } from '../demo/api';
 import LiveBell from './LiveBell';
+import FeatureBadges from './FeatureBadges';
 import Studio, { VisibilityPill } from './Studio';
 import './live.css';
 
@@ -46,6 +47,7 @@ export default function LiveHome() {
     <main className="lx">
       <div className="lx-horizon" aria-hidden="true" />
       <div className="lx-home">
+        <FeatureBadges />
         <header className="lx-top">
           <div className="lx-brand"><LiveBell size={52} /> Bell</div>
           <nav className="lx-switch" aria-label="Community or Live">
