@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Copy, UsersRound,
-  CalendarPlus,
+  CalendarPlus, CircleDot,
   Bell,
   ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, CircleHelp, CloudCheck, CloudOff, CloudUpload, Contact, FileText, FileUp, Layers,
   LayoutTemplate, Loader2, Package, Play, Plus, Presentation, Rocket, Search, Sparkles, Trash2,
@@ -40,6 +40,8 @@ import { GOALS, INDUSTRIES, NOTES, PROBLEMS, ROLES } from './options';
 import BuildingAnimation from './BuildingAnimation';
 import { usePagePreload } from '../slides/usePagePreload';
 import JoinTeam from './JoinTeam';
+import RecordingsModal from './RecordingsModal';
+import { useRecorder } from './recorder';
 import { PlanPill } from './AccountPlan';
 import { openConnect } from './connect';
 import { CRM_PROVIDERS } from './crmProviders';
@@ -162,6 +164,9 @@ function Library() {
   const [scheduleFor, setScheduleFor] = useState(null);
   const [calls, setCalls] = useState(0); // goes up when a call is scheduled, so the list reloads
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [recordingsOpen, setRecordingsOpen] = useState(false);
+  const recorder = useRecorder();
+  const saving = recorder.status === 'saving'; // a call just left, still saving its last part
   // the team, if there is one: whose presentations to show, and who runs it
   const [team, setTeam] = useState(null);
   const [teamOpen, setTeamOpen] = useState(false);
@@ -245,7 +250,10 @@ function Library() {
           <p>One deck per prospect. Present it live with animated slides while you talk.</p>
           <PlanPill />
         </div>
-        <button type="button" className="bd-pill" onClick={() => setUploadOpen(true)}><FileUp size={17} /> Upload a presentation</button>
+        <div className="rl-hero">
+          <button type="button" className="bd-pill" onClick={() => setRecordingsOpen(true)}>{saving ? <><Loader2 className="bd-spin" size={17} /> Saving your recording</> : <><CircleDot size={17} /> Recordings</>}</button>
+          <button type="button" className="bd-pill" onClick={() => setUploadOpen(true)}><FileUp size={17} /> Upload a presentation</button>
+        </div>
       </section>
 
       <JoinTeam onJoined={(t) => { onTeam(t); setScope('team'); }} />
@@ -354,6 +362,7 @@ function Library() {
       {profileOpen && <ProfileModal onClose={() => setProfileOpen(false)} onCalendar={() => setCalls((n) => n + 1)} />}
       {scheduleFor && <ScheduleModal deck={scheduleFor} onClose={() => setScheduleFor(null)} onScheduled={() => setCalls((n) => n + 1)} />}
       {teamOpen && team && <TeamModal key={teamId || 'new'} data={team} onChange={onTeam} onClose={() => setTeamOpen(false)} />}
+      {recordingsOpen && <RecordingsModal key={recorder.status} onClose={() => setRecordingsOpen(false)} />}
       {uploadOpen && <UploadDeckModal onClose={() => setUploadOpen(false)} onDone={(row) => navigate(`/demo/edit/${row.id}`)} onRemake={() => navigate('/demo/new?step=material')} />}
       {inviteOpen && <InviteModal status={inviteStatus} onClose={() => setInviteOpen(false)} />}
       {resultsFor && <ResultsModal deckId={resultsFor.id} title={resultsFor.prospect?.company || resultsFor.title} onClose={() => setResultsFor(null)} />}

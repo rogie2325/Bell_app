@@ -33,6 +33,8 @@ import LiveLayer from './LiveLayer';
 import LaunchSweep from './LaunchSweep';
 import LaunchButton from './LaunchButton';
 import WaitingRoom from './WaitingRoom';
+import RecordButton, { RecordingNotice, RecordingSign } from './RecordButton';
+import { stopRecording, useRecorder } from './recorder';
 import ShareLink from './ShareLink';
 import BellLogo from './BellLogo';
 import ThemeToggle from './ThemeToggle';
@@ -198,7 +200,7 @@ function CrewAvatar({ participant, speaking, size }) {
   );
 }
 
-function Tile({ trackRef, rect, compact, presenting, hidden, spotlight }) {
+function Tile({ trackRef, rect, compact, presenting, hidden, spotlight, named }) {
   const pip = Boolean(rect.pip);
   const p = trackRef.participant;
   const speaking = useIsSpeaking(p);
@@ -254,7 +256,7 @@ function Tile({ trackRef, rect, compact, presenting, hidden, spotlight }) {
         {!hasVideo && photoOf(p) && <img src={photoOf(p)} alt="" />}
         {/* small floating tiles show muted inside the name pill, first, so a long name cannot push it out */}
         {muted && pip && <MicOff size={10} className="dr-name-mic off" aria-label="Muted" />}
-        <span className="dr-name-text">{p.isLocal ? 'You' : p.name || 'Guest'}</span>
+        <span className="dr-name-text">{p.isLocal && !named ? 'You' : p.name || 'Guest'}</span>
         {!muted && <Mic size={11} className="dr-name-mic" />}
       </span>
       {muted && <span className="dr-muted"><MicOff size={12} /></span>}
@@ -744,6 +746,7 @@ function Room({ roomName, hostRow, onLeave }) {
   const roomTips = useFirstRun('room', isHost || null);
 
   // automatic spotlight: on, off, or not chosen yet (then the presenter decides)
+  const [guestRecording, setGuestRecording] = useState(false);
   const [ownFollow, setOwnFollow] = useState(readFollow);
   const [hostFollow, setHostFollow] = useState(() => (isHost ? readFollow() ?? true : true));
   const followRef = useRef(hostFollow);
@@ -772,12 +775,20 @@ function Room({ roomName, hostRow, onLeave }) {
       }
       if (data.type === 'CUE' && Number.isInteger(data.index)) {
         setRemotePresenterId(msg.from.identity);
+        setGuestRecording(data.rec === true);
         setState({ index: data.index, mode: data.mode === 'present' ? 'present' : 'talk' });
         setHostFollow(data.follow !== false);
       }
     } catch { /* ignore malformed */ }
   }, [isHost]);
   const { send } = useDataChannel(TOPIC, onData);
+  // ----- recording: everyone is told for as long as it runs -----
+  const recorder = useRecorder();
+  const recording = isHost ? recorder.status === 'on' : guestRecording;
+  const recordingRef = useRef(recording);
+  recordingRef.current = recording;
+  const recordedRef = useRef(null);
+  useEffect(() => () => { if (isHost) stopRecording(); }, [isHost]);
   const publish = useCallback((obj, to) => {
     toParts(obj).reduce((sent, part) => sent.then(() => send(encode(part), { reliable: true, topic: TOPIC, ...(to ? { destinationIdentities: to } : {}) })), Promise.resolve()).catch(() => {});
   }, [send]);
@@ -814,13 +825,13 @@ function Room({ roomName, hostRow, onLeave }) {
   }, [isHost, connection, publicDeck, publish]);
   useEffect(() => {
     if (!isHost || connection !== ConnectionState.Connected) return;
-    publish({ type: 'CUE', index: state.index, mode: state.mode, follow: hostFollow });
-  }, [isHost, connection, state, publish, hostFollow]);
+    publish({ type: 'CUE', index: state.index, mode: state.mode, follow: hostFollow, rec: recording });
+  }, [isHost, connection, state, publish, hostFollow, recording]);
   useEffect(() => {
     if (!isHost) return undefined;
     const tell = (identity) => {
       publish({ type: 'DECK', deck: publicDeck }, [identity]);
-      publish({ type: 'CUE', index: stateRef.current.index, mode: stateRef.current.mode, follow: followRef.current }, [identity]);
+      publish({ type: 'CUE', index: stateRef.current.index, mode: stateRef.current.mode, follow: followRef.current, rec: recordingRef.current }, [identity]);
     };
     answerAsk.current = tell;
     const onJoin = (p) => setTimeout(() => tell(p.identity), 800);
@@ -845,7 +856,7 @@ function Room({ roomName, hostRow, onLeave }) {
     return () => clearTimeout(timer);
   }, [isHost, connection, publish]);
   useEffect(() => {
-    const onLeft = (p) => { if (p.identity === presenterId) setState((st) => ({ ...st, mode: 'talk' })); };
+    const onLeft = (p) => { if (p.identity === presenterId) { setState((st) => ({ ...st, mode: 'talk' })); setGuestRecording(false); } };
     room.on(RoomEvent.ParticipantDisconnected, onLeft);
     return () => { room.off(RoomEvent.ParticipantDisconnected, onLeft); };
   }, [room, presenterId]);
@@ -989,6 +1000,7 @@ function Room({ roomName, hostRow, onLeave }) {
   const dockRef = useRef(null);
   const dockW = useWidth(dockRef, isHost ? 368 : 250);
   const compactDock = w < 560;
+  const presenterName = participants.find((p) => p.identity === presenterId)?.name || '';
   // phones: the camera tiles float as a small group that can be dragged, and
   // the panels move by their grab handles; both remember their spot per device
   const phone = isPhoneView(w, h);
@@ -1105,6 +1117,8 @@ function Room({ roomName, hostRow, onLeave }) {
 
   return (
     <div className="dr-frame" ref={frameRef}>
+      {/* the only part a recording ever captures: slides and people, nothing private (recorder.js) */}
+      <div className="dr-recorded" ref={recordedRef}>
       {presenting && cue && (
         // The slide fills the stage left of the host panel. Overlay positions are
         // mapped into slide units so copy ends above the camera tile, the visual
@@ -1147,8 +1161,9 @@ function Room({ roomName, hostRow, onLeave }) {
         const id = t.participant.identity;
         const rect = rects[id];
         if (!rect) return null;
-        return <Tile key={id} trackRef={t} rect={rect} compact={rect.compact} hidden={rect.hidden} presenting={presenting && id === presenterId} spotlight={stageMode && id === featuredId} />;
+        return <Tile key={id} trackRef={t} rect={rect} compact={rect.compact} hidden={rect.hidden} presenting={presenting && id === presenterId} spotlight={stageMode && id === featuredId} named={isHost && recording} />;
       })}
+      </div>
 
       <div className="dr-top">
         {/* the title shrinks with a real ellipsis; the dot and the count never clip */}
@@ -1161,6 +1176,7 @@ function Room({ roomName, hostRow, onLeave }) {
         <div className={`dr-badge center ${connection === ConnectionState.Connected ? 'ok' : 'warn'}`}>
           <span className="dr-dot" />{connection === ConnectionState.Connected ? 'Connected' : connection === ConnectionState.Reconnecting ? 'Reconnecting' : 'Connecting'}
         </div>
+        {recording && <RecordingSign host={isHost ? '' : presenterName} />}
         <div className="dr-me" style={{ marginRight: inset }} title={localParticipant.name}>
           <CrewAvatar participant={localParticipant} speaking={false} size={40} />
         </div>
@@ -1236,6 +1252,7 @@ function Room({ roomName, hostRow, onLeave }) {
             {follow ? <UserRoundCheck size={18} /> : <Pin size={18} />}
           </button>
         )}
+        {isHost && !compactDock && <RecordButton room={room} element={recordedRef} deckId={hostRow.id} title={stage?.title || hostRow.title} />}
         {isHost && count > 0 && (
           <>
             <span className="dr-dock-sep" />
@@ -1259,6 +1276,7 @@ function Room({ roomName, hostRow, onLeave }) {
           <PhoneOff size={18} />
         </button>
       </div>
+      {recording && !isHost && <RecordingNotice host={presenterName} />}
       {shareError && <p className="dr-toast">{shareError}</p>}
       <RoomAudioRenderer />
     </div>

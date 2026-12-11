@@ -51,6 +51,7 @@
   box-shadow: 0 14px 40px rgba(18, 20, 42, 0.16);
 }
 .lv-tools { left: 18px; }
+.dr-frame > .lv-tools { z-index: 4; pointer-events: auto; }
 .lv-react { top: auto; bottom: 104px; left: 50%; translate: -50% 0; display: flex; }
 .lv-tools button, .lv-react button {
   width: 40px; height: 40px; border-radius: 999px; border: 0; display: grid; place-items: center; cursor: pointer; background: transparent; color: #3b3f5c;

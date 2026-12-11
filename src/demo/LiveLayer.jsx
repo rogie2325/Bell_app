@@ -7,6 +7,7 @@
 // Positions are shared in slide units (relative to the slide's canvas), so
 // they land on the same spot on every screen whatever the layout.
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDataChannel, useRoomContext } from '@livekit/components-react';
 import { RoomEvent } from 'livekit-client';
 import { Bell, CalendarCheck, Check, CircleHelp, Focus, Heart, Laugh, PartyPopper, ThumbsUp, Wand2 } from 'lucide-react';
@@ -57,6 +58,8 @@ function unionRect(els, base) {
 
 export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onSlot, hasBell = false, canInvite = false, onInvite }) {
   const layerRef = useRef(null);
+  const [frame, setFrame] = useState(null);
+  useEffect(() => { setFrame(layerRef.current?.closest('.dr-frame') || null); }, []);
   const room = useRoomContext();
   const cueRef = useRef({ cueIndex, cue });
   cueRef.current = { cueIndex, cue };
@@ -403,14 +406,16 @@ export default function LiveLayer({ isHost, cueIndex, cue, deckId, roomName, onS
         );
       })}
 
-      {isHost ? (
+      {/* on the frame, not the slide: a recording captures the slide's layer (recorder.js) */}
+      {isHost ? frame && createPortal(
         <div className="lv-tools" role="toolbar" aria-label="Presenter tools">
           <button type="button" className={mode === 'laser' ? 'on' : ''} onClick={() => setMode((m) => (m === 'laser' ? 'off' : 'laser'))} title="Laser pointer (L)" aria-pressed={mode === 'laser'}><Wand2 size={17} /></button>
           <button type="button" className={mode === 'spot' || spot ? 'on' : ''} onClick={() => { if (spot) { setSpot(null); publish({ t: 'S', d: null }); setMode('off'); } else setMode((m) => (m === 'spot' ? 'off' : 'spot')); }}
             title={spot ? 'Clear the spotlight (Esc)' : 'Spotlight: click a piece (S)'} aria-pressed={mode === 'spot' || Boolean(spot)}><Focus size={17} /></button>
           {/* the cue panel can sit over the bell, so the presenter can always ring it from here */}
           {hasBell && <button type="button" onClick={ringLocal} title="Ring the bell (B)" aria-label="Ring the bell for everyone"><Bell size={17} /></button>}
-        </div>
+        </div>,
+        frame,
       ) : (
         <div className="lv-react" role="toolbar" aria-label="Send a reaction">
           {REACTIONS.map((r) => <button type="button" key={r.id} onClick={() => react(r.id)} title={r.label} aria-label={r.label} style={{ '--c': r.color }}><r.Icon size={17} /></button>)}
