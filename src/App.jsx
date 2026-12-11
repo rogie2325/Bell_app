@@ -1,3 +1,4 @@
+/* global __PROMO_PREVIEW__ */
 import React, { Component, Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import Landing from './landing/Landing';
@@ -8,6 +9,8 @@ import { preloadDemo } from './preloadDemo';
 // Everything under /demo is the app, loaded as its own chunk. Any other path
 // still lands in the app.
 const DemoApp = lazy(preloadDemo);
+// video drafts, on preview builds only (see vite.config.js)
+const VideosPage = __PROMO_PREVIEW__ ? lazy(() => import('./promo/VideosPage')) : null;
 
 // reloads onto a new deploy at a safe moment (see demo/version.js)
 const VersionWatch = () => {
@@ -58,6 +61,7 @@ const App = () => (
                 <Routes>
                     <Route path="/" element={<Landing />} />
                     <Route path="/demo/*" element={<DemoApp />} />
+                    {VideosPage && <Route path="/videos" element={<VideosPage />} />}
                     <Route path="*" element={<Navigate to="/demo" replace />} />
                 </Routes>
             </Suspense>

@@ -264,8 +264,10 @@ const KINDS = {
 };
 export const SCENES = Object.keys(KINDS);
 
-export function createBellScene(canvas, { kind = 'hero', count, still = false, onReady } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+// `manual` (for videos): no animation loop; the caller moves time on with step(dt)
+// and sets the drawing size with fixedRatio, so each frame comes out the same.
+export function createBellScene(canvas, { kind = 'hero', count, still = false, onReady, manual = false, fixedRatio } = {}) {
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: manual });
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   const scene = new THREE.Scene();
@@ -333,7 +335,7 @@ export function createBellScene(canvas, { kind = 'hero', count, still = false, o
     // the slide is scaled to fit the window, so draw for the pixels really on screen
     // (checked every frame: the slide can grow after it appears)
     const onScreen = canvas.getBoundingClientRect().width / nw || 1;
-    const nr = Math.round(Math.max(0.5, Math.min(2, onScreen * (window.devicePixelRatio || 1) * 1.25)) * 20) / 20;
+    const nr = fixedRatio || Math.round(Math.max(0.5, Math.min(2, onScreen * (window.devicePixelRatio || 1) * 1.25)) * 20) / 20;
     if (nw === w && nh === h && nr === ratio) return;
     w = nw; h = nh; ratio = nr;
     renderer.setPixelRatio(nr);
@@ -350,10 +352,11 @@ export function createBellScene(canvas, { kind = 'hero', count, still = false, o
     if (w) draw(Math.min(0.05, clock.getDelta()));
     if (!still) raf = requestAnimationFrame(loop);
   };
-  loop();
+  if (manual) size(); else loop();
   onReady?.();
 
   return {
+    step(dt) { size(); if (w) draw(dt); },
     ring() {
       if (still) return; // reduced motion: the chime plays, nothing moves
       quiet = 0;

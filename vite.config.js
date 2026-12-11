@@ -7,6 +7,8 @@ export default defineConfig({
   // DEMO_HTTP=1 serves plain http: localhost is already a secure context for camera and mic
   plugins: process.env.DEMO_HTTP ? [react()] : [react(), basicSsl()],
   base: '/',
+  // the /videos drafts page ships in preview and local builds, never production
+  define: { __PROMO_PREVIEW__: JSON.stringify(process.env.VERCEL_ENV !== 'production') },
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
