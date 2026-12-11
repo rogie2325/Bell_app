@@ -39,6 +39,7 @@ import MultiSuggest from './MultiSuggest';
 import { GOALS, INDUSTRIES, NOTES, PROBLEMS, ROLES } from './options';
 import BuildingAnimation from './BuildingAnimation';
 import { PlanPill } from './AccountPlan';
+import { openConnect } from './connect';
 import { CRM_PROVIDERS } from './crmProviders';
 import { CrmLogo, CrmLogoStack } from './CrmLogo';
 import CueStep, { BriefModal } from './CueStep';
@@ -375,21 +376,10 @@ function CrmPicker({ onPick, onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const connect = async () => {
+  const connect = async (provider) => {
     setBusy('connect');
     setError('');
-    try {
-      const { token } = await postJson('/api/crm', { action: 'session' });
-      const { default: Nango } = await import('@nangohq/frontend');
-      new Nango().openConnectUI({
-        sessionToken: token,
-        onEvent: (event) => {
-          if (event.type === 'connect') refresh().catch((e) => setError(e.message));
-          if (event.type === 'error') setError(event.payload?.errorMessage || 'Connection failed');
-          if (event.type === 'close') setBusy('');
-        },
-      });
-    } catch (e) { setError(e.message); setBusy(''); }
+    try { if (await openConnect('/api/crm', provider)) await refresh(); } catch (e) { setError(e.message); } finally { setBusy(''); }
   };
 
   const search = useCallback(async (q, conn) => {
@@ -476,7 +466,7 @@ function CrmPicker({ onPick, onClose }) {
               <CrmLogo provider={p} size={30} />
               <strong>{p.name}</strong>
               {p.available
-                ? <button type="button" className="bd-pill small" onClick={connect} disabled={busy === 'connect'}>{busy === 'connect' ? <Loader2 className="bd-spin" size={14} /> : null} Connect</button>
+                ? <button type="button" className="bd-pill small" onClick={() => connect(p.id)} disabled={busy === 'connect'}>{busy === 'connect' ? <Loader2 className="bd-spin" size={14} /> : null} Connect</button>
                 : <span className="bd-soon">Coming soon</span>}
             </div>
           ))}

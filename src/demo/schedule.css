@@ -163,3 +163,23 @@
 .ai-meter i { display: block; height: 6px; border-radius: 999px; background: var(--d-field); overflow: hidden; }
 .ai-meter u { display: block; height: 100%; min-width: 6px; border-radius: 999px; background: var(--d-grad); }
 .ai-meter u.high { background: #ef4444; }
+
+/* connecting a calendar, CRM or note taker (ConnectModal) */
+.cn-scrim { z-index: 90; }
+.cn-modal { width: min(440px, 100%); gap: 18px; }
+.cn-modal header { align-items: center; }
+.cn-modal header strong { font-size: 18px; letter-spacing: -0.01em; }
+.cn-list { display: grid; gap: 8px; }
+.cn-option { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 20px 8px 14px; border: 0; border-radius: 999px; background: var(--d-field); color: var(--d-ink); font: inherit; text-align: left; cursor: pointer; transition: box-shadow 0.2s; }
+.cn-option:hover, .cn-option:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--d-violet); }
+.cn-option > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.cn-option strong { font-size: 15px; }
+.cn-option em { font-style: normal; font-size: 13px; color: var(--d-muted); }
+.cn-option svg:last-child { color: var(--d-muted); flex: none; }
+.cn-form { display: grid; gap: 16px; }
+.cn-form p { margin: 0; font-size: 15px; line-height: 1.5; }
+.cn-form a { display: inline-flex; align-items: center; gap: 4px; color: var(--d-violet); font-weight: 600; white-space: nowrap; }
+.cn-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cn-foot .bd-pill { flex: none; justify-self: auto; }
+.cn-safe { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--d-muted); }
+@media (max-width: 480px) { .cn-foot { flex-wrap: wrap; } .cn-foot .bd-pill.primary { flex: 1 1 100%; order: -1; } .cn-form .bd-input { font-size: 16px; } }

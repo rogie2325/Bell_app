@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Loader2, NotebookPen, Search, Sparkles, Unplug, X } from 'lucide-react';
 import { postJson } from './api';
 import { whenText } from './calendar';
+import { openConnect } from './connect';
 import './schedule.css';
 
 const PAGE = 5;
@@ -40,18 +41,7 @@ export default function NotesPicker({ onClose, onPick }) {
 
   const connect = async () => {
     setBusy('connect'); setError('');
-    try {
-      const { token } = await ask('session');
-      const { default: Nango } = await import('@nangohq/frontend');
-      const ui = new Nango().openConnectUI({
-        sessionToken: token,
-        onEvent: (event) => {
-          if (event.type === 'connect') { ui?.close?.(); refresh().catch((e) => setError(e.message)); setBusy(''); }
-          if (event.type === 'error') setError(event.payload?.errorMessage || 'That did not connect. Check the key and try again.');
-          if (event.type === 'close') setBusy('');
-        },
-      });
-    } catch (e) { setError(e.message); setBusy(''); }
+    try { if (await openConnect('/api/notes')) await refresh(); } catch (e) { setError(e.message); } finally { setBusy(''); }
   };
   const disconnect = async () => {
     setBusy('disconnect'); setError('');

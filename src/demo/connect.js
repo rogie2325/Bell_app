@@ -1,19 +1,14 @@
-// Opens a service's own sign-in in Nango's window. Resolves true once connected,
-// false if the window was closed first. `provider` goes straight to one service.
-import { postJson } from './api';
+// Connects one of the member's own services: shows Bell's window (ConnectModal) and
+// resolves true once connected, false if it was closed first. `provider` goes
+// straight to one service. Nango keeps the connection; its own screens are not used.
+import { createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 
 export async function openConnect(path, provider) {
-  const { token } = await postJson(path, { action: 'session', ...(provider ? { provider } : {}) });
-  const { default: Nango } = await import('@nangohq/frontend');
-  return new Promise((resolve, reject) => {
-    let connected = false;
-    const ui = new Nango().openConnectUI({
-      sessionToken: token,
-      onEvent: (event) => {
-        if (event.type === 'connect') { connected = true; ui?.close?.(); resolve(true); }
-        if (event.type === 'error') reject(new Error(event.payload?.errorMessage || 'That did not connect. Try again.'));
-        if (event.type === 'close') resolve(connected);
-      },
-    });
+  const { default: ConnectModal } = await import('./ConnectModal');
+  return new Promise((resolve) => {
+    const root = createRoot(document.createElement('div'));
+    const done = (connected) => { root.unmount(); resolve(connected); };
+    root.render(createElement(ConnectModal, { path, provider, onDone: done }));
   });
 }

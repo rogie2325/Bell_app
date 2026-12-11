@@ -123,7 +123,7 @@ export async function handleCrm(body, headers, cfg) {
     if (body?.action === 'session') {
       const allowed = await crm.keys(typeof body.provider === 'string' ? body.provider : '');
       if (!allowed.length) return [409, { error: "CRM import isn't set up yet. Type your prospect's details for now." }];
-      return [200, { token: await crm.session(member.user, allowed) }];
+      return [200, await crm.session(member.user, allowed)];
     }
 
     // everything below acts on this member's own connections

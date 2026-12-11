@@ -125,7 +125,7 @@ export async function handleCalendar(body, headers, cfg) {
     if (action === 'session') {
       const allowed = await calendars.keys();
       if (!allowed.length) throw fail("Calendar scheduling isn't set up yet.", 409);
-      return [200, { token: await calendars.session(user, allowed) }];
+      return [200, await calendars.session(user, allowed)];
     }
     const conn = (await calendars.connections(user.id))[0];
     if (action === 'status') return [200, { configured: true, connected: Boolean(conn), name: conn ? NAMES[conn.provider] : '', ...(body.detail ? { available: await calendars.available() } : {}) }];

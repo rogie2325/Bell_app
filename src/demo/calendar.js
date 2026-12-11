@@ -18,8 +18,7 @@ export const scheduleCall = (call) => ask('schedule', { ...call, timeZone: myZon
 export const cancelCall = (id) => ask('cancel', { id });
 export async function disconnectCalendar() { await ask('disconnect'); return calendarStatus(true); }
 
-// Opens Google's or Microsoft's own sign-in in Nango's window. Resolves true once connected,
-// false if the window was closed first.
+// Google or Microsoft. Resolves true once connected, false if closed first.
 export async function connectCalendar() {
   const connected = await openConnect('/api/calendar');
   if (connected) await calendarStatus(true).catch(() => {});

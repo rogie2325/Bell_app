@@ -42,15 +42,15 @@ export function nangoFor(what, supported) {
   }
   // `only` narrows it to one service, so its sign-in opens directly.
   async function keys(only) {
-    return (await offered()).filter((i) => !only || i.provider === only).map((i) => i.unique_key || i.uniqueKey || i.id).filter(Boolean);
+    return (await offered()).filter((i) => !only || i.provider === only).map((i) => ({ provider: i.provider, id: i.unique_key || i.uniqueKey || i.id })).filter((o) => o.id);
   }
   const available = async () => [...new Set((await offered()).map((i) => i.provider))];
   async function session(user, allowed) {
     const data = await call('/connect/sessions', {
       method: 'POST',
-      body: { tags: { end_user_id: user.id, ...(user.email ? { end_user_email: user.email } : {}) }, allowed_integrations: allowed },
+      body: { tags: { end_user_id: user.id, ...(user.email ? { end_user_email: user.email } : {}) }, allowed_integrations: allowed.map((o) => o.id) },
     });
-    return data.data?.token;
+    return { token: data.data?.token, options: allowed };
   }
   const disconnect = (c) => call(`/connections/${encodeURIComponent(c.connectionId)}?provider_config_key=${encodeURIComponent(c.providerConfigKey)}`, { method: 'DELETE' });
   return { call, proxy, connections, keys, available, session, disconnect };

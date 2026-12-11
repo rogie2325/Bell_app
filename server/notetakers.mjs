@@ -99,7 +99,7 @@ export async function handleNotes(body, headers, cfg) {
     if (action === 'session') {
       const allowed = await notes.keys();
       if (!allowed.length) throw stop("Note takers aren't set up yet.", 409);
-      return [200, { token: await notes.session(member.user, allowed) }];
+      return [200, await notes.session(member.user, allowed)];
     }
     const conns = await notes.connections(member.user.id);
     if (action === 'status') { const available = await notes.available(); return [200, { configured: available.length > 0, available, connections: conns.map((c) => ({ id: c.connectionId, provider: c.provider, name: NAMES[c.provider] })) }]; }
