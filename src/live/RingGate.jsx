@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Bell3D from '../slides/bell/Bell3D';
 import { onRing, ringLocal } from '../slides/bell/ring';
+import FeatureBadges from './FeatureBadges';
 
 export default function RingGate({ onEnter }) {
   const [rung, setRung] = useState(false);
@@ -11,6 +12,7 @@ export default function RingGate({ onEnter }) {
   return (
     <main className={`lx lx-gate ${rung ? 'rung' : ''}`}>
       <div className="lx-horizon" aria-hidden="true" />
+      <FeatureBadges />
       <p className="lx-gate-hi">You're in</p>
       <button type="button" className="lx-gate-bell" aria-label="Ring the bell to enter Bell" onClick={() => ringLocal()}>
         <span className="lx-golive-wave" aria-hidden="true" />

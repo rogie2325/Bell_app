@@ -234,3 +234,7 @@ button.lx-vis { cursor: pointer; }
   .lx-credit { margin-top: 4px; }
 }
 @media (min-width: 900px) { .lx-gate-h { font-size: 48px; } }
+
+/* the raining badges now play only on the sign-in ring screen */
+.lx-gate { isolation: isolate; }
+.lx-gate .lx-badges { -webkit-mask-image: radial-gradient(190px 240px at 50% 52%, transparent 62%, #000 100%); mask-image: radial-gradient(190px 240px at 50% 52%, transparent 62%, #000 100%); }

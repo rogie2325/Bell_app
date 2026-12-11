@@ -7,7 +7,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Globe, Radio } from 'lucide-react';
 import { postJson } from '../demo/api';
 import LiveBell from './LiveBell';
-import FeatureBadges from './FeatureBadges';
 import Studio from './Studio';
 import LiveFeed from './LiveFeed';
 import { useLiveChrome } from './chrome';
@@ -50,7 +49,6 @@ export default function LiveHome() {
     <main className="lx">
       <div className="lx-horizon" aria-hidden="true" />
       <div className="lx-home">
-        <FeatureBadges />
         <header className="lx-top">
           <div className="lx-brandbox">
               <div className="lx-brand"><LiveBell size={52} /> Bell <span className="lx-livetag"><span className="lx-dot" aria-hidden="true" />Live</span></div>
