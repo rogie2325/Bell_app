@@ -1,0 +1,82 @@
+/* Bell Live: always dark, cyan and a red LIVE dot, so it never looks like
+   Bell's light, private Community side. */
+.lx { --lx-bg: #0b0c14; --lx-panel: rgba(20, 22, 37, 0.82); --lx-ink: #f1f2f8; --lx-muted: #9095b5; --lx-hair: rgba(255, 255, 255, 0.08);
+  min-height: 100vh; min-height: 100dvh; background: var(--lx-bg); color: var(--lx-ink); font-family: Inter, system-ui, sans-serif; position: relative; overflow-x: hidden; }
+.lx-horizon { position: fixed; inset: auto -20% -30% -20%; height: 60vh; pointer-events: none;
+  background: radial-gradient(60% 50% at 50% 100%, rgba(124, 58, 237, 0.4), rgba(6, 182, 212, 0.16) 45%, transparent 70%); }
+.lx-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: lx-pulse 1.4s ease-in-out infinite; flex: none; }
+@keyframes lx-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .lx-dot { animation: none; } }
+.lx-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 8px; background: #ef4444; color: #fff; font-size: 12px; font-weight: 700; }
+.lx-badge .lx-dot { background: #fff; width: 7px; height: 7px; }
+.lx-chip { padding: 4px 9px; border-radius: 8px; background: rgba(0, 0, 0, 0.45); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+.lx-btn { height: 44px; padding: 0 18px; border-radius: 999px; border: 0; cursor: pointer; font: 600 14px Inter, system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: rgba(255, 255, 255, 0.1); color: var(--lx-ink); transition: transform 0.15s, background 0.2s; }
+.lx-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.lx-btn:active { transform: scale(0.96); }
+.lx-btn:disabled { opacity: 0.5; cursor: default; }
+.lx-btn.primary { background: linear-gradient(135deg, #7c3aed, #06b6d4); color: #fff; }
+.lx-btn.danger { background: #ef4444; color: #fff; }
+.lx-btn.icon { width: 44px; padding: 0; }
+.lx-err { color: #fca5a5; font-size: 14px; }
+
+/* home: switch, go live, feed */
+.lx-home { position: relative; max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; display: grid; gap: 24px; }
+.lx-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lx-brand { display: flex; align-items: center; gap: 10px; font-family: 'Instrument Serif', Georgia, serif; font-size: 30px; }
+.lx-switch { display: flex; padding: 4px; border-radius: 999px; background: #1b1e31; }
+.lx-switch a, .lx-switch span { height: 40px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: var(--lx-muted); text-decoration: none; }
+.lx-switch span { background: #12142a; color: #fff; }
+.lx-note { display: flex; align-items: center; gap: 8px; color: var(--lx-muted); font-size: 14px; font-weight: 600; }
+.lx-go { display: flex; gap: 10px; flex-wrap: wrap; padding: 14px; border-radius: 24px; background: var(--lx-panel); }
+.lx-go input { flex: 1 1 220px; min-width: 0; height: 44px; border-radius: 999px; border: 1px solid var(--lx-hair); background: rgba(255, 255, 255, 0.06); color: var(--lx-ink); padding: 0 18px; font: 15px Inter, system-ui, sans-serif; }
+.lx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.lx-card { position: relative; aspect-ratio: 9 / 13; border-radius: 22px; overflow: hidden; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none; color: #fff;
+  background: linear-gradient(160deg, #4c1d95, #0e7490); transition: transform 0.2s; }
+.lx-card:nth-child(3n + 2) { background: linear-gradient(160deg, #1e1b4b, #7c3aed); }
+.lx-card:nth-child(3n) { background: linear-gradient(160deg, #164e63, #312e81); }
+.lx-card:hover { transform: translateY(-3px); }
+.lx-card b { display: block; font-size: 16px; }
+.lx-card small { font-size: 13px; opacity: 0.85; }
+.lx-empty { padding: 40px 20px; border-radius: 24px; border: 1px dashed rgba(255, 255, 255, 0.18); text-align: center; color: var(--lx-muted); }
+
+/* the live itself */
+.lx-room { position: fixed; inset: 0; background: #000; overflow: hidden; }
+.lx-main { position: absolute; inset: 0; }
+.lx-main video { width: 100%; height: 100%; object-fit: cover; }
+.lx-wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--lx-muted); background: radial-gradient(70% 45% at 50% 40%, #3b2a7a 0%, #1a1640 45%, #0b0c14 80%); }
+.lx-bar { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; gap: 8px; z-index: 3; }
+.lx-host { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; background: rgba(0, 0, 0, 0.4); min-width: 0; }
+.lx-ava { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: linear-gradient(135deg, #7c3aed, #06b6d4); overflow: hidden; flex: none; }
+.lx-ava img { width: 100%; height: 100%; object-fit: cover; }
+.lx-host span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 14px; }
+.lx-stage { position: absolute; right: 12px; top: 70px; display: grid; gap: 10px; z-index: 2; }
+.lx-tile { position: relative; width: 96px; height: 128px; border-radius: 18px; overflow: hidden; background: #1b1e31; border: 2px solid rgba(255, 255, 255, 0.2); }
+.lx-tile video { width: 100%; height: 100%; object-fit: cover; }
+.lx-tile em { position: absolute; left: 6px; bottom: 6px; right: 6px; font-style: normal; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lx-tile button { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.55); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.lx-chat { position: absolute; left: 14px; right: 124px; bottom: 140px; display: grid; gap: 6px; font-size: 14px; z-index: 2; max-height: 32vh; overflow: hidden; align-content: end;
+  mask-image: linear-gradient(to bottom, transparent, #000 30%); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%); }
+.lx-chat p { margin: 0; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); overflow-wrap: anywhere; }
+.lx-chat .sys { color: #a5f3fc; }
+.lx-react { position: absolute; left: 50%; bottom: 76px; translate: -50% 0; display: flex; gap: 2px; padding: 6px; border-radius: 999px; background: var(--lx-panel); z-index: 3; }
+.lx-react button { width: 44px; height: 44px; border-radius: 999px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; transition: transform 0.2s, background 0.2s; }
+.lx-react button:hover { background: rgba(255, 255, 255, 0.08); transform: scale(1.08); }
+.lx-react button:active { transform: scale(0.92); }
+.lx-react button.bell { background: linear-gradient(135deg, #7c3aed, #06b6d4); }
+.lx-foot { position: absolute; left: 14px; right: 14px; bottom: 16px; display: flex; gap: 8px; z-index: 3; }
+.lx-foot form { flex: 1; display: flex; min-width: 0; }
+.lx-foot input { flex: 1; min-width: 0; height: 48px; border-radius: 999px; border: 0; padding: 0 18px; font: 15px Inter, system-ui, sans-serif; background: rgba(255, 255, 255, 0.12); color: #fff; }
+.lx-float { position: absolute; bottom: 150px; width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; color: #fff; pointer-events: none; z-index: 4;
+  animation: lx-rise 2.4s ease-out forwards; }
+@keyframes lx-rise { 0% { transform: translateY(0) scale(0.4); opacity: 0; } 12% { transform: translateY(-20px) scale(1.15); opacity: 1; }
+  40% { transform: translateY(-140px) translateX(14px) scale(1); } 70% { transform: translateY(-250px) translateX(-12px); opacity: 1; } 100% { transform: translateY(-340px) scale(0.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lx-float { animation: lx-fade 1.6s ease forwards; } @keyframes lx-fade { 30%, 70% { opacity: 1; } 0%, 100% { opacity: 0; } } }
+.lx-hands { position: absolute; left: 14px; top: 70px; width: min(280px, calc(100% - 140px)); display: grid; gap: 6px; padding: 10px; border-radius: 18px; background: var(--lx-panel); z-index: 3; }
+.lx-hands h2 { margin: 0 0 2px; font-size: 13px; color: var(--lx-muted); }
+.lx-hand { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.lx-hand span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lx-hand .lx-btn { height: 34px; padding: 0 12px; font-size: 13px; }
+.lx-toast { position: absolute; top: 70px; left: 50%; translate: -50% 0; padding: 9px 16px; border-radius: 999px; background: rgba(18, 20, 42, 0.85); font-size: 14px; font-weight: 600; z-index: 5; max-width: calc(100% - 32px); }
+@media (max-width: 520px) { .lx-react { bottom: 74px; } .lx-react button { width: 40px; height: 40px; } .lx-chat { right: 116px; } }
+.lx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

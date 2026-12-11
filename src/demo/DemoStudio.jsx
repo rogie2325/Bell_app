@@ -247,6 +247,7 @@ function Library() {
         <div className="bd-brand"><BellLogo size={34} /><span className="bd-brand-name">Bell Live</span></div>
         <div className="bd-header-actions">
           <ThemeToggle />
+          <button type="button" className="bd-pill bd-live-pill" onClick={() => navigate('/demo/live')} aria-label="Bell Live, public lives" title="Bell Live"><span className="bd-live-dot" aria-hidden="true" /> <span className="bd-lbl">Live</span></button>
           <button type="button" className="bd-pill" onClick={() => openGuide()} aria-label="How it works" title="How it works"><CircleHelp size={17} /> <span className="bd-lbl">How it works</span></button>
           <button type="button" className="bd-pill bd-brandkit-pill" onClick={() => setKitOpen(true)} aria-label={kit.logo || kit.website ? 'Your brand' : 'Add your brand'} title={kit.logo || kit.website ? 'Your brand' : 'Add your brand'}><BrandMark kit={kit} /> <span className="bd-lbl">{kit.logo || kit.website ? 'Your brand' : 'Add your brand'}</span></button>
           {(team?.team || team?.canCreate) && <button type="button" className="bd-pill" onClick={() => setTeamOpen(true)} aria-label="Your team" title="Your team"><UsersRound size={17} /> <span className="bd-lbl">Team</span></button>}

@@ -11,6 +11,7 @@ import { handleBilling, handleStripeWebhook } from './billing.mjs';
 import { handleNotes } from './notetakers.mjs';
 import { handleResearch } from './demo-research.mjs';
 import { handleBrand } from './brand.mjs';
+import { handleLive } from './live.mjs';
 
 const PORT = Number(process.env.BELL_API_PORT || 3001);
 const cfg = bellConfig();
@@ -21,6 +22,7 @@ const routes = {
   '/api/invite': { handle: handleInvite, limit: 8 * 1024 },
   '/api/invites': { handle: handleInvites, limit: 16 * 1024 },
   '/api/room': { handle: handleRoom, limit: 8 * 1024 },
+  '/api/live': { handle: handleLive, limit: 8 * 1024 },
   '/api/demo/generate': { handle: handleGenerate, limit: 30 * 1024 * 1024 }, // base64 uploads
   '/api/demo/extract': { handle: handleExtract, limit: 30 * 1024 * 1024 },
   '/api/demo/assist': { handle: handleAssist, limit: 256 * 1024 },
