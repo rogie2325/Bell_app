@@ -17,10 +17,11 @@ function send(res, status, html) {
 
 export default async function handler(req, res) {
   const code = new URL(req.url, 'https://bell-live.app').searchParams.get('code') || '';
-  const id = process.env.ZOOM_CLIENT_ID;
-  const secret = process.env.ZOOM_CLIENT_SECRET;
+  const id = (process.env.ZOOM_CLIENT_ID || '').trim();
+  const secret = (process.env.ZOOM_CLIENT_SECRET || '').trim();
   const opened = page('Bell is installed', 'Open Bell from the Apps button in any Zoom meeting.');
-  if (!/^[\w.-]{8,512}$/.test(code) || !id || !secret) { send(res, 200, opened); return; }
+  if (!id || !secret) { send(res, 500, page('Bell isn\'t set up yet', 'Bell\'s Zoom keys are missing on the server.')); return; }
+  if (!/^[\w.-]{8,512}$/.test(code)) { send(res, 200, opened); return; }
   try {
     const tokenRes = await fetch('https://zoom.us/oauth/token', {
       method: 'POST',
@@ -28,7 +29,13 @@ export default async function handler(req, res) {
       body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT }),
     });
     const token = await tokenRes.json().catch(() => ({}));
-    if (!tokenRes.ok || !token.access_token) throw new Error('token');
+    if (!tokenRes.ok || !token.access_token) {
+      // Zoom's own error code only (like invalid_client), never the keys.
+      const why = String(token.reason || token.error || tokenRes.status).replace(/[^\w .:-]/g, '').slice(0, 120);
+      console.error('zoom-install token', tokenRes.status, why);
+      send(res, 502, page('Bell isn\'t installed yet', `Zoom didn't finish the install (${why}). Try Add app again.`));
+      return;
+    }
     const linkRes = await fetch('https://api.zoom.us/v2/zoomapp/deeplink', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token.access_token}`, 'Content-Type': 'application/json' },
@@ -40,6 +47,7 @@ export default async function handler(req, res) {
       res.redirect(302, link.deeplink);
       return;
     }
+    console.error('zoom-install deeplink', linkRes.status);
     send(res, 200, opened);
   } catch {
     send(res, 200, page('Bell is installed', 'Open Bell from the Apps button in any Zoom meeting. If it is not there, try installing again.'));
