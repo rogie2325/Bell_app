@@ -10,6 +10,9 @@ export const MEET_PROJECT = import.meta.env.VITE_MEET_CLOUD_PROJECT_NUMBER || '6
 // Meet adds meet_sdk to the add-on's URL; without it we are in a normal browser.
 export const inMeet = () => new URLSearchParams(window.location.search).has('meet_sdk');
 
+import { joinRoom, isRoomId, newRoomId } from './room';
+import { onRing, ringRemote } from '../slides/bell/ring';
+
 const ASK = 'bell:ask';
 
 async function session() {
@@ -20,27 +23,9 @@ async function session() {
 const roomOf = async (client) => {
   try {
     const id = JSON.parse((await client.getActivityStartingState())?.additionalData || '{}').room;
-    return typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id) ? id : null;
+    return isRoomId(id) ? id : null;
   } catch { return null; }
 };
-
-// A broadcast-only Realtime channel; handlers go on before subscribing.
-async function joinRoom(id, handlers) {
-  const { supabase } = await import('../supabase');
-  const ch = supabase.channel(`bell-meet-${id}`, { config: { broadcast: { self: false } } });
-  Object.entries(handlers).forEach(([event, fn]) => ch.on('broadcast', { event }, ({ payload }) => fn(payload)));
-  await new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('timeout')), 10000);
-    ch.subscribe((status) => {
-      if (status === 'SUBSCRIBED') { clearTimeout(t); resolve(); }
-      else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { clearTimeout(t); reject(new Error(status)); }
-    });
-  });
-  return {
-    send: (event, payload) => ch.send({ type: 'broadcast', event, payload }).catch(() => {}),
-    leave: () => supabase.removeChannel(ch),
-  };
-}
 
 export async function meetPanel() {
   const s = await session();
@@ -64,7 +49,7 @@ export async function meetPanel() {
     // Activity data must stay under 4,096 characters, so it only names the room.
     async showToEveryone(msg) {
       last = msg;
-      const id = crypto.randomUUID();
+      const id = newRoomId();
       await client.startActivity({ mainStageUrl: `${window.location.origin}/apps/meet/stage`, additionalData: JSON.stringify({ title: msg.deck.title, room: id }) });
       await open(id);
     },
@@ -88,6 +73,9 @@ export async function meetStage(fn) {
   client.notifySidePanel(ASK).catch(() => {});
   const id = await roomOf(client);
   if (!id) return;
-  const room = await joinRoom(id, { msg: (payload) => fn(payload) }).catch(() => null);
-  room?.send('ask', {});
+  const room = await joinRoom(id, { msg: (payload) => fn(payload), ring: ringRemote }).catch(() => null);
+  if (!room) return;
+  room.send('ask');
+  // A bell tapped on this screen rings on everyone else's.
+  onRing(({ local }) => { if (local) room.send('ring'); });
 }

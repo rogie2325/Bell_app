@@ -1,7 +1,11 @@
 // Zoom Apps: the panel runs in the meeting side panel (inMeeting). "Show on
 // camera" opens a second copy of the app in Camera Mode (inCamera), which Zoom
 // turns into the presenter's video, so prospects see the demo with no install.
-// The two copies talk through connect/postMessage.
+// The two copies talk through connect/postMessage. Camera Mode is only video,
+// so the panel also hosts a live room: people in the call open its viewer link
+// to get the same slides they can tap, and their bell rings show on camera.
+import { hostRoom, joinRoom, newRoomId, viewerLink } from './room';
+import { ringRemote } from '../slides/bell/ring';
 const CAPS = [
   'getRunningContext', 'getMeetingContext', 'getUserContext', 'onRunningContextChange',
   'runRenderingContext', 'closeRenderingContext', 'drawWebView', 'clearWebView', 'drawParticipant', 'clearParticipant',
@@ -28,9 +32,15 @@ export function startZoom() {
 export function zoomPanelBus(sdk) {
   let connected = false;
   let last = null;
+  const room = hostRoom(newRoomId());
   const send = (msg) => sdk.postMessage({ type: 'bell', msg }).catch(() => {});
-  sdk.onConnect(() => { connected = true; if (last) send(last); });
+  sdk.onConnect(() => {
+    connected = true;
+    sdk.postMessage({ type: 'bell-room', id: room.id }).catch(() => {});
+    if (last) send(last);
+  });
   return {
+    viewer: viewerLink(room.id),
     async showOnCamera() {
       try {
         await sdk.runRenderingContext({ view: 'camera' });
@@ -50,6 +60,7 @@ export function zoomPanelBus(sdk) {
     },
     post(msg) {
       last = msg;
+      room.post(msg);
       if (connected) send(msg);
     },
   };
@@ -69,10 +80,16 @@ export async function zoomCameraSetup(sdk, target) {
 }
 
 export function zoomCameraListen(sdk, fn) {
+  let joined = null;
   sdk.onMessage((e) => {
     try {
       const msg = typeof e?.payload === 'string' ? JSON.parse(e.payload) : e?.payload;
       if (msg?.type === 'bell') fn(msg.msg);
+      // Viewers' bell rings show on the presenter's video too.
+      else if (msg?.type === 'bell-room' && msg.id !== joined) {
+        joined = msg.id;
+        joinRoom(msg.id, { ring: ringRemote }).catch(() => {});
+      }
     } catch { /* ignore malformed */ }
   });
 }

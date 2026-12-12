@@ -2,10 +2,10 @@
 // Sign-in and deck choice, cues (notes, back, present, next, jump strip),
 // Bella, and the one button that puts the demo in front of the call.
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Lock, LogOut, MessagesSquare, MonitorUp, MonitorX, Presentation, Send, Sparkles } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Link2, Loader2, Lock, LogOut, MessagesSquare, MonitorUp, MonitorX, Presentation, Send, Sparkles } from 'lucide-react';
 import { SAMPLE, QUICK } from './sampleDeck';
 
-export default function Panel({ platform, p, onStage, onShow, onStop, busy, error }) {
+export default function Panel({ platform, p, onStage, onShow, onStop, busy, error, viewer }) {
   const [tab, setTab] = useState('cues');
   const [signingIn, setSigningIn] = useState(false);
   const { account, deck, state, setState, count } = p;
@@ -55,6 +55,7 @@ export default function Panel({ platform, p, onStage, onShow, onStop, busy, erro
             {onStage ? 'Stop showing' : showLabel}
           </button>
           {error && <p className="ba-error">{error}</p>}
+          {viewer && <ViewerLink url={viewer} />}
 
           <div className="ba-cue">
             <span className="ba-tag">{String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</span>
@@ -188,6 +189,28 @@ function Bella({ p }) {
         <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ask Bella" />
         <button type="submit" disabled={busy || !draft.trim()} aria-label="Send"><Send size={16} /></button>
       </form>
+    </div>
+  );
+}
+
+// Camera Mode is only video, so this link gives people in the call the slides
+// they can tap. Zoom's panel may block the clipboard, so the link is selectable too.
+function ViewerLink({ url }) {
+  const field = useRef(null);
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(url); }
+    catch { field.current?.select(); try { document.execCommand('copy'); } catch { /* left selected */ } }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <div className="ba-viewer">
+      <span className="ba-viewer-label"><Link2 size={14} /> Viewer link for the chat</span>
+      <div className="ba-viewer-row">
+        <input ref={field} readOnly value={url} onFocus={(e) => e.target.select()} aria-label="Viewer link" />
+        <button type="button" className="ba-mini" onClick={copy} aria-label="Copy viewer link">{copied ? <Check size={15} /> : <Copy size={15} />}</button>
+      </div>
     </div>
   );
 }

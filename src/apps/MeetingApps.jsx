@@ -5,8 +5,9 @@
 //   /apps/zoom        Zoom App home URL (side panel or Camera Mode)
 //   /apps/meet        Meet add-on side panel
 //   /apps/meet/stage  Meet add-on main stage
+//   /apps/view/:room  viewer link: the live slides for anyone in the call
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import Panel from './Panel';
 import Stage from './Stage';
 import Preview, { PopStage } from './Preview';
@@ -15,6 +16,8 @@ import { SAMPLE } from './sampleDeck';
 import { usePresenter } from './usePresenter';
 import { startZoom, zoomCameraListen, zoomCameraSetup, zoomPanelBus } from './zoom';
 import { MEET_PROJECT, inMeet, meetPanel, meetStage } from './meet';
+import { isRoomId, joinRoom } from './room';
+import { onRing, ringRemote } from '../slides/bell/ring';
 import './apps.css';
 
 const FIRST = { deck: SAMPLE.publicDeck, state: START };
@@ -40,7 +43,7 @@ function LivePanel({ platform, link }) {
   };
   return (
     <div className="ba-solo">
-      <Panel platform={platform} p={p} onStage={onStage} busy={busy || !link} error={error}
+      <Panel platform={platform} p={p} onStage={onStage} busy={busy || !link} error={error} viewer={link?.viewer}
         onShow={() => run(() => link.show(msg.current), true)} onStop={() => run(() => link.stop(), false)} />
     </div>
   );
@@ -53,7 +56,7 @@ function ZoomEntry() {
   const link = useMemo(() => {
     if (!z || z.context !== 'inMeeting') return null;
     const bus = zoomPanelBus(z.sdk);
-    return { show: () => bus.showOnCamera(), stop: () => bus.stopCamera(), post: (m) => bus.post(m) };
+    return { show: () => bus.showOnCamera(), stop: () => bus.stopCamera(), post: (m) => bus.post(m), viewer: bus.viewer };
   }, [z]);
   const setup = useRef(false);
   useEffect(() => {
@@ -92,6 +95,34 @@ function MeetStageEntry() {
   return <div className="ba-full"><Stage deck={shown.deck} state={shown.state} /></div>;
 }
 
+// A viewer link: the presenter's live slides in any browser, bell and all.
+function ViewerEntry() {
+  const { room } = useParams();
+  const [shown, setShown] = useState(null);
+  const [lost, setLost] = useState(false);
+  useEffect(() => {
+    if (!isRoomId(room)) return undefined;
+    let live = true;
+    let r = null;
+    let off = () => {};
+    let lastRing = 0;
+    const ring = () => { const now = Date.now(); if (now - lastRing > 250) { lastRing = now; ringRemote(); } };
+    joinRoom(room, { msg: (m) => { const v = readMessage(m); if (v && live) setShown(v); }, ring })
+      .then((joined) => {
+        if (!live) { joined.leave(); return; }
+        r = joined;
+        r.send('ask');
+        off = onRing(({ local }) => { if (local) r.send('ring'); });
+      })
+      .catch(() => { if (live) setLost(true); });
+    return () => { live = false; off(); r?.leave(); };
+  }, [room]);
+  if (!isRoomId(room)) return <Note>This link isn't right. Ask the presenter for a new one.</Note>;
+  if (lost) return <Note>Couldn't connect. Check your connection and open the link again.</Note>;
+  if (!shown) return <Note>Waiting for the presenter.</Note>;
+  return <div className="ba-full"><Stage deck={shown.deck} state={shown.state} /></div>;
+}
+
 export default function MeetingApps() {
   useEffect(() => { document.title = 'Bell for Zoom and Meet'; }, []);
   return (
@@ -101,6 +132,7 @@ export default function MeetingApps() {
       <Route path="zoom" element={<ZoomEntry />} />
       <Route path="meet" element={<MeetPanelEntry />} />
       <Route path="meet/stage" element={<MeetStageEntry />} />
+      <Route path="view/:room" element={<ViewerEntry />} />
       <Route path="*" element={<Navigate to="/apps" replace />} />
     </Routes>
   );

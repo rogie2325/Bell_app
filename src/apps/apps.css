@@ -146,3 +146,9 @@
   .ba-callbar span.end { width: 54px; }
   .ba-solo .ba-body { padding-bottom: 96px; }
 }
+
+/* viewer link: Camera Mode is only video, this is the tappable copy */
+.ba-viewer { display: grid; gap: 6px; }
+.ba-viewer-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--d-ink-2); }
+.ba-viewer-row { display: flex; gap: 8px; min-width: 0; }
+.ba-viewer-row input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: 10px; border: 0; background: var(--d-field); color: var(--d-ink); font-size: 12px; box-shadow: inset 0 0 0 1px var(--d-field-hi); }
