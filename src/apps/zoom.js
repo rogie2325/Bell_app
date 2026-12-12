@@ -32,7 +32,16 @@ export function zoomPanelBus(sdk) {
   sdk.onConnect(() => { connected = true; if (last) send(last); });
   return {
     async showOnCamera() {
-      await sdk.runRenderingContext({ view: 'camera' });
+      try {
+        await sdk.runRenderingContext({ view: 'camera' });
+      } catch (e) {
+        // Zoom still holds the last camera copy (stop and show in quick
+        // succession): close it, give Zoom a moment, then open a fresh one.
+        if (!/already/i.test(String(e?.message || e))) throw e;
+        await sdk.closeRenderingContext().catch(() => {});
+        await new Promise((r) => setTimeout(r, 800));
+        await sdk.runRenderingContext({ view: 'camera' });
+      }
       await sdk.connect().catch(() => {});
     },
     async stopCamera() {
