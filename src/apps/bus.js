@@ -1,6 +1,6 @@
 // What the panel sends to the stage: the public deck (never notes) and where
-// the presenter is in it. Always sent whole, since Meet's co-doing only
-// promises that the latest complete state arrives.
+// the presenter is in it. Always sent whole, so a stage that joins late or
+// misses a message still ends up with everything.
 import { sanitizeDeck } from '../presentation/publicDeck';
 
 export const START = { index: 0, mode: 'talk', free: true };
