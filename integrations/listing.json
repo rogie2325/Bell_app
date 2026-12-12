@@ -1,12 +1,13 @@
 {
   "name": "Bell",
-  "shortDescription": "Present your Bell sales demo right inside the call.",
+  "shortDescription": "Build presentations without design skills and present them without leaving the call.",
   "longDescription": [
-    "Bell turns your sales demo into an animated deck you present live, right inside Zoom or Google Meet.",
-    "1. Sign in with your Bell account and pick a deck.",
-    "2. Show it to the call. On Zoom it becomes your video, so prospects need nothing installed.",
-    "3. Keep your notes and cues in a side panel only you can see.",
-    "4. Ask Bella, your AI assistant, how to answer an objection or what to ask next.",
+    "Bell builds your sales presentation for you, no design skills needed, and lets you present it without leaving your Zoom or Google Meet call.",
+    "1. Build a deck on bell-live.app: Bell designs the slides from a short brief or your files.",
+    "2. Sign in here with your Bell account and pick the deck.",
+    "3. Show it to the call. On Zoom it becomes your video, and a viewer link lets people tap the slides with nothing to install.",
+    "4. Keep your notes and cues in a side panel only you can see.",
+    "5. Ask Bella, your AI assistant, how to answer an objection or what to ask next.",
     "Free to install with your Bell account. Bella comes with a Bell plan or trial."
   ],
   "category": "Sales",
