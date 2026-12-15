@@ -22,7 +22,6 @@ export default function Stage({ deck = SAMPLE.publicDeck, state, camera = false 
           </p>
         </div>
       )}
-      {state.free && <span className="ba-made">Made with Bell</span>}
     </div>
   );
 }

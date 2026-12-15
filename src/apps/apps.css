@@ -46,8 +46,6 @@
 .ba-idle-title { margin: 0; font-family: 'Instrument Serif', Georgia, serif; font-size: clamp(22px, 4vw, 44px); text-align: center; padding: 0 24px; }
 .ba-idle-title span { font-style: italic; opacity: .6; }
 .ba-ring { animation: ba-swing 3.2s ease-in-out infinite; transform-origin: 50% 8%; filter: drop-shadow(0 10px 30px rgba(124,58,237,.5)); }
-.ba-made { position: absolute; left: 2.5cqi; bottom: 2.5cqi; z-index: 4; padding: .35em .9em; border-radius: 999px; background: rgba(18,20,42,.72); color: #fff; font-size: clamp(9px, 1.8cqi, 12px); font-weight: 600; white-space: nowrap; backdrop-filter: blur(6px); }
-.ba-stage.is-camera .ba-made { left: auto; right: 2.5cqi; top: 2.5cqi; bottom: auto; }
 .ba-full { position: fixed; inset: 0; background: #000; }
 
 /* ---------- presenter panel ---------- */
@@ -87,9 +85,6 @@
 .ba-strip button.current { box-shadow: inset 0 0 0 2px var(--d-violet); color: var(--d-violet); }
 .ba-strip button.active { background: var(--d-grad); color: #fff; }
 
-.ba-locked { align-items: center; justify-content: center; text-align: center; color: var(--d-muted); }
-.ba-locked b { color: var(--d-ink); font-size: 16px; }
-.ba-locked p { margin: 0; max-width: 240px; font-size: 14px; }
 .ba-bella { gap: 10px; }
 .ba-chat { flex: 1; display: flex; flex-direction: column; gap: 8px; }
 .ba-hint { margin: auto 0; text-align: center; color: var(--d-muted); font-size: 14px; }

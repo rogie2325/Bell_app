@@ -2,7 +2,7 @@
 // Sign-in and deck choice, cues (notes, back, present, next, jump strip),
 // Bella, and the one button that puts the demo in front of the call.
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Copy, Link2, Loader2, Lock, LogOut, MessagesSquare, MonitorUp, MonitorX, Presentation, Send, Sparkles } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Copy, Link2, Loader2, LogOut, MessagesSquare, MonitorUp, MonitorX, Presentation, Send, Sparkles } from 'lucide-react';
 import { SAMPLE, QUICK } from './sampleDeck';
 
 export default function Panel({ platform, p, onStage, onShow, onStop, busy, error, viewer }) {
@@ -126,7 +126,7 @@ function SignIn({ account, onCancel }) {
 }
 
 function Bella({ p }) {
-  const { account, deck, state, free } = p;
+  const { account, deck, state } = p;
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -134,15 +134,6 @@ function Bella({ p }) {
   const endRef = useRef(null);
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [messages, busy]);
 
-  if (free) {
-    return (
-      <div className="ba-body ba-locked">
-        <Lock size={22} />
-        <b>Bella is on paid plans</b>
-        <p>Answers to objections and next questions, right in this panel.</p>
-      </div>
-    );
-  }
   // Signed out, the preview shows sample answers for the sample deck.
   const live = Boolean(account.user);
   const send = async (q) => {
@@ -166,7 +157,8 @@ function Bella({ p }) {
       });
       setMessages((m) => [...m, { role: 'assistant', content: answer }]);
     } catch (e) {
-      setError(e.message || "Bella couldn't answer. Try again.");
+      // The monthly AI allowance's message names plans; the apps have none.
+      setError(/used/i.test(e.message || '') ? "You've used Bella's answers for this month." : e.message || "Bella couldn't answer. Try again.");
     } finally {
       setBusy(false);
     }

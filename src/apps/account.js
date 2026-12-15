@@ -8,7 +8,6 @@ const load = () => Promise.all([import('../supabase'), import('../demo/api')]);
 
 export function useBellAccount() {
   const [user, setUser] = useState(undefined); // undefined while checking, null when signed out
-  const [status, setStatus] = useState(null); // billing status: { calls, plan, ... }
   const [ready, setReady] = useState(true);
 
   useEffect(() => {
@@ -21,11 +20,6 @@ export function useBellAccount() {
     }).catch(() => { if (alive) { setReady(false); setUser(null); } });
     return () => { alive = false; off(); };
   }, []);
-
-  useEffect(() => {
-    if (!user) { setStatus(null); return; }
-    load().then(([, api]) => api.postJson('/api/billing', { action: 'status' })).then(setStatus).catch(() => setStatus({ calls: false }));
-  }, [user]);
 
   const signIn = useCallback(async (email, password) => {
     const [{ supabase }] = await load();
@@ -40,5 +34,5 @@ export function useBellAccount() {
   const getDeck = useCallback(async (id) => (await load())[1].getDeck(id), []);
   const ask = useCallback(async (body) => (await load())[1].postJson('/api/demo/assist', body), []);
 
-  return { ready, user, paid: Boolean(status?.calls), status, signIn, signOut, listDecks, getDeck, ask };
+  return { ready, user, signIn, signOut, listDecks, getDeck, ask };
 }

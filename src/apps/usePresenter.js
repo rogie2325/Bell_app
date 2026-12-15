@@ -5,7 +5,7 @@ import { useBellAccount } from './account';
 import { SAMPLE, fromRow } from './sampleDeck';
 import { START } from './bus';
 
-export function usePresenter({ previewFree } = {}) {
+export function usePresenter() {
   const account = useBellAccount();
   const [decks, setDecks] = useState([]);
   const [deck, setDeck] = useState(SAMPLE);
@@ -43,8 +43,7 @@ export function usePresenter({ previewFree } = {}) {
     }
   }, [account]);
 
-  const free = uid ? !account.paid : previewFree !== false;
   const count = deck.publicDeck.cues.length;
-  const message = useMemo(() => ({ deck: deck.publicDeck, state: { ...state, index: Math.min(state.index, count - 1), free } }), [deck, state, free, count]);
-  return { account, decks, deck, pickDeck, loadingDeck, deckError, state, setState, free, count, message };
+  const message = useMemo(() => ({ deck: deck.publicDeck, state: { ...state, index: Math.min(state.index, count - 1) } }), [deck, state, count]);
+  return { account, decks, deck, pickDeck, loadingDeck, deckError, state, setState, count, message };
 }

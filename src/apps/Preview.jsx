@@ -14,8 +14,7 @@ const pick = (v, ok, d) => (ok.includes(v) ? v : d);
 export default function Preview() {
   const params = new URLSearchParams(window.location.search);
   const [platform, setPlatform] = useState(pick(params.get('p'), ['zoom', 'meet'], 'zoom'));
-  const [previewFree, setPreviewFree] = useState(true);
-  const p = usePresenter({ previewFree });
+  const p = usePresenter();
   const [onStage, setOnStage] = useState(false);
   const bus = useMemo(() => localBus(), []);
   useEffect(() => () => bus.close(), [bus]);
@@ -35,12 +34,6 @@ export default function Preview() {
           <button type="button" className={platform === 'zoom' ? 'on' : ''} onClick={() => switchTo('zoom')}>Zoom</button>
           <button type="button" className={platform === 'meet' ? 'on' : ''} onClick={() => switchTo('meet')}>Google Meet</button>
         </div>
-        {!p.account.user && (
-          <div className="ba-seg" role="group" aria-label="Plan">
-            <button type="button" className={previewFree ? 'on' : ''} onClick={() => setPreviewFree(true)}>Free</button>
-            <button type="button" className={!previewFree ? 'on' : ''} onClick={() => setPreviewFree(false)}>Paid</button>
-          </div>
-        )}
         <a className="ba-pop" href="/apps/stage" target="_blank" rel="noopener"><ExternalLink size={15} /> Pop out stage</a>
       </div>
 

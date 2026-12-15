@@ -3,11 +3,11 @@
 // misses a message still ends up with everything.
 import { sanitizeDeck } from '../presentation/publicDeck';
 
-export const START = { index: 0, mode: 'talk', free: true };
+export const START = { index: 0, mode: 'talk' };
 
 export function cleanState(raw, count) {
   const index = Number.isInteger(raw?.index) ? Math.max(0, Math.min(Math.max(0, count - 1), raw.index)) : 0;
-  return { index, mode: raw?.mode === 'present' ? 'present' : 'talk', free: raw?.free !== false };
+  return { index, mode: raw?.mode === 'present' ? 'present' : 'talk' };
 }
 
 // Anything a stage receives goes through the same limits as a Bell guest.
