@@ -2,7 +2,9 @@
 // Bell keeps no Zoom data, so it only trades the one-time code for a token,
 // asks Zoom for a link that opens Bell in their Zoom client, and sends them
 // there. If anything fails, they get a page that says how to open Bell.
-// Env: ZOOM_CLIENT_ID, ZOOM_CLIENT_SECRET (from the Zoom app's App Credentials).
+// Env: ZOOM_PROD_CLIENT_ID and ZOOM_PROD_CLIENT_SECRET (Production tab of the Zoom
+// app's App Credentials), and ZOOM_CLIENT_ID and ZOOM_CLIENT_SECRET (Development tab).
+// Zoom ties each code to one of the two, so the install tries each pair that is set.
 const REDIRECT = 'https://bell-live.app/api/zoom-install';
 
 const page = (title, line) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} | Bell Live</title>
@@ -17,18 +19,24 @@ function send(res, status, html) {
 
 export default async function handler(req, res) {
   const code = new URL(req.url, 'https://bell-live.app').searchParams.get('code') || '';
-  const id = (process.env.ZOOM_CLIENT_ID || '').trim();
-  const secret = (process.env.ZOOM_CLIENT_SECRET || '').trim();
+  const env = (k) => (process.env[k] || '').trim();
+  const pairs = [[env('ZOOM_PROD_CLIENT_ID'), env('ZOOM_PROD_CLIENT_SECRET')], [env('ZOOM_CLIENT_ID'), env('ZOOM_CLIENT_SECRET')]]
+    .filter(([id, secret]) => id && secret);
   const opened = page('Bell is installed', 'Open Bell from the Apps button in any Zoom meeting.');
-  if (!id || !secret) { send(res, 500, page('Bell isn\'t set up yet', 'Bell\'s Zoom keys are missing on the server.')); return; }
+  if (!pairs.length) { send(res, 500, page('Bell isn\'t set up yet', 'Bell\'s Zoom keys are missing on the server.')); return; }
   if (!/^[\w.-]{8,512}$/.test(code)) { send(res, 200, opened); return; }
   try {
-    const tokenRes = await fetch('https://zoom.us/oauth/token', {
-      method: 'POST',
-      headers: { Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT }),
-    });
-    const token = await tokenRes.json().catch(() => ({}));
+    let tokenRes;
+    let token = {};
+    for (const [id, secret] of pairs) {
+      tokenRes = await fetch('https://zoom.us/oauth/token', {
+        method: 'POST',
+        headers: { Authorization: `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT }),
+      });
+      token = await tokenRes.json().catch(() => ({}));
+      if (tokenRes.ok && token.access_token) break;
+    }
     if (!tokenRes.ok || !token.access_token) {
       // Zoom's own error code only (like invalid_client), never the keys.
       const why = String(token.reason || token.error || tokenRes.status).replace(/[^\w .:-]/g, '').slice(0, 120);
